@@ -272,6 +272,83 @@ fn a_path_is_the_names_of_the_tree_and_value_after_an_ie_is_refused() {
     }
 }
 
+/// `set` through `*` at an optional member gives it to every entry that lacks it, as to
+/// one; `select`, `remove` and `insert` act where it is there. Here the SD of the slices
+/// of an NG SETUP RESPONSE, which three slices of seven have, in the list of the PLMN
+/// and in its extension, and an extension that one PLMN of two has.
+#[test]
+fn an_edit_through_each_entry_reaches_every_entry_that_lacks_an_optional_member() {
+    let slice = |at: usize| match at % 3 {
+        0 => tree!({"s-NSSAI": {"sST": 1, "sD": (format!("00000{at}"))}}),
+        _ => tree!({"s-NSSAI": {"sST": 2}}),
+    };
+    let slices = Value::Array((0..7).map(slice).collect());
+    let mut tree = NGAPPDU::decode(&fixture("NGSetupResponse"))
+        .unwrap()
+        .to_tree();
+    let plmn = select(&tree, "/ngap/PLMNSupportList/0/pLMNIdentity").remove(0);
+    let plmns = tree!([
+        {"pLMNIdentity": (plmn.clone()), "sliceSupportList": (slices.clone()),
+         "iE-Extensions": [{"ExtendedSliceSupportList": (slices.clone()), "criticality": "reject"}]},
+        {"pLMNIdentity": (plmn), "sliceSupportList": (slices)},
+    ]);
+    inspect::set(&mut tree, "/ngap/PLMNSupportList", plmns).unwrap();
+    let tree = sent(&tree).unwrap();
+    let lists = [
+        "/ngap/PLMNSupportList/0/sliceSupportList",
+        "/ngap/PLMNSupportList/1/sliceSupportList",
+        "/ngap/PLMNSupportList/0/iE-Extensions/ExtendedSliceSupportList",
+    ];
+    for list in lists {
+        let sd = format!("{list}/*/s-NSSAI/sD");
+        let sst = format!("{list}/*/s-NSSAI/sST");
+        let three = [tree!("000000"), tree!("000003"), tree!("000006")];
+        assert_eq!(select(&tree, &sd), three, "{sd}");
+
+        let mut set = tree.clone();
+        inspect::set(&mut set, &sd, tree!("0000ff")).unwrap();
+        let set = sent(&set).unwrap();
+        assert_eq!(select(&set, &sd), vec![tree!("0000ff"); 7], "{sd}");
+        assert_eq!(select(&set, &sst), select(&tree, &sst), "{sst}");
+        // Each entry is as `set` at its own position leaves it.
+        for at in 0..7 {
+            let mut one = tree.clone();
+            let path = format!("{list}/{at}/s-NSSAI/sD");
+            inspect::set(&mut one, &path, tree!("0000ff")).unwrap();
+            let entry = format!("{list}/{at}");
+            assert_eq!(select(&set, &entry), select(&one, &entry), "{path}");
+        }
+
+        let mut removed = tree.clone();
+        inspect::remove(&mut removed, &sd).unwrap();
+        let removed = sent(&removed).unwrap();
+        assert_eq!(select(&removed, &sd), Vec::<Value>::new(), "{sd}");
+        assert_eq!(select(&removed, &sst), select(&tree, &sst), "{sst}");
+    }
+    // Every slice of every PLMN is given the member that `set` writes through both.
+    let every = "/ngap/PLMNSupportList/*/sliceSupportList/*/s-NSSAI/sD";
+    let mut set = tree.clone();
+    inspect::set(&mut set, every, tree!("0000ff")).unwrap();
+    assert_eq!(
+        select(&sent(&set).unwrap(), every),
+        vec![tree!("0000ff"); 14]
+    );
+    // An entry is inserted into the extension that one PLMN has, and into none for the
+    // PLMN that has no extension.
+    let extended = "/ngap/PLMNSupportList/*/iE-Extensions/ExtendedSliceSupportList";
+    let mut inserted = tree.clone();
+    let added = tree!({"s-NSSAI": {"sST": 3}});
+    inspect::insert(&mut inserted, &format!("{extended}/-"), added.clone()).unwrap();
+    let inserted = sent(&inserted).unwrap();
+    let lists = select(&inserted, extended);
+    assert_eq!(lists.len(), 1);
+    assert_eq!(lists[0].as_array().unwrap().last(), Some(&added));
+    assert_eq!(
+        select(&inserted, "/ngap/PLMNSupportList/1"),
+        select(&tree, "/ngap/PLMNSupportList/1")
+    );
+}
+
 #[test]
 fn the_parts_of_a_guami_are_numbers_of_their_bits() {
     let wire = fixture("InitialContextSetupRequest");

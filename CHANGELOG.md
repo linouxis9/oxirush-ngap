@@ -17,8 +17,8 @@ All notable changes to `oxirush-ngap` are recorded here.
 
 ### Changed
 
-- Built on oxirush-utils 0.4: the trees and the paths of the module `inspect` are those
-  of oxirush-utils 0.4.0, whose trees and paths are those of 0.3.
+- Built on oxirush-utils 0.5: the trees and the paths of the module `inspect` are those
+  of oxirush-utils 0.5.0, whose trees and paths are those of 0.3.
 
 ## 0.8.0 - 2026-11-16
 

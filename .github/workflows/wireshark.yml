@@ -17,6 +17,6 @@ permissions:
 
 jobs:
   wireshark:
-    uses: linouxis9/oxirush-aper/.github/workflows/protocol-wireshark.yml@eac730e7f37d02cceb1f1b99f418c9d0c71e16fa
+    uses: linouxis9/oxirush-aper/.github/workflows/protocol-wireshark.yml@0f07f625a0f0b492386e250f212f6d92e28edd0c
     with:
       protocol: ngap

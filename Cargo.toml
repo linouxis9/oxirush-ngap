@@ -42,7 +42,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 # One version exactly: the crate builds on the module `inspect` of oxirush-aper, which is
 # hidden and changes with the two protocol crates, which are released with it in step.
 oxirush-aper = "=0.4.0"
-oxirush-utils = "0.3.0"
+oxirush-utils = "0.4"
 
 [dev-dependencies]
 # The checks of the tables that the generator writes, which tests/tables.rs runs.
@@ -72,14 +72,12 @@ required-features = ["inspect"]
 doc-scrape-examples = false
 
 # oxirush-aper at the revision of build/revisions, whose kind of a PDU gives the initiating
-# message that an outcome answers, of the same generator, walker and table of the types as
-# the release;
-# oxirush-utils at the revision that the walker needs, and oxirush-s1ap of the same
-# change, whose handover containers the tests read, until the releases that have them.
+# message that an outcome answers and whose feature inspect takes oxirush-utils 0.4, of the
+# same generator, walker and table of the types as the release; and oxirush-s1ap of the
+# same change, whose handover containers the tests read, until the releases that have them.
 [patch.crates-io]
-oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "dcb3d307deaffccc3c4535f1d6ca21ed91860f55" }
-oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "5d22965aee97b66f962dcc72d7fbbd2d682c0a7f" }
-oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "06bfc75cf707d9b0b14bef5edcef56a4e9ba7a76" }
+oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "eac730e7f37d02cceb1f1b99f418c9d0c71e16fa" }
+oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "e02268eab246ea88ed92bcc5a69515204375cbaf" }
 
 # A test build has no debug information, as in CI: with it, a test build of the crate
 # took a quarter more time and three times the disk. A panic still names its line.

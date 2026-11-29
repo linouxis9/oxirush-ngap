@@ -15,6 +15,11 @@ All notable changes to `oxirush-ngap` are recorded here.
   an initiating message, as an UPLINK NAS TRANSPORT, answers none. It comes from
   oxirush-aper, and the generated files are the same.
 
+### Changed
+
+- Built on oxirush-utils 0.4: the trees and the paths of the module `inspect` are those
+  of oxirush-utils 0.4.0, whose trees and paths are those of 0.3.
+
 ## 0.8.0 - 2026-11-16
 
 On oxirush-aper 0.4.0 exactly, and oxirush-utils 0.3. The trees are read and written

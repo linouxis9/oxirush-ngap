@@ -19,6 +19,11 @@ All notable changes to `oxirush-ngap` are recorded here.
 
 - Built on oxirush-utils 0.5: the trees and the paths of the module `inspect` are those
   of oxirush-utils 0.5.0, whose trees and paths are those of 0.3.
+- A value whose extension additions are in a form that X.691 does not give them, and
+  that says the value, is read, as oxirush-aper reads it: a bitmap of 64 additions or
+  fewer with its length in the form of more, an extension bit with no addition present,
+  and an addition that the crate does not know, of no octet. `decode_with_faults` notes
+  each, and `decode_strict` refuses it.
 
 ## 0.8.0 - 2026-11-16
 

@@ -72,11 +72,12 @@ required-features = ["inspect"]
 doc-scrape-examples = false
 
 # oxirush-aper at the revision of build/revisions, whose kind of a PDU gives the initiating
-# message that an outcome answers and whose feature inspect takes oxirush-utils 0.5, of the
+# message that an outcome answers, whose feature inspect takes oxirush-utils 0.5 and whose
+# reader takes the encodings of extension additions that X.691 gives another form, of the
 # same generator, walker and table of the types as the release; and oxirush-s1ap of the
 # same change, whose handover containers the tests read, until the releases that have them.
 [patch.crates-io]
-oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "0f07f625a0f0b492386e250f212f6d92e28edd0c" }
+oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "38d7db61352a670cfe72b6983c98b6dcc6fe1887" }
 oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "ebe8e9e745de514bab31341c2f2917dcde14b2be" }
 
 # A test build has no debug information, as in CI: with it, a test build of the crate

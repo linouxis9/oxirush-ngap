@@ -186,37 +186,36 @@ fn root_fields_keep_the_original_sequence_layout() {
     assert_eq!(decode::<SNSSAI>(&wire).unwrap(), value);
 }
 
-/// What X.691 (02/2021) gives no encoding for is refused. The extension bit of a
-/// SEQUENCE is one when an addition is present, and zero otherwise (§19.1), and the
-/// length of the bitmap of the additions is one at least (§19.8, §11.9.3.1 a)).
+/// What X.691 (02/2021) gives another form is read, and noted as a fault. The extension
+/// bit of a SEQUENCE is one when an addition is present, and zero otherwise (§19.1), the
+/// length of a bitmap of 64 additions or fewer is in six bits (§11.9.3.4), and a complete
+/// encoding is one octet at least (§11.1.4). Each of those forms says its value.
 ///
 /// A differential run against the codec of rasn found the first of these, which the
-/// crate read as a value without additions.
+/// crate read as a value without additions and did not note.
 #[test]
-fn an_extension_bit_without_an_addition_that_is_present_is_refused() {
-    let refused = |octets: &[u8]| {
-        let error = decode::<ULCPSecurityInformation>(octets).unwrap_err();
-        error.to_string()
+fn an_extension_in_another_form_than_its_clause_is_read_and_noted() {
+    use oxirush_ngap::aper::{Fault, decode_with_faults};
+    let noted = |octets: &[u8]| {
+        let (value, faults) = decode_with_faults::<ULCPSecurityInformation>(octets).unwrap();
+        assert_eq!(encode(&value).unwrap(), [0x00, 0x02, 0x00], "{octets:02x?}");
+        faults.iter().map(|noted| noted.fault).collect::<Vec<_>>()
     };
-    let none = "the extension bit of a SEQUENCE is set, and it has no extension addition";
     // The extension bit, no iE-Extensions, the 16 bits of the MAC and the 5 of the
     // count, then the bitmap of the additions: a one bit for the form of more than 64
     // bits, and its length, which is zero.
-    let error = refused(&[0x80, 0x02, 0x01, 0x00]);
-    assert!(error.ends_with(none), "{error}");
+    assert_eq!(noted(&[0x80, 0x02, 0x01, 0x00]), [Fault::NoAddition]);
     // A bitmap of one addition, which is not present.
-    let error = refused(&[0x80, 0x02, 0x00, 0x00]);
-    assert!(error.ends_with(none), "{error}");
-    // One addition that is present, counted in the form of more than 64 bits, where 64
-    // bits at most have their length, less one, in six bits (§11.9.3.4).
-    let error = refused(&[0x80, 0x02, 0x01, 0x01, 0x80, 0x01, 0xaa]);
-    assert!(error.ends_with("has its length in six bits"), "{error}");
-    // One addition that is present, in an open type of no octet: a complete encoding
-    // is one octet at least (§11.1.3.1).
-    let error = refused(&[0x80, 0x02, 0x00, 0x02, 0x00]);
-    assert!(
-        error.contains("an extension addition has no octet"),
-        "{error}"
+    assert_eq!(noted(&[0x80, 0x02, 0x00, 0x00]), [Fault::NoAddition]);
+    // One addition that is present, counted in the form of more than 64 bits.
+    assert_eq!(
+        noted(&[0x80, 0x02, 0x01, 0x01, 0x80, 0x01, 0xaa]),
+        [Fault::SmallLengthAsLarge]
+    );
+    // One addition that is present, in an open type of no octet.
+    assert_eq!(
+        noted(&[0x80, 0x02, 0x00, 0x02, 0x00]),
+        [Fault::EmptyOpenType]
     );
     // The same addition in one octet is skipped, and the value is read.
     let value = decode::<ULCPSecurityInformation>(&[0x80, 0x02, 0x00, 0x02, 0x01, 0x00]).unwrap();

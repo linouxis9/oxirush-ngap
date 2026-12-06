@@ -24,6 +24,12 @@ All notable changes to `oxirush-ngap` are recorded here.
   fewer with its length in the form of more, an extension bit with no addition present,
   and an addition that the crate does not know, of no octet. `decode_with_faults` notes
   each, and `decode_strict` refuses it.
+- Octets after a complete encoding are read, as oxirush-aper reads them: after a PDU,
+  after a message in its open type and after the value of an IE in its open type. The
+  value is the one that the octets before them encode; a message and an IE keep them
+  with their octets. A value of the extension root after the extension bit set, in the
+  form of one outside the root, is noted. `decode_with_faults` notes both, and
+  `decode_strict` refuses them.
 
 ## 0.8.0 - 2026-11-16
 

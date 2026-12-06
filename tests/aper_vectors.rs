@@ -1,6 +1,6 @@
 //! Independent APER vectors for every procedure outcome in 3GPP TS 38.413 v19.4.0.
-use oxirush_ngap::Octets;
 use oxirush_ngap::ngap::*;
+use oxirush_ngap::{Fault, Faults, Octets};
 use std::collections::BTreeSet;
 
 fn value<'p>(pdu: &'p NGAPPDU<'p>) -> &'p Octets<'p> {
@@ -15,6 +15,17 @@ fn value<'p>(pdu: &'p NGAPPDU<'p>) -> &'p Octets<'p> {
 /// Where the octets of a value are cut short: at each octet for a value of the size
 /// that a network sends, and for a longer one at its first and its last octets, in its
 /// middle, and around the lengths at which a length determinant changes its form.
+/// The bits at which `faults` notes octets after the value, when they are its only faults.
+fn trailing(faults: &Faults) -> Vec<usize> {
+    faults
+        .iter()
+        .map(|noted| {
+            assert_eq!(noted.fault, Fault::TrailingOctets);
+            noted.bit
+        })
+        .collect()
+}
+
 fn cuts(length: usize) -> Vec<usize> {
     if length <= 2048 {
         return (0..length).collect();
@@ -29,8 +40,9 @@ fn cuts(length: usize) -> Vec<usize> {
 }
 
 /// The message of a PDU as its type `$message`: it is written back as the octets that
-/// it was read from, and these octets cut short or with one more are refused. A type
-/// that borrows is named without its lifetime, which each use gives it.
+/// it was read from, and these octets cut short are refused. With one octet more, the
+/// message is read and the octet is noted (X.691 §11.1.4), which a strict decoding
+/// refuses. A type that borrows is named without its lifetime, which each use gives it.
 macro_rules! check_typed {
     ($message:ident, $pdu:expr, $name:expr) => {{
         let (pdu, name): (&NGAPPDU, &str) = ($pdu, $name);
@@ -48,9 +60,12 @@ macro_rules! check_typed {
         for octet in [0, 0xff] {
             let mut bytes = raw.to_vec();
             bytes.push(octet);
+            let (_, faults) = oxirush_ngap::aper::decode_with_faults::<$message>(&bytes)
+                .unwrap_or_else(|error| panic!("{name}: trailing octet: {error}"));
+            assert_eq!(trailing(&faults), [raw.len() * 8], "{name}: trailing octet");
             assert!(
-                oxirush_ngap::decode::<$message>(&bytes).is_err(),
-                "{name}: trailing octet"
+                oxirush_ngap::aper::decode_strict::<$message>(&bytes).is_err(),
+                "{name}: strict trailing octet"
             );
             let mut extra = pdu.clone();
             match &mut extra {
@@ -59,10 +74,9 @@ macro_rules! check_typed {
                 NGAPPDU::unsuccessfulOutcome(message) => message.value = bytes.into(),
                 _ => panic!("unexpected alternative"),
             }
-            assert!(
-                extra.decode_value::<$message>().is_err(),
-                "{name}: convenience API trailing octet"
-            );
+            extra
+                .decode_value::<$message>()
+                .unwrap_or_else(|error| panic!("{name}: convenience API trailing octet: {error}"));
         }
     }};
 }
@@ -253,7 +267,17 @@ fn check_vector(name: &str, fields: &[&str]) -> &'static str {
     for octet in [0, 0xff] {
         let mut extra = wire.clone();
         extra.push(octet);
-        assert!(NGAPPDU::decode(&extra).is_err(), "{name}: trailing octet");
+        assert_eq!(
+            NGAPPDU::decode(&extra).unwrap(),
+            pdu,
+            "{name}: trailing octet"
+        );
+        let (_, faults) = oxirush_ngap::aper::decode_with_faults::<NGAPPDU>(&extra).unwrap();
+        assert_eq!(
+            trailing(&faults),
+            [wire.len() * 8],
+            "{name}: trailing octet"
+        );
     }
     choice
 }
@@ -301,11 +325,25 @@ fn the_vectors_with_content_round_trip_and_reject_incomplete_encodings() {
 }
 
 #[test]
-fn complete_open_types_require_a_zero_octet_even_for_null() {
-    for bytes in [vec![], vec![0xff], vec![0, 0], vec![0, 0xff]] {
-        assert!(oxirush_ngap::decode::<()>(&bytes).is_err());
+fn complete_open_types_of_null_are_one_zero_octet() {
+    assert!(oxirush_ngap::decode::<()>(&[]).is_err());
+    let (_, faults) = oxirush_ngap::aper::decode_with_faults::<()>(&[0]).unwrap();
+    assert!(faults.is_empty());
+    // The bits of that octet are padding, and octets after it trail (X.691 §11.1.4):
+    // both are read, and noted.
+    for (bytes, fault, bit) in [
+        (vec![0xff], Fault::Padding, 0),
+        (vec![0, 0], Fault::TrailingOctets, 8),
+        (vec![0, 0xff], Fault::TrailingOctets, 8),
+    ] {
+        oxirush_ngap::decode::<()>(&bytes).unwrap();
+        let (_, faults) = oxirush_ngap::aper::decode_with_faults::<()>(&bytes).unwrap();
+        let noted: Vec<_> = faults
+            .iter()
+            .map(|noted| (noted.fault, noted.bit))
+            .collect();
+        assert_eq!(noted, [(fault, bit)], "{bytes:02x?}");
     }
-    oxirush_ngap::decode::<()>(&[0]).unwrap();
     assert_eq!(oxirush_ngap::encode(&()).unwrap(), [0]);
     // Fewer than eight unused bits retain the decoder's receive policy.
     assert!(oxirush_ngap::decode::<bool>(&[0xff]).unwrap());

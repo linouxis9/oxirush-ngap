@@ -64,11 +64,24 @@ def differences(ours, theirs):
             last = ''
             if value and len(value) == len(values[0]) and value[:-2] == values[0][:-2]:
                 last = ' (in the last octet alone)'
+            elif value and trails(ours, id_):
+                last = ' (octets follow the value that the crate reads)'
             found.append(('value', f'{name} IE {id_} ({ie["field"]}): crate {values[0]}, free5GC {value or ie.get("error")}{last}'))
     for id_, ie in theirs_by_id.items():
         if id_ not in mine:
             found.append(('ie', f'{name} IE {id_} ({ie["field"]}): only free5GC has it'))
     return found
+
+
+def trails(ours, id_):
+    """Whether check() of the crate notes octets after the value of the IE `id_` in its
+    open type (X.691 §11.1.4): the crate keeps them with the value as it was written."""
+    return any(
+        deviation['kind'] == 'NotCanonical'
+        and f'(IE {id_}),' in deviation['text']
+        and 'octets follow the value' in deviation['text']
+        for deviation in ours.get('check', [])
+    )
 
 
 def panicked(error):

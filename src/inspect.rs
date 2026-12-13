@@ -730,7 +730,14 @@ impl NGAPPDU<'_> {
     ///
     /// Those of [`select`].
     pub fn select_at(&self, path: &crate::tree::Path) -> Result<Vec<Value>, Error> {
-        let tree = self.tree_for(path);
+        let (direction, code) = (self.direction(), self.procedure_code());
+        let criticality = self.criticality().to_tree();
+        let tree = match shared::named_ie(&TABLES, path) {
+            Some(ie) => {
+                shared::tree_with_ie_alone(&TABLES, direction, code, criticality, self.value(), ie)
+            }
+            None => shared::tree(&TABLES, direction, code, criticality, self.value()),
+        };
         Ok(shared::select(&TABLES, &tree, path)?
             .into_iter()
             .cloned()

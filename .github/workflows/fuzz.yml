@@ -46,7 +46,7 @@ jobs:
   # A dispatch gives its minutes as text, which fromJSON makes the number that the
   # called workflow takes, as it does the boolean of `weekly`; a schedule gives neither.
   fuzz:
-    uses: linouxis9/oxirush-aper/.github/workflows/crate-fuzz.yml@3f17f63307a73be5887da0a35fd983c5a342de8c
+    uses: linouxis9/oxirush-aper/.github/workflows/crate-fuzz.yml@b57193c73b0e316279d6aad6ba9ca3a808f46397
     with:
       protocol: ngap
       weekly: "33 14 * * 3"

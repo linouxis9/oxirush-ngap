@@ -35,7 +35,7 @@ permissions:
 
 jobs:
   mutants:
-    uses: linouxis9/oxirush-aper/.github/workflows/crate-mutants.yml@3f17f63307a73be5887da0a35fd983c5a342de8c
+    uses: linouxis9/oxirush-aper/.github/workflows/crate-mutants.yml@b57193c73b0e316279d6aad6ba9ca3a808f46397
     with:
       shards: 2
       # The generated bindings are measured with the rest, and left out of the summary.

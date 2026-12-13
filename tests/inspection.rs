@@ -791,6 +791,23 @@ fn select_at_and_set_at_read_and_write_what_the_tree_of_the_pdu_does() {
                 .map(str::to_owned)
         });
         texts.extend(ies.map(|ie| format!("/ngap/{}", tree::escape(&ie))));
+        // Each path into an IE, with the IE named by its identifier.
+        let by_id = texts.clone().into_iter().filter_map(|text| {
+            let path = tree::Path::new(&text).ok()?;
+            let [_, ie, rest @ ..] = path.segments() else {
+                return None;
+            };
+            let id = (oxirush_ngap::Ngap::ie_names().iter())
+                .find(|(_, name)| tree::same_name(name, ie))?
+                .0;
+            let rest: String = rest
+                .iter()
+                .map(|part| format!("/{}", tree::escape(part)))
+                .collect();
+            Some(format!("/ngap/@id={id}{rest}"))
+        });
+        texts.extend(by_id.collect::<Vec<_>>());
+        texts.extend(["/ngap/@id=", "/ngap/@id=x", "/ngap/@id=99999"].map(String::from));
         texts.extend(
             ["/ngap/*", "/ngap/0", "/ngap", "", "/ngap/Nothing", "/other"].map(String::from),
         );

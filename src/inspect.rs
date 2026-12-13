@@ -706,4 +706,60 @@ impl NGAPPDU<'_> {
             value,
         ))
     }
+    /// The values at `path` in the [tree](Self::to_tree) of this PDU, as [`select`] gives
+    /// them there: only the IE of the message that the path names is decoded, with what it
+    /// holds, also inside a transfer, and the other IEs are not. A path that names no IE of
+    /// the message by its name (`*`, a position) decodes each.
+    ///
+    /// ```
+    /// use oxirush_ngap::{inspect, ngap::NGAPPDU, tree};
+    ///
+    /// // A UE CONTEXT RELEASE REQUEST
+    /// let octets = hex::decode("002a4015000003000a0002002a005500020007000f40020500").unwrap();
+    /// let mut pdu = NGAPPDU::decode(&octets)?;
+    /// let cause = tree::Path::new("/ngap/Cause/radioNetwork").unwrap();
+    /// assert_eq!(pdu.select_at(&cause)?, [tree!("user-inactivity")]);
+    ///
+    /// pdu.set_at(&cause, tree!("unspecified"))?;
+    /// assert_eq!(pdu.select_at(&cause)?, [tree!("unspecified")]);
+    /// assert_eq!(inspect::select(&pdu.to_tree(), "/ngap/AMF-UE-NGAP-ID")?, [&tree!(42)]);
+    /// # Ok::<(), oxirush_ngap::Error>(())
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// Those of [`select`].
+    pub fn select_at(&self, path: &crate::tree::Path) -> Result<Vec<Value>, Error> {
+        let tree = self.tree_for(path);
+        Ok(shared::select(&TABLES, &tree, path)?
+            .into_iter()
+            .cloned()
+            .collect())
+    }
+
+    /// This PDU with `value` at `path`, an IE of its message or a place inside one, also
+    /// inside a transfer: the PDU that [`from_tree`](Self::from_tree) writes from its
+    /// [tree](Self::to_tree) after [`set`] of `value` there. Only the IE that the path names
+    /// is decoded; each other IE keeps its octets, its criticality and its place.
+    ///
+    /// # Errors
+    ///
+    /// Those of [`set`] and of [`from_tree`](Self::from_tree); the PDU is then as it was.
+    pub fn set_at(&mut self, path: &crate::tree::Path, value: Value) -> Result<(), Error> {
+        let mut tree = self.tree_for(path);
+        shared::set(&TABLES, &mut tree, path, value)?;
+        *self = NGAPPDU::from_tree(&tree)?;
+        Ok(())
+    }
+
+    /// The tree of this PDU in which `path` selects and edits: with the IE that it names
+    /// alone decoded, or with each.
+    fn tree_for(&self, path: &crate::tree::Path) -> Value {
+        let (direction, code) = (self.direction(), self.procedure_code());
+        let criticality = self.criticality().to_tree();
+        match shared::named_ie(&TABLES, path) {
+            Some(ie) => shared::tree_of_ie(&TABLES, direction, code, criticality, self.value(), ie),
+            None => shared::tree(&TABLES, direction, code, criticality, self.value()),
+        }
+    }
 }

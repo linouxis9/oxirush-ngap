@@ -72,16 +72,13 @@ required-features = ["inspect"]
 doc-scrape-examples = false
 
 # oxirush-aper at the revision of build/revisions, whose kind of a PDU gives the initiating
-# message that an outcome answers, whose feature inspect takes oxirush-utils 0.5, makes the
-# tree of a PDU with one IE decoded and takes a path read once, and whose reader takes the
-# encodings of extension additions that X.691 gives another form and the octets after a
-# complete encoding, of the same generator, walker and table of the types as the release;
-# oxirush-utils at the revision that has `tree::Path`, which `select_at` and `set_at`
-# take; and oxirush-s1ap of the same change, whose handover containers the tests read,
-# until the releases that have them.
+# message that an outcome answers, whose feature inspect takes oxirush-utils 0.5 and whose
+# reader takes the encodings of extension additions that X.691 gives another form and the
+# octets after a complete encoding, of the same generator, walker and table of the types
+# as the release; and oxirush-s1ap of the same change, whose handover containers the tests
+# read, until the releases that have them.
 [patch.crates-io]
-oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "ab25bf85b15378cb969e09fa562673fb475d9a5f" }
-oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "54654a04d1915aa668206d9dd3388f436d3267ae" }
+oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "2b4b8d2f826634d81687833cef7f331370c5a470" }
 oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "ebe8e9e745de514bab31341c2f2917dcde14b2be" }
 
 # A test build has no debug information, as in CI: with it, a test build of the crate

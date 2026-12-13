@@ -6,11 +6,6 @@ All notable changes to `oxirush-ngap` are recorded here.
 
 ### Added
 
-- `select_at()` and `set_at()` of `NGAPPDU`, with the `inspect` feature: `select` and
-  `set` of a path read once (`tree::Path`) in the tree of the PDU, which decode the IE of
-  the message that the path names alone, with what it holds inside a transfer. `set_at`
-  writes the PDU that `from_tree` writes from the edited tree; each other IE keeps its
-  octets, its criticality and its place.
 - The tests compare the crate with the NGAP library of free5GC, v1.2.0 of free5GC
   v4.3.0's AMF, IE by IE, on the PDUs of the fixtures and the corpora of the fuzz
   targets, each week (the workflow `free5gc`, CONTRIBUTING.md).

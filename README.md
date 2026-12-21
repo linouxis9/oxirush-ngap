@@ -399,12 +399,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-`check()` decodes every IE. `check_structure()` looks at the container
-alone: which IEs are there, in which order, how often and with which
-criticality. It costs 6 to 11 times less, and a receiver that then reads the
-IEs it needs pays for those alone. Neither looks inside the octets that an IE
-carries. `criticality_diagnostics()` gives the diagnostics of an ERROR
-INDICATION, the answer where a procedure has no failure message.
+`check()` decodes every IE. `check_structure()` looks at the container alone:
+which IEs are there, in which order, how often and with which criticality. It
+reads less, and a receiver that then reads the IEs it needs pays for those
+alone. Neither looks inside the octets that an IE carries.
+`criticality_diagnostics()` gives the diagnostics of an ERROR INDICATION, the
+answer where a procedure has no failure message.
 
 ## Edit a PDU as JSON
 

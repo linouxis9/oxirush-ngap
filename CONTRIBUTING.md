@@ -18,7 +18,7 @@ crate has neither the generator nor the ASN.1.
 | `src/ngap.rs` | The bindings: each type of the ASN.1 with its codec on `oxirush-aper`, its conversions and, with `inspect`, its JSON form, then the flat API, the convenience methods and the `Display` implementation |
 | `src/registry.rs` | The list of the procedures and of the IEs, one line for each: its code or its identifier, its names and its types, and for each message of a procedure the IEs of its object set. The names that the macros take, `NgapPduKind` and the names and the types of `inspect` all expand from it, so each is written once |
 | `src/inspect_registry.rs` | What `inspect` alone needs, with the `inspect` feature: among it the list of the types, one line for each `SEQUENCE` and each `CHOICE` with its members, which the paths are read against, and the types that a handover's containers carry, which the generator has from the prose of the specification |
-| `rasn/src/bindings.rs` | The bindings for rasn 0.29 of the benchmarks, a package of its own that `benches/` builds and the crate does not: the same types with the codec of rasn |
+| `rasn/src/bindings.rs` | The bindings for rasn 0.30 of the benchmarks, a package of its own that `benches/` builds and the crate does not: the same types with the codec of rasn |
 
 For maintainers, `build/` holds the generator, a package of its own whose
 lockfile pins `rasn-compiler`. What the generators of the two protocols share
@@ -68,7 +68,7 @@ revision of `build/revisions`, as `build/` takes the generator. A file of
 | `package.sh`, `workspace_member.sh` | `protocols/tests/` |
 | The writer of the vectors and their reading by tshark: `generate.py`, `dissect.py` | `protocols/tests/fixtures/` |
 | The comparison with Wireshark: `compare.py`, which `tests/wireshark.rs` runs with `tests/wireshark/`, and `extract.py`, which collects PDUs from captures | `protocols/tests/wireshark/` |
-| The codecs of the bindings for rasn in the place of rasn's | `protocols/rasn/`, which `rasn/Cargo.toml` builds with the bindings of `rasn/src/` here |
+| The library around the bindings for rasn | `protocols/rasn/`, which `rasn/Cargo.toml` builds with the bindings of `rasn/src/` here |
 | The fuzz targets and `seed.sh` | `protocols/fuzz/`, which `fuzz/Cargo.toml` builds with the crate, which it names `codec` |
 | The benchmarks, their programs, `build_cost.py` and the comparison with other implementations | `protocols/benches/`, which `benches/Cargo.toml` builds with `benches/src/protocol.rs`, `benches/src/readers.rs` and `benches/compare/pdus.tsv` here |
 | The jobs of CI and of the Reproduce, Mutants, Fuzz and Wireshark workflows | `.github/workflows/protocol.yml`, `protocol-reproduce.yml`, `crate-mutants.yml`, `crate-fuzz.yml` and `protocol-wireshark.yml` of oxirush-aper, which the five workflows here call |
@@ -107,7 +107,7 @@ generated types, and the macros give typed construction, extraction and
 mutation.
 
 What `rasn-compiler` resolves is written twice: as the bindings of the crate,
-and as bindings for rasn 0.29, in `rasn/`, which the benchmarks build and
+and as bindings for rasn 0.30, in `rasn/`, which the benchmarks build and
 the crate does not. Both have the same types by
 construction.
 
@@ -115,18 +115,6 @@ construction.
 |---------|-------------------------|
 | Containers | The protocol IE and extension containers take an object set as a parameter, which an opaque open type does not use. Each is one type, `ProtocolIEContainer` of `ProtocolIEField` and `ProtocolExtensionContainer` of `ProtocolExtensionField`, in place of the one that `rasn-compiler` resolves for each use. |
 | Complete values | `NGAPPDU::decode`, `decode_value` and the extraction of a typed IE refuse incomplete values and trailing whole octets. |
-
-rasn 0.29's APER codec departs from ITU-T X.691 where NGAP reaches it. There
-the bindings for rasn have a codec of their own in the place of the derived
-one, so that rasn reads the PDUs of the benchmarks as the crate does:
-
-| Value | Correction of the bindings for rasn |
-|-------|--------------------------|
-| Constrained `SEQUENCE OF` | rasn misaligns the length determinant and the components |
-| Size-constrained `UTF8String` | Its size is not PER-visible, so its length is an unconstrained count of octets |
-| Fixed-size `BIT STRING` longer than 16 bits | It is octet-aligned |
-| `OCTET STRING` and `BIT STRING` with a two-octet length determinant | The length is octet-aligned wherever the string starts |
-| Extensible `SEQUENCE` | Its decoder consumes and skips the additions that it does not know |
 
 ## The fixtures of the tests
 

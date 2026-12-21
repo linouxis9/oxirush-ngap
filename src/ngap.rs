@@ -1027,6 +1027,14 @@ pub mod ngap_containers {
             }
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0
+                .iter()
+                .map(|item| item.value.len() + 8)
+                .sum::<usize>()
+                + 8
+        }
     }
     impl core::fmt::Debug for ProtocolExtensionField<'_> {
         fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
@@ -1136,6 +1144,14 @@ pub mod ngap_containers {
             }
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0
+                .iter()
+                .map(|item| item.extension_value.len() + 8)
+                .sum::<usize>()
+                + 8
+        }
     }
 }
 #[allow(
@@ -1166,8 +1182,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for A2XPC5FlowBitRates {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let a2x_guaranteed_flow_bit_rate =
                 BitRate::decode(reader).map_err(in_field("a2x_guaranteed_flow_bit_rate"))?;
             let a2x_maximum_flow_bit_rate =
@@ -1181,7 +1196,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -1193,8 +1208,7 @@ pub mod ngap_ies {
     }
     impl Encode for A2XPC5FlowBitRates {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.a2x_guaranteed_flow_bit_rate
                 .encode(writer)
                 .map_err(in_field("a2x_guaranteed_flow_bit_rate"))?;
@@ -1269,8 +1283,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for A2XPC5QoSFlowItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let a2x_pqi = reader.unsigned(0, 255, true).map_err(in_field("a2x_pqi"))?;
             let a2x_pc5_flow_bit_rates = if present & 4 != 0 {
                 Some(
@@ -1294,7 +1307,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -1307,10 +1320,12 @@ pub mod ngap_ies {
     }
     impl Encode for A2XPC5QoSFlowItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.a2x_pc5_flow_bit_rates.is_some());
-            writer.bit(self.a2x_range.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.a2x_pc5_flow_bit_rates.is_some()) << 2
+                    | u64::from(self.a2x_range.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             writer
                 .unsigned(self.a2x_pqi, 0, 255, true)
                 .map_err(in_field("a2x_pqi"))?;
@@ -1378,8 +1393,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for A2XPC5QoSParameters {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let a2x_pc5_qos_flow_list =
                 A2XPC5QoSFlowList::decode(reader).map_err(in_field("a2x_pc5_qos_flow_list"))?;
             let a2x_pc5_link_aggregate_bit_rates = if present & 2 != 0 {
@@ -1399,7 +1413,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -1411,9 +1425,11 @@ pub mod ngap_ies {
     }
     impl Encode for A2XPC5QoSParameters {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.a2x_pc5_link_aggregate_bit_rates.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.a2x_pc5_link_aggregate_bit_rates.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.a2x_pc5_qos_flow_list
                 .encode(writer)
                 .map_err(in_field("a2x_pc5_qos_flow_list"))?;
@@ -1501,8 +1517,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIOTFName<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let aiotf_name_visible_string = if present & 4 != 0 {
                 Some(
                     AIOTFNameVisibleString::decode(reader)
@@ -1528,7 +1543,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -1540,10 +1555,12 @@ pub mod ngap_ies {
     }
     impl Encode for AIOTFName<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.aiotf_name_visible_string.is_some());
-            writer.bit(self.aiotf_name_utf8_string.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.aiotf_name_visible_string.is_some()) << 2
+                    | u64::from(self.aiotf_name_utf8_string.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.aiotf_name_visible_string {
                 value
                     .encode(writer)
@@ -1675,10 +1692,10 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIOTSessionReleaseCommandTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -1686,11 +1703,15 @@ pub mod ngap_ies {
     }
     impl Encode for AIOTSessionReleaseCommandTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `AIOTSessionReleaseCompleteTransfer ::= SEQUENCE`, with an extension marker.
@@ -1705,8 +1726,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIOTSessionReleaseCompleteTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let correlation_identifier = AIoTCorrelationIdentifier::decode(reader)
                 .map_err(in_field("correlation_identifier"))?;
             let criticality_diagnostics = if present & 2 != 0 {
@@ -1726,7 +1746,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -1738,9 +1758,11 @@ pub mod ngap_ies {
     }
     impl Encode for AIOTSessionReleaseCompleteTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.correlation_identifier
                 .encode(writer)
                 .map_err(in_field("correlation_identifier"))?;
@@ -1767,8 +1789,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIOTSessionReleaseRequestTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let correlation_identifier = AIoTCorrelationIdentifier::decode(reader)
                 .map_err(in_field("correlation_identifier"))?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
@@ -1781,7 +1802,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -1793,8 +1814,7 @@ pub mod ngap_ies {
     }
     impl Encode for AIOTSessionReleaseRequestTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.correlation_identifier
                 .encode(writer)
                 .map_err(in_field("correlation_identifier"))?;
@@ -1816,8 +1836,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIoTCommandAssistanceInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let estimateof_expected_d2r_msg_size = reader
                 .unsigned(1, 256, true)
                 .map_err(in_field("estimateof_expected_d2r_msg_size"))?;
@@ -1830,7 +1849,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -1841,8 +1860,7 @@ pub mod ngap_ies {
     }
     impl Encode for AIoTCommandAssistanceInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .unsigned(self.estimateof_expected_d2r_msg_size, 1, 256, true)
                 .map_err(in_field("estimateof_expected_d2r_msg_size"))?;
@@ -1979,8 +1997,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIoTDeviceReportItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let aiot_nas_pdu = AIoTNASPDU::decode(reader).map_err(in_field("aiot_nas_pdu"))?;
             let ran_aiot_device_ngap_id = if present & 2 != 0 {
                 Some(
@@ -1999,7 +2016,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -2011,9 +2028,11 @@ pub mod ngap_ies {
     }
     impl Encode for AIoTDeviceReportItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ran_aiot_device_ngap_id.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ran_aiot_device_ngap_id.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.aiot_nas_pdu
                 .encode(writer)
                 .map_err(in_field("aiot_nas_pdu"))?;
@@ -2117,8 +2136,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIoTInventoryAssistanceInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let expected_d2r_msg_size = reader
                 .unsigned(1, 256, true)
                 .map_err(in_field("expected_d2r_msg_size"))?;
@@ -2149,7 +2167,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -2162,10 +2180,12 @@ pub mod ngap_ies {
     }
     impl Encode for AIoTInventoryAssistanceInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.approximate_noof_target_devices.is_some());
-            writer.bit(self.time_interval.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.approximate_noof_target_devices.is_some()) << 2
+                    | u64::from(self.time_interval.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             writer
                 .unsigned(self.expected_d2r_msg_size, 1, 256, true)
                 .map_err(in_field("expected_d2r_msg_size"))?;
@@ -2232,6 +2252,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `AIoT-ReaderIndex ::= INTEGER (1..65535, ...)`.
     #[derive(Debug, Clone, PartialEq, Eq, Hash, Copy)]
@@ -2286,8 +2310,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIoTReaderReportItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let reader_index = AIoTReaderIndex::decode(reader).map_err(in_field("reader_index"))?;
             let device_report_list =
                 AIoTDeviceReportList::decode(reader).map_err(in_field("device_report_list"))?;
@@ -2300,7 +2323,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -2312,8 +2335,7 @@ pub mod ngap_ies {
     }
     impl Encode for AIoTReaderReportItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.reader_index
                 .encode(writer)
                 .map_err(in_field("reader_index"))?;
@@ -2421,8 +2443,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIoTRequestedReaderItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let global_gnb_id = GlobalGNBID::decode(reader).map_err(in_field("global_gnb_id"))?;
             let reader_index = AIoTReaderIndex::decode(reader).map_err(in_field("reader_index"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -2434,7 +2455,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -2446,8 +2467,7 @@ pub mod ngap_ies {
     }
     impl Encode for AIoTRequestedReaderItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.global_gnb_id
                 .encode(writer)
                 .map_err(in_field("global_gnb_id"))?;
@@ -2510,8 +2530,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIoTRequestedServiceAreaInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let requested_reader_list = if present & 4 != 0 {
                 Some(
                     AIoTRequestedReaderList::decode(reader)
@@ -2537,7 +2556,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -2549,10 +2568,12 @@ pub mod ngap_ies {
     }
     impl Encode for AIoTRequestedServiceAreaInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.requested_reader_list.is_some());
-            writer.bit(self.requested_aiot_area_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.requested_reader_list.is_some()) << 2
+                    | u64::from(self.requested_aiot_area_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.requested_reader_list {
                 value
                     .encode(writer)
@@ -2669,8 +2690,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AIoTAreaID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let nid = if present & 2 != 0 {
                 Some(NID::decode(reader).map_err(in_field("nid"))?)
@@ -2689,7 +2709,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -2702,9 +2722,10 @@ pub mod ngap_ies {
     }
     impl Encode for AIoTAreaID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.nid.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.nid.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -2739,8 +2760,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AMFTNLAssociationSetupItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let amf_tnl_association_address = CPTransportLayerInformation::decode(reader)
                 .map_err(in_field("amf_tnl_association_address"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -2752,7 +2772,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -2763,8 +2783,7 @@ pub mod ngap_ies {
     }
     impl Encode for AMFTNLAssociationSetupItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.amf_tnl_association_address
                 .encode(writer)
                 .map_err(in_field("amf_tnl_association_address"))?;
@@ -2844,8 +2863,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AMFTNLAssociationToAddItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let amf_tnl_association_address = CPTransportLayerInformation::decode(reader)
                 .map_err(in_field("amf_tnl_association_address"))?;
             let tnl_association_usage = if present & 2 != 0 {
@@ -2867,7 +2885,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -2880,9 +2898,11 @@ pub mod ngap_ies {
     }
     impl Encode for AMFTNLAssociationToAddItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.tnl_association_usage.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.tnl_association_usage.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.amf_tnl_association_address
                 .encode(writer)
                 .map_err(in_field("amf_tnl_association_address"))?;
@@ -2966,8 +2986,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AMFTNLAssociationToRemoveItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let amf_tnl_association_address = CPTransportLayerInformation::decode(reader)
                 .map_err(in_field("amf_tnl_association_address"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -2979,7 +2998,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -2990,8 +3009,7 @@ pub mod ngap_ies {
     }
     impl Encode for AMFTNLAssociationToRemoveItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.amf_tnl_association_address
                 .encode(writer)
                 .map_err(in_field("amf_tnl_association_address"))?;
@@ -3073,8 +3091,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AMFTNLAssociationToUpdateItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let amf_tnl_association_address = CPTransportLayerInformation::decode(reader)
                 .map_err(in_field("amf_tnl_association_address"))?;
             let tnl_association_usage = if present & 4 != 0 {
@@ -3102,7 +3119,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -3115,10 +3132,12 @@ pub mod ngap_ies {
     }
     impl Encode for AMFTNLAssociationToUpdateItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.tnl_association_usage.is_some());
-            writer.bit(self.tnl_address_weight_factor.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.tnl_association_usage.is_some()) << 2
+                    | u64::from(self.tnl_address_weight_factor.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.amf_tnl_association_address
                 .encode(writer)
                 .map_err(in_field("amf_tnl_association_address"))?;
@@ -3608,8 +3627,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AUN3DeviceAccessInfo {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let aun3_device_access = AUN3DeviceAccessInfoAUN3DeviceAccess::decode(reader)
                 .map_err(in_field("aun3_device_access"))?;
             let existing_ng_connectionwith_same_location =
@@ -3624,7 +3642,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -3636,8 +3654,7 @@ pub mod ngap_ies {
     }
     impl Encode for AUN3DeviceAccessInfo {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.aun3_device_access
                 .encode(writer)
                 .map_err(in_field("aun3_device_access"))?;
@@ -3731,8 +3748,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AdditionalCancelledlocationReportingReferenceIDItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let location_reporting_reference_id_to_be_cancelled =
                 LocationReportingReferenceID::decode(reader)
                     .map_err(in_field("location_reporting_reference_id_to_be_cancelled"))?;
@@ -3745,7 +3761,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -3756,8 +3772,7 @@ pub mod ngap_ies {
     }
     impl Encode for AdditionalCancelledlocationReportingReferenceIDItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.location_reporting_reference_id_to_be_cancelled
                 .encode(writer)
                 .map_err(in_field("location_reporting_reference_id_to_be_cancelled"))?;
@@ -3843,8 +3858,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AdditionalDLUPTNLInformationForHOItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let additional_dl_ngu_up_tnl_information = UPTransportLayerInformation::decode(reader)
                 .map_err(in_field("additional_dl_ngu_up_tnl_information"))?;
             let additional_qos_flow_setup_response_list =
@@ -3867,7 +3881,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -3880,9 +3894,11 @@ pub mod ngap_ies {
     }
     impl Encode for AdditionalDLUPTNLInformationForHOItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.additional_dl_forwarding_up_tnl_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.additional_dl_forwarding_up_tnl_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.additional_dl_ngu_up_tnl_information
                 .encode(writer)
                 .map_err(in_field("additional_dl_ngu_up_tnl_information"))?;
@@ -3996,8 +4012,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AdditionalULI {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -4009,7 +4024,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -4021,8 +4036,7 @@ pub mod ngap_ies {
     }
     impl Encode for AdditionalULI {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             self.tai.encode(writer).map_err(in_field("tai"))?;
             if let Some(value) = &self.ie_extensions {
@@ -4043,8 +4057,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AerialUEFlightInformationReporting {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let altitude = Altitude::decode(reader).map_err(in_field("altitude"))?;
             let time_stamp = TimeStamp::decode(reader).map_err(in_field("time_stamp"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -4056,7 +4069,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -4068,8 +4081,7 @@ pub mod ngap_ies {
     }
     impl Encode for AerialUEFlightInformationReporting {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.altitude.encode(writer).map_err(in_field("altitude"))?;
             self.time_stamp
                 .encode(writer)
@@ -4094,8 +4106,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AerialUEFlightInformationReportingControl {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let higher_altitude_threshold =
                 Altitude::decode(reader).map_err(in_field("higher_altitude_threshold"))?;
             let lower_altitude_threshold =
@@ -4118,7 +4129,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -4132,9 +4143,11 @@ pub mod ngap_ies {
     }
     impl Encode for AerialUEFlightInformationReportingControl {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.aerial_ue_report_periodicity.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.aerial_ue_report_periodicity.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.higher_altitude_threshold
                 .encode(writer)
                 .map_err(in_field("higher_altitude_threshold"))?;
@@ -4165,8 +4178,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AerialUEFlightInformationReportingControlItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let aerial_ue_flight_information_reporting_control =
                 AerialUEFlightInformationReportingControl::decode(reader)
                     .map_err(in_field("aerial_ue_flight_information_reporting_control"))?;
@@ -4179,7 +4191,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -4190,8 +4202,7 @@ pub mod ngap_ies {
     }
     impl Encode for AerialUEFlightInformationReportingControlItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.aerial_ue_flight_information_reporting_control
                 .encode(writer)
                 .map_err(in_field("aerial_ue_flight_information_reporting_control"))?;
@@ -4351,8 +4362,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AllocationAndRetentionPriority {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let priority_level_arp =
                 PriorityLevelARP::decode(reader).map_err(in_field("priority_level_arp"))?;
             let pre_emption_capability =
@@ -4368,7 +4378,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -4381,8 +4391,7 @@ pub mod ngap_ies {
     }
     impl Encode for AllocationAndRetentionPriority {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.priority_level_arp
                 .encode(writer)
                 .map_err(in_field("priority_level_arp"))?;
@@ -4481,8 +4490,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AllowedPNINPNItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let pni_npn_restricted = AllowedPNINPNItemPNINPNRestricted::decode(reader)
                 .map_err(in_field("pni_npn_restricted"))?;
@@ -4497,7 +4505,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -4510,8 +4518,7 @@ pub mod ngap_ies {
     }
     impl Encode for AllowedPNINPNItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -4614,8 +4621,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AllowedNSSAIItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -4626,7 +4632,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -4637,8 +4643,7 @@ pub mod ngap_ies {
     }
     impl Encode for AllowedNSSAIItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.s_nssai.encode(writer).map_err(in_field("s_nssai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -4767,8 +4772,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AlternativeQoSParaSetItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(5)?;
+            let present = reader.bits(6)?;
             let alternative_qos_para_set_index = AlternativeQoSParaSetIndex::decode(reader)
                 .map_err(in_field("alternative_qos_para_set_index"))?;
             let guaranteed_flow_bit_rate_dl = if present & 16 != 0 {
@@ -4800,7 +4804,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 32 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -4815,12 +4819,14 @@ pub mod ngap_ies {
     }
     impl Encode for AlternativeQoSParaSetItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.guaranteed_flow_bit_rate_dl.is_some());
-            writer.bit(self.guaranteed_flow_bit_rate_ul.is_some());
-            writer.bit(self.packet_delay_budget.is_some());
-            writer.bit(self.packet_error_rate.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.guaranteed_flow_bit_rate_dl.is_some()) << 4
+                    | u64::from(self.guaranteed_flow_bit_rate_ul.is_some()) << 3
+                    | u64::from(self.packet_delay_budget.is_some()) << 2
+                    | u64::from(self.packet_error_rate.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                6,
+            );
             self.alternative_qos_para_set_index
                 .encode(writer)
                 .map_err(in_field("alternative_qos_para_set_index"))?;
@@ -5025,8 +5031,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AreaOfInterest {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let area_of_interest_tai_list = if present & 8 != 0 {
                 Some(
                     AreaOfInterestTAIList::decode(reader)
@@ -5060,7 +5065,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -5073,11 +5078,13 @@ pub mod ngap_ies {
     }
     impl Encode for AreaOfInterest {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.area_of_interest_tai_list.is_some());
-            writer.bit(self.area_of_interest_cell_list.is_some());
-            writer.bit(self.area_of_interest_ran_node_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.area_of_interest_tai_list.is_some()) << 3
+                    | u64::from(self.area_of_interest_cell_list.is_some()) << 2
+                    | u64::from(self.area_of_interest_ran_node_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             if let Some(value) = &self.area_of_interest_tai_list {
                 value
                     .encode(writer)
@@ -5110,8 +5117,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AreaOfInterestCellItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ngran_cgi = NGRANCGI::decode(reader).map_err(in_field("ngran_cgi"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -5122,7 +5128,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -5133,8 +5139,7 @@ pub mod ngap_ies {
     }
     impl Encode for AreaOfInterestCellItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ngran_cgi
                 .encode(writer)
                 .map_err(in_field("ngran_cgi"))?;
@@ -5194,8 +5199,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AreaOfInterestItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let area_of_interest =
                 AreaOfInterest::decode(reader).map_err(in_field("area_of_interest"))?;
             let location_reporting_reference_id = LocationReportingReferenceID::decode(reader)
@@ -5209,7 +5213,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -5221,8 +5225,7 @@ pub mod ngap_ies {
     }
     impl Encode for AreaOfInterestItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.area_of_interest
                 .encode(writer)
                 .map_err(in_field("area_of_interest"))?;
@@ -5284,8 +5287,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AreaOfInterestRANNodeItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let global_ran_node_id =
                 GlobalRANNodeID::decode(reader).map_err(in_field("global_ran_node_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -5297,7 +5299,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -5308,8 +5310,7 @@ pub mod ngap_ies {
     }
     impl Encode for AreaOfInterestRANNodeItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.global_ran_node_id
                 .encode(writer)
                 .map_err(in_field("global_ran_node_id"))?;
@@ -5368,8 +5369,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AreaOfInterestTAIItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -5380,7 +5380,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { tai, ie_extensions })
@@ -5388,8 +5388,7 @@ pub mod ngap_ies {
     }
     impl Encode for AreaOfInterestTAIItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai.encode(writer).map_err(in_field("tai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -5606,8 +5605,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AreaScopeOfNeighCellsItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let nr_frequency_info =
                 NRFrequencyInfo::decode(reader).map_err(in_field("nr_frequency_info"))?;
             let pci_list_for_mdt = if present & 2 != 0 {
@@ -5624,7 +5622,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -5636,9 +5634,11 @@ pub mod ngap_ies {
     }
     impl Encode for AreaScopeOfNeighCellsItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.pci_list_for_mdt.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.pci_list_for_mdt.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.nr_frequency_info
                 .encode(writer)
                 .map_err(in_field("nr_frequency_info"))?;
@@ -5783,8 +5783,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AssistanceDataForPaging {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let assistance_data_for_recommended_cells = if present & 4 != 0 {
                 Some(
                     AssistanceDataForRecommendedCells::decode(reader)
@@ -5810,7 +5809,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -5822,10 +5821,12 @@ pub mod ngap_ies {
     }
     impl Encode for AssistanceDataForPaging {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.assistance_data_for_recommended_cells.is_some());
-            writer.bit(self.paging_attempt_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.assistance_data_for_recommended_cells.is_some()) << 2
+                    | u64::from(self.paging_attempt_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.assistance_data_for_recommended_cells {
                 value
                     .encode(writer)
@@ -5853,8 +5854,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AssistanceDataForRecommendedCells {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let recommended_cells_for_paging = RecommendedCellsForPaging::decode(reader)
                 .map_err(in_field("recommended_cells_for_paging"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -5866,7 +5866,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -5877,8 +5877,7 @@ pub mod ngap_ies {
     }
     impl Encode for AssistanceDataForRecommendedCells {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.recommended_cells_for_paging
                 .encode(writer)
                 .map_err(in_field("recommended_cells_for_paging"))?;
@@ -5930,8 +5929,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AssociatedMBSQosFlowSetupRequestItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("mbs_qos_flow_identifier"))?;
             let associated_unicast_qos_flow_identifier = QosFlowIdentifier::decode(reader)
@@ -5945,7 +5943,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -5957,8 +5955,7 @@ pub mod ngap_ies {
     }
     impl Encode for AssociatedMBSQosFlowSetupRequestItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("mbs_qos_flow_identifier"))?;
@@ -6021,8 +6018,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AssociatedMBSQosFlowSetuporModifyRequestItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("mbs_qos_flow_identifier"))?;
             let associated_unicast_qos_flow_identifier = QosFlowIdentifier::decode(reader)
@@ -6036,7 +6032,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -6048,8 +6044,7 @@ pub mod ngap_ies {
     }
     impl Encode for AssociatedMBSQosFlowSetuporModifyRequestItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("mbs_qos_flow_identifier"))?;
@@ -6152,8 +6147,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AssociatedQosFlowItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let qos_flow_mapping_indication = if present & 2 != 0 {
@@ -6173,7 +6167,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -6185,9 +6179,11 @@ pub mod ngap_ies {
     }
     impl Encode for AssociatedQosFlowItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.qos_flow_mapping_indication.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.qos_flow_mapping_indication.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -6287,6 +6283,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `AuthenticatedIndication ::= ENUMERATED`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash, Copy)]
@@ -6330,8 +6330,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AvailableBitrateReportThresholdItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let reporting_threshold =
                 ReportingThreshold::decode(reader).map_err(in_field("reporting_threshold"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -6343,7 +6342,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -6354,8 +6353,7 @@ pub mod ngap_ies {
     }
     impl Encode for AvailableBitrateReportThresholdItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.reporting_threshold
                 .encode(writer)
                 .map_err(in_field("reporting_threshold"))?;
@@ -6479,8 +6477,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for AvailableRANVisibleQoEMetrics {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let application_layer_buffer_level_list = if present & 4 != 0 {
                 Some(
                     AvailableRANVisibleQoEMetricsApplicationLayerBufferLevelList::decode(reader)
@@ -6506,7 +6503,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -6518,10 +6515,12 @@ pub mod ngap_ies {
     }
     impl Encode for AvailableRANVisibleQoEMetrics {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.application_layer_buffer_level_list.is_some());
-            writer.bit(self.playout_delay_for_media_startup.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.application_layer_buffer_level_list.is_some()) << 2
+                    | u64::from(self.playout_delay_for_media_startup.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.application_layer_buffer_level_list {
                 value
                     .encode(writer)
@@ -6580,8 +6579,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for BeamMeasurementsReportConfiguration {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let beam_measurements_report_quantity = if present & 4 != 0 {
                 Some(
                     BeamMeasurementsReportQuantity::decode(reader)
@@ -6607,7 +6605,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -6619,10 +6617,12 @@ pub mod ngap_ies {
     }
     impl Encode for BeamMeasurementsReportConfiguration {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.beam_measurements_report_quantity.is_some());
-            writer.bit(self.max_nrof_rs_indexes_to_report.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.beam_measurements_report_quantity.is_some()) << 2
+                    | u64::from(self.max_nrof_rs_indexes_to_report.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.beam_measurements_report_quantity {
                 value
                     .encode(writer)
@@ -6748,8 +6748,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for BeamMeasurementsReportQuantity {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let rsrp =
                 BeamMeasurementsReportQuantityRSRP::decode(reader).map_err(in_field("rsrp"))?;
             let rsrq =
@@ -6765,7 +6764,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -6778,8 +6777,7 @@ pub mod ngap_ies {
     }
     impl Encode for BeamMeasurementsReportQuantity {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.rsrp.encode(writer).map_err(in_field("rsrp"))?;
             self.rsrq.encode(writer).map_err(in_field("rsrq"))?;
             self.sinr.encode(writer).map_err(in_field("sinr"))?;
@@ -6871,8 +6869,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for BluetoothMeasConfigNameItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let bluetooth_name =
                 BluetoothName::decode(reader).map_err(in_field("bluetooth_name"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -6884,7 +6881,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -6895,8 +6892,7 @@ pub mod ngap_ies {
     }
     impl Encode for BluetoothMeasConfigNameItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.bluetooth_name
                 .encode(writer)
                 .map_err(in_field("bluetooth_name"))?;
@@ -7009,8 +7005,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for BluetoothMeasurementConfiguration<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let bluetooth_meas_config =
                 BluetoothMeasConfig::decode(reader).map_err(in_field("bluetooth_meas_config"))?;
             let bluetooth_meas_config_name_list = if present & 4 != 0 {
@@ -7038,7 +7033,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -7051,10 +7046,12 @@ pub mod ngap_ies {
     }
     impl Encode for BluetoothMeasurementConfiguration<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.bluetooth_meas_config_name_list.is_some());
-            writer.bit(self.bt_rssi.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.bluetooth_meas_config_name_list.is_some()) << 2
+                    | u64::from(self.bt_rssi.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.bluetooth_meas_config
                 .encode(writer)
                 .map_err(in_field("bluetooth_meas_config"))?;
@@ -7118,6 +7115,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 1, 248, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `BroadcastCancelledAreaList ::= CHOICE`.
@@ -7330,8 +7331,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for BroadcastPLMNItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let tai_slice_support_list =
                 SliceSupportList::decode(reader).map_err(in_field("tai_slice_support_list"))?;
@@ -7344,7 +7344,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -7356,8 +7356,7 @@ pub mod ngap_ies {
     }
     impl Encode for BroadcastPLMNItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -7421,8 +7420,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for BroadcastTransportFailureTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
@@ -7443,7 +7441,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -7456,9 +7454,11 @@ pub mod ngap_ies {
     }
     impl Encode for BroadcastTransportFailureTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -7497,8 +7497,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for BroadcastTransportRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_session_tnl_info_ngran = MBSSessionTNLInfoNGRAN::decode(reader)
@@ -7512,7 +7511,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -7524,8 +7523,7 @@ pub mod ngap_ies {
     }
     impl Encode for BroadcastTransportRequestTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -7549,8 +7547,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for BroadcastTransportResponseTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -7562,7 +7559,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -7573,8 +7570,7 @@ pub mod ngap_ies {
     }
     impl Encode for BroadcastTransportResponseTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -7631,6 +7627,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `BurstArrivalTimeWindow ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -7655,8 +7655,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for BurstArrivalTimeWindow<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let burst_arrival_time_window_start = reader
                 .unsigned(0, 640000, true)
                 .map_err(in_field("burst_arrival_time_window_start"))?;
@@ -7668,7 +7667,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -7680,8 +7679,7 @@ pub mod ngap_ies {
     }
     impl Encode for BurstArrivalTimeWindow<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             writer
                 .unsigned(self.burst_arrival_time_window_start, 0, 640000, true)
                 .map_err(in_field("burst_arrival_time_window_start"))?;
@@ -7824,8 +7822,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CAGListforMDTItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_id = PLMNIdentity::decode(reader).map_err(in_field("plmn_id"))?;
             let cag_id = CAGID::decode(reader).map_err(in_field("cag_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -7837,7 +7834,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -7849,8 +7846,7 @@ pub mod ngap_ies {
     }
     impl Encode for CAGListforMDTItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_id.encode(writer).map_err(in_field("plmn_id"))?;
             self.cag_id.encode(writer).map_err(in_field("cag_id"))?;
             if let Some(value) = &self.ie_extensions {
@@ -7964,8 +7960,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CNAssistedRANTuning {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let expected_ue_behaviour = if present & 2 != 0 {
                 Some(
                     ExpectedUEBehaviour::decode(reader)
@@ -7983,7 +7978,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -7994,9 +7989,11 @@ pub mod ngap_ies {
     }
     impl Encode for CNAssistedRANTuning {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.expected_ue_behaviour.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.expected_ue_behaviour.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.expected_ue_behaviour {
                 value
                     .encode(writer)
@@ -8090,8 +8087,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CNTypeRestrictionsForEquivalentItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let cn_type = CNTypeRestrictionsForEquivalentItemCnType::decode(reader)
                 .map_err(in_field("cn_type"))?;
@@ -8104,7 +8100,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -8116,8 +8112,7 @@ pub mod ngap_ies {
     }
     impl Encode for CNTypeRestrictionsForEquivalentItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -8201,8 +8196,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for COUNTValueForPDCPSN12 {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdcp_sn12 = reader
                 .unsigned(0, 4095, false)
                 .map_err(in_field("pdcp_sn12"))? as u16;
@@ -8218,7 +8212,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -8230,8 +8224,7 @@ pub mod ngap_ies {
     }
     impl Encode for COUNTValueForPDCPSN12 {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .unsigned(u64::from(self.pdcp_sn12), 0, 4095, false)
                 .map_err(in_field("pdcp_sn12"))?;
@@ -8256,8 +8249,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for COUNTValueForPDCPSN18 {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdcp_sn18 = reader
                 .unsigned(0, 262143, false)
                 .map_err(in_field("pdcp_sn18"))? as u32;
@@ -8273,7 +8265,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -8285,8 +8277,7 @@ pub mod ngap_ies {
     }
     impl Encode for COUNTValueForPDCPSN18 {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .unsigned(u64::from(self.pdcp_sn18), 0, 262143, false)
                 .map_err(in_field("pdcp_sn18"))?;
@@ -8436,8 +8427,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CancelledCellsInEAIEUTRAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let eutra_cgi = EUTRACGI::decode(reader).map_err(in_field("eutra_cgi"))?;
             let number_of_broadcasts =
                 NumberOfBroadcasts::decode(reader).map_err(in_field("number_of_broadcasts"))?;
@@ -8450,7 +8440,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -8462,8 +8452,7 @@ pub mod ngap_ies {
     }
     impl Encode for CancelledCellsInEAIEUTRAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.eutra_cgi
                 .encode(writer)
                 .map_err(in_field("eutra_cgi"))?;
@@ -8526,8 +8515,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CancelledCellsInEAINRItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let number_of_broadcasts =
                 NumberOfBroadcasts::decode(reader).map_err(in_field("number_of_broadcasts"))?;
@@ -8540,7 +8528,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -8552,8 +8540,7 @@ pub mod ngap_ies {
     }
     impl Encode for CancelledCellsInEAINRItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             self.number_of_broadcasts
                 .encode(writer)
@@ -8614,8 +8601,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CancelledCellsInTAIEUTRAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let eutra_cgi = EUTRACGI::decode(reader).map_err(in_field("eutra_cgi"))?;
             let number_of_broadcasts =
                 NumberOfBroadcasts::decode(reader).map_err(in_field("number_of_broadcasts"))?;
@@ -8628,7 +8614,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -8640,8 +8626,7 @@ pub mod ngap_ies {
     }
     impl Encode for CancelledCellsInTAIEUTRAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.eutra_cgi
                 .encode(writer)
                 .map_err(in_field("eutra_cgi"))?;
@@ -8704,8 +8689,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CancelledCellsInTAINRItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let number_of_broadcasts =
                 NumberOfBroadcasts::decode(reader).map_err(in_field("number_of_broadcasts"))?;
@@ -8718,7 +8702,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -8730,8 +8714,7 @@ pub mod ngap_ies {
     }
     impl Encode for CancelledCellsInTAINRItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             self.number_of_broadcasts
                 .encode(writer)
@@ -8806,8 +8789,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CandidateCellID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let candidate_cell_id = NRCGI::decode(reader).map_err(in_field("candidate_cell_id"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -8818,7 +8800,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -8829,8 +8811,7 @@ pub mod ngap_ies {
     }
     impl Encode for CandidateCellID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.candidate_cell_id
                 .encode(writer)
                 .map_err(in_field("candidate_cell_id"))?;
@@ -8851,8 +8832,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CandidateCellItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let candidate_cell =
                 CandidateCell::decode(reader).map_err(in_field("candidate_cell"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -8864,7 +8844,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -8875,8 +8855,7 @@ pub mod ngap_ies {
     }
     impl Encode for CandidateCellItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.candidate_cell
                 .encode(writer)
                 .map_err(in_field("candidate_cell"))?;
@@ -8936,8 +8915,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CandidatePCI {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let candidate_pci = reader
                 .unsigned(0, 1007, true)
                 .map_err(in_field("candidate_pci"))?;
@@ -8954,7 +8932,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -8966,8 +8944,7 @@ pub mod ngap_ies {
     }
     impl Encode for CandidatePCI {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .unsigned(self.candidate_pci, 0, 1007, true)
                 .map_err(in_field("candidate_pci"))?;
@@ -9031,8 +9008,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CandidateRelayUEInformationItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let candidate_relay_ue_id =
                 CandidateRelayUEID::decode(reader).map_err(in_field("candidate_relay_ue_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -9044,7 +9020,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -9055,8 +9031,7 @@ pub mod ngap_ies {
     }
     impl Encode for CandidateRelayUEInformationItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.candidate_relay_ue_id
                 .encode(writer)
                 .map_err(in_field("candidate_relay_ue_id"))?;
@@ -9533,8 +9508,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CellCAGInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ngran_cgi = NGRANCGI::decode(reader).map_err(in_field("ngran_cgi"))?;
             let cell_cag_list = CellCAGList::decode(reader).map_err(in_field("cell_cag_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -9546,7 +9520,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -9558,8 +9532,7 @@ pub mod ngap_ies {
     }
     impl Encode for CellCAGInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ngran_cgi
                 .encode(writer)
                 .map_err(in_field("ngran_cgi"))?;
@@ -9583,8 +9556,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CellBasedMDTEUTRA {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cell_id_listfor_mdt =
                 CellIdListforMDTEUTRA::decode(reader).map_err(in_field("cell_id_listfor_mdt"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -9596,7 +9568,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -9607,8 +9579,7 @@ pub mod ngap_ies {
     }
     impl Encode for CellBasedMDTEUTRA {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cell_id_listfor_mdt
                 .encode(writer)
                 .map_err(in_field("cell_id_listfor_mdt"))?;
@@ -9629,8 +9600,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CellBasedMDTNR {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cell_id_listfor_mdt =
                 CellIdListforMDTNR::decode(reader).map_err(in_field("cell_id_listfor_mdt"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -9642,7 +9612,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -9653,8 +9623,7 @@ pub mod ngap_ies {
     }
     impl Encode for CellBasedMDTNR {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cell_id_listfor_mdt
                 .encode(writer)
                 .map_err(in_field("cell_id_listfor_mdt"))?;
@@ -9675,8 +9644,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CellBasedQMC {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cell_id_listfor_qmc =
                 CellIdListforQMC::decode(reader).map_err(in_field("cell_id_listfor_qmc"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -9688,7 +9656,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -9699,8 +9667,7 @@ pub mod ngap_ies {
     }
     impl Encode for CellBasedQMC {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cell_id_listfor_qmc
                 .encode(writer)
                 .map_err(in_field("cell_id_listfor_qmc"))?;
@@ -9797,8 +9764,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CellIDBroadcastEUTRAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let eutra_cgi = EUTRACGI::decode(reader).map_err(in_field("eutra_cgi"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -9809,7 +9775,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -9820,8 +9786,7 @@ pub mod ngap_ies {
     }
     impl Encode for CellIDBroadcastEUTRAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.eutra_cgi
                 .encode(writer)
                 .map_err(in_field("eutra_cgi"))?;
@@ -9880,8 +9845,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CellIDBroadcastNRItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -9892,7 +9856,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -9903,8 +9867,7 @@ pub mod ngap_ies {
     }
     impl Encode for CellIDBroadcastNRItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -9962,8 +9925,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CellIDCancelledEUTRAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let eutra_cgi = EUTRACGI::decode(reader).map_err(in_field("eutra_cgi"))?;
             let number_of_broadcasts =
                 NumberOfBroadcasts::decode(reader).map_err(in_field("number_of_broadcasts"))?;
@@ -9976,7 +9938,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -9988,8 +9950,7 @@ pub mod ngap_ies {
     }
     impl Encode for CellIDCancelledEUTRAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.eutra_cgi
                 .encode(writer)
                 .map_err(in_field("eutra_cgi"))?;
@@ -10052,8 +10013,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CellIDCancelledNRItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let number_of_broadcasts =
                 NumberOfBroadcasts::decode(reader).map_err(in_field("number_of_broadcasts"))?;
@@ -10066,7 +10026,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -10078,8 +10038,7 @@ pub mod ngap_ies {
     }
     impl Encode for CellIDCancelledNRItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             self.number_of_broadcasts
                 .encode(writer)
@@ -10303,8 +10262,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CellType {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cell_size = CellSize::decode(reader).map_err(in_field("cell_size"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -10315,7 +10273,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -10326,8 +10284,7 @@ pub mod ngap_ies {
     }
     impl Encode for CellType {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cell_size
                 .encode(writer)
                 .map_err(in_field("cell_size"))?;
@@ -10513,8 +10470,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ClockQualityAcceptanceCriteria<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(7)?;
+            let present = reader.bits(8)?;
             let synchronisation_state = if present & 64 != 0 {
                 Some(
                     reader
@@ -10576,7 +10532,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 128 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -10592,14 +10548,16 @@ pub mod ngap_ies {
     }
     impl Encode for ClockQualityAcceptanceCriteria<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.synchronisation_state.is_some());
-            writer.bit(self.traceableto_utc.is_some());
-            writer.bit(self.traceableto_gnss.is_some());
-            writer.bit(self.clock_frequency_stability.is_some());
-            writer.bit(self.clock_accuracy.is_some());
-            writer.bit(self.parent_time_source.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.synchronisation_state.is_some()) << 6
+                    | u64::from(self.traceableto_utc.is_some()) << 5
+                    | u64::from(self.traceableto_gnss.is_some()) << 4
+                    | u64::from(self.clock_frequency_stability.is_some()) << 3
+                    | u64::from(self.clock_accuracy.is_some()) << 2
+                    | u64::from(self.parent_time_source.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                8,
+            );
             if let Some(value) = &self.synchronisation_state {
                 writer
                     .bit_string(value, 8, 8, true)
@@ -10655,8 +10613,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ClockQualityAcceptanceIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let clock_quality_acceptance_criteria = ClockQualityAcceptanceCriteria::decode(reader)
                 .map_err(in_field("clock_quality_acceptance_criteria"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -10668,7 +10625,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -10679,8 +10636,7 @@ pub mod ngap_ies {
     }
     impl Encode for ClockQualityAcceptanceIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.clock_quality_acceptance_criteria
                 .encode(writer)
                 .map_err(in_field("clock_quality_acceptance_criteria"))?;
@@ -10782,8 +10738,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ClockQualityReportingControlInfo<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let clock_quality_detail_level = ClockQualityDetailLevel::decode(reader)
                 .map_err(in_field("clock_quality_detail_level"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -10795,7 +10750,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -10806,8 +10761,7 @@ pub mod ngap_ies {
     }
     impl Encode for ClockQualityReportingControlInfo<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.clock_quality_detail_level
                 .encode(writer)
                 .map_err(in_field("clock_quality_detail_level"))?;
@@ -10865,8 +10819,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CommandFailureTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let correlation_identifier = AIoTCorrelationIdentifier::decode(reader)
                 .map_err(in_field("correlation_identifier"))?;
             let ran_aiot_device_ngap_id =
@@ -10889,7 +10842,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -10903,9 +10856,11 @@ pub mod ngap_ies {
     }
     impl Encode for CommandFailureTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.correlation_identifier
                 .encode(writer)
                 .map_err(in_field("correlation_identifier"))?;
@@ -10943,10 +10898,10 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CommandRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -10954,11 +10909,15 @@ pub mod ngap_ies {
     }
     impl Encode for CommandRequestTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `CommandResponseTransfer ::= SEQUENCE`, with an extension marker.
@@ -10988,8 +10947,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CommandResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let correlation_identifier = AIoTCorrelationIdentifier::decode(reader)
                 .map_err(in_field("correlation_identifier"))?;
             let ran_aiot_device_ngap_id =
@@ -11012,7 +10970,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -11026,9 +10984,11 @@ pub mod ngap_ies {
     }
     impl Encode for CommandResponseTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.correlation_identifier
                 .encode(writer)
                 .map_err(in_field("correlation_identifier"))?;
@@ -11096,6 +11056,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `CompletedCellsInEAI-EUTRA ::= SEQUENCE (SIZE (1..65535)) OF CompletedCellsInEAIEUTRAItem`.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -11146,8 +11110,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CompletedCellsInEAIEUTRAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let eutra_cgi = EUTRACGI::decode(reader).map_err(in_field("eutra_cgi"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -11158,7 +11121,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -11169,8 +11132,7 @@ pub mod ngap_ies {
     }
     impl Encode for CompletedCellsInEAIEUTRAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.eutra_cgi
                 .encode(writer)
                 .map_err(in_field("eutra_cgi"))?;
@@ -11229,8 +11191,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CompletedCellsInEAINRItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -11241,7 +11202,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -11252,8 +11213,7 @@ pub mod ngap_ies {
     }
     impl Encode for CompletedCellsInEAINRItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -11310,8 +11270,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CompletedCellsInTAIEUTRAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let eutra_cgi = EUTRACGI::decode(reader).map_err(in_field("eutra_cgi"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -11322,7 +11281,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -11333,8 +11292,7 @@ pub mod ngap_ies {
     }
     impl Encode for CompletedCellsInTAIEUTRAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.eutra_cgi
                 .encode(writer)
                 .map_err(in_field("eutra_cgi"))?;
@@ -11393,8 +11351,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CompletedCellsInTAINRItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -11405,7 +11362,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -11416,8 +11373,7 @@ pub mod ngap_ies {
     }
     impl Encode for CompletedCellsInTAINRItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -11437,8 +11393,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CompositeAvailableCapacity {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let cell_capacity_class_value = if present & 2 != 0 {
                 Some(
                     reader
@@ -11460,7 +11415,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -11472,9 +11427,11 @@ pub mod ngap_ies {
     }
     impl Encode for CompositeAvailableCapacity {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.cell_capacity_class_value.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.cell_capacity_class_value.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.cell_capacity_class_value {
                 writer
                     .unsigned(*value, 1, 100, true)
@@ -11709,8 +11666,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CoreNetworkAssistanceInformationForInactive {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let ue_identity_index_value = UEIdentityIndexValue::decode(reader)
                 .map_err(in_field("ue_identity_index_value"))?;
             let ue_specific_drx = if present & 8 != 0 {
@@ -11745,7 +11701,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -11761,11 +11717,13 @@ pub mod ngap_ies {
     }
     impl Encode for CoreNetworkAssistanceInformationForInactive {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ue_specific_drx.is_some());
-            writer.bit(self.mico_mode_indication.is_some());
-            writer.bit(self.expected_ue_behaviour.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ue_specific_drx.is_some()) << 3
+                    | u64::from(self.mico_mode_indication.is_some()) << 2
+                    | u64::from(self.expected_ue_behaviour.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.ue_identity_index_value
                 .encode(writer)
                 .map_err(in_field("ue_identity_index_value"))?;
@@ -11841,6 +11799,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `CriticalityDiagnostics ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -11856,8 +11818,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CriticalityDiagnostics {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(5)?;
+            let present = reader.bits(6)?;
             let procedure_code = if present & 16 != 0 {
                 Some(ProcedureCode::decode(reader).map_err(in_field("procedure_code"))?)
             } else {
@@ -11890,7 +11851,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 32 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -11904,12 +11865,14 @@ pub mod ngap_ies {
     }
     impl Encode for CriticalityDiagnostics {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.procedure_code.is_some());
-            writer.bit(self.triggering_message.is_some());
-            writer.bit(self.procedure_criticality.is_some());
-            writer.bit(self.ies_criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.procedure_code.is_some()) << 4
+                    | u64::from(self.triggering_message.is_some()) << 3
+                    | u64::from(self.procedure_criticality.is_some()) << 2
+                    | u64::from(self.ies_criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                6,
+            );
             if let Some(value) = &self.procedure_code {
                 value.encode(writer).map_err(in_field("procedure_code"))?;
             }
@@ -11947,8 +11910,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for CriticalityDiagnosticsIEItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ie_criticality = Criticality::decode(reader).map_err(in_field("ie_criticality"))?;
             let ie_id = ProtocolIEID::decode(reader).map_err(in_field("ie_id"))?;
             let type_of_error = TypeOfError::decode(reader).map_err(in_field("type_of_error"))?;
@@ -11961,7 +11923,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -11974,8 +11936,7 @@ pub mod ngap_ies {
     }
     impl Encode for CriticalityDiagnosticsIEItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ie_criticality
                 .encode(writer)
                 .map_err(in_field("ie_criticality"))?;
@@ -12069,8 +12030,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DAPSRequestInfo {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let daps_indicator =
                 DAPSRequestInfoDAPSIndicator::decode(reader).map_err(in_field("daps_indicator"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -12082,7 +12042,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -12093,8 +12053,7 @@ pub mod ngap_ies {
     }
     impl Encode for DAPSRequestInfo {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.daps_indicator
                 .encode(writer)
                 .map_err(in_field("daps_indicator"))?;
@@ -12147,8 +12106,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DAPSResponseInfo {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let dapsresponseindicator = DAPSResponseInfoDapsresponseindicator::decode(reader)
                 .map_err(in_field("dapsresponseindicator"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -12160,7 +12118,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -12171,8 +12129,7 @@ pub mod ngap_ies {
     }
     impl Encode for DAPSResponseInfo {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.dapsresponseindicator
                 .encode(writer)
                 .map_err(in_field("dapsresponseindicator"))?;
@@ -12205,8 +12162,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DAPSResponseInfoItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let drb_id = DRBID::decode(reader).map_err(in_field("drb_id"))?;
             let daps_response_info =
                 DAPSResponseInfo::decode(reader).map_err(in_field("daps_response_info"))?;
@@ -12215,7 +12171,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -12227,8 +12183,7 @@ pub mod ngap_ies {
     }
     impl Encode for DAPSResponseInfoItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.drb_id.encode(writer).map_err(in_field("drb_id"))?;
             self.daps_response_info
                 .encode(writer)
@@ -12295,8 +12250,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DLCPSecurityInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let dl_nas_mac = DLNASMAC::decode(reader).map_err(in_field("dl_nas_mac"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -12307,7 +12261,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -12318,8 +12272,7 @@ pub mod ngap_ies {
     }
     impl Encode for DLCPSecurityInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.dl_nas_mac
                 .encode(writer)
                 .map_err(in_field("dl_nas_mac"))?;
@@ -12518,8 +12471,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DLDiscarding<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let drbs_subject_to_dl_discarding = DRBsSubjectToDLDiscardingList::decode(reader)
                 .map_err(in_field("drbs_subject_to_dl_discarding"))?;
             let ie_extension = if present & 1 != 0 {
@@ -12527,7 +12479,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -12538,8 +12490,7 @@ pub mod ngap_ies {
     }
     impl Encode for DLDiscarding<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.drbs_subject_to_dl_discarding
                 .encode(writer)
                 .map_err(in_field("drbs_subject_to_dl_discarding"))?;
@@ -12726,8 +12677,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DRBStatusDL12<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let dl_count_value =
                 COUNTValueForPDCPSN12::decode(reader).map_err(in_field("dl_count_value"))?;
             let ie_extension = if present & 1 != 0 {
@@ -12735,7 +12685,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -12746,8 +12696,7 @@ pub mod ngap_ies {
     }
     impl Encode for DRBStatusDL12<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.dl_count_value
                 .encode(writer)
                 .map_err(in_field("dl_count_value"))?;
@@ -12778,8 +12727,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DRBStatusDL18<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let dl_count_value =
                 COUNTValueForPDCPSN18::decode(reader).map_err(in_field("dl_count_value"))?;
             let ie_extension = if present & 1 != 0 {
@@ -12787,7 +12735,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -12798,8 +12746,7 @@ pub mod ngap_ies {
     }
     impl Encode for DRBStatusDL18<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.dl_count_value
                 .encode(writer)
                 .map_err(in_field("dl_count_value"))?;
@@ -12898,8 +12845,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DRBStatusUL12<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let ul_count_value =
                 COUNTValueForPDCPSN12::decode(reader).map_err(in_field("ul_count_value"))?;
             let receive_status_of_ul_pdcp_sdus = if present & 2 != 0 {
@@ -12916,7 +12862,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -12928,9 +12874,11 @@ pub mod ngap_ies {
     }
     impl Encode for DRBStatusUL12<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.receive_status_of_ul_pdcp_sdus.is_some());
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(
+                u64::from(self.receive_status_of_ul_pdcp_sdus.is_some()) << 1
+                    | u64::from(self.ie_extension.is_some()),
+                3,
+            );
             self.ul_count_value
                 .encode(writer)
                 .map_err(in_field("ul_count_value"))?;
@@ -12970,8 +12918,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DRBStatusUL18<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let ul_count_value =
                 COUNTValueForPDCPSN18::decode(reader).map_err(in_field("ul_count_value"))?;
             let receive_status_of_ul_pdcp_sdus = if present & 2 != 0 {
@@ -12988,7 +12935,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -13000,9 +12947,11 @@ pub mod ngap_ies {
     }
     impl Encode for DRBStatusUL18<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.receive_status_of_ul_pdcp_sdus.is_some());
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(
+                u64::from(self.receive_status_of_ul_pdcp_sdus.is_some()) << 1
+                    | u64::from(self.ie_extension.is_some()),
+                3,
+            );
             self.ul_count_value
                 .encode(writer)
                 .map_err(in_field("ul_count_value"))?;
@@ -13040,8 +12989,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DRBsSubjectToDLDiscardingItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let drb_id = DRBID::decode(reader).map_err(in_field("drb_id"))?;
             let dl_count = DLCountChoice::decode(reader).map_err(in_field("dl_count"))?;
             let ie_extension = if present & 1 != 0 {
@@ -13049,7 +12997,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -13061,8 +13009,7 @@ pub mod ngap_ies {
     }
     impl Encode for DRBsSubjectToDLDiscardingItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.drb_id.encode(writer).map_err(in_field("drb_id"))?;
             self.dl_count.encode(writer).map_err(in_field("dl_count"))?;
             if let Some(value) = &self.ie_extension {
@@ -13141,8 +13088,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DRBsSubjectToEarlyStatusTransferItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let drb_id = DRBID::decode(reader).map_err(in_field("drb_id"))?;
             let first_dl_count = DRBStatusDL::decode(reader).map_err(in_field("first_dl_count"))?;
             let ie_extension = if present & 1 != 0 {
@@ -13150,7 +13096,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -13162,8 +13108,7 @@ pub mod ngap_ies {
     }
     impl Encode for DRBsSubjectToEarlyStatusTransferItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.drb_id.encode(writer).map_err(in_field("drb_id"))?;
             self.first_dl_count
                 .encode(writer)
@@ -13252,8 +13197,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DRBsSubjectToStatusTransferItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let drb_id = DRBID::decode(reader).map_err(in_field("drb_id"))?;
             let drb_status_ul = DRBStatusUL::decode(reader).map_err(in_field("drb_status_ul"))?;
             let drb_status_dl = DRBStatusDL::decode(reader).map_err(in_field("drb_status_dl"))?;
@@ -13262,7 +13206,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -13275,8 +13219,7 @@ pub mod ngap_ies {
     }
     impl Encode for DRBsSubjectToStatusTransferItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.drb_id.encode(writer).map_err(in_field("drb_id"))?;
             self.drb_status_ul
                 .encode(writer)
@@ -13349,8 +13292,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DRBsToQosFlowsMappingItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let drb_id = DRBID::decode(reader).map_err(in_field("drb_id"))?;
             let associated_qos_flow_list = AssociatedQosFlowList::decode(reader)
                 .map_err(in_field("associated_qos_flow_list"))?;
@@ -13363,7 +13305,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -13375,8 +13317,7 @@ pub mod ngap_ies {
     }
     impl Encode for DRBsToQosFlowsMappingItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.drb_id.encode(writer).map_err(in_field("drb_id"))?;
             self.associated_qos_flow_list
                 .encode(writer)
@@ -13556,8 +13497,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DataForwardingResponseDRBItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let drb_id = DRBID::decode(reader).map_err(in_field("drb_id"))?;
             let dl_forwarding_up_tnl_information = if present & 4 != 0 {
                 Some(
@@ -13584,7 +13524,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -13597,10 +13537,12 @@ pub mod ngap_ies {
     }
     impl Encode for DataForwardingResponseDRBItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.dl_forwarding_up_tnl_information.is_some());
-            writer.bit(self.ul_forwarding_up_tnl_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.dl_forwarding_up_tnl_information.is_some()) << 2
+                    | u64::from(self.ul_forwarding_up_tnl_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.drb_id.encode(writer).map_err(in_field("drb_id"))?;
             if let Some(value) = &self.dl_forwarding_up_tnl_information {
                 value
@@ -13737,8 +13679,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for DataForwardingResponseERABListItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let e_rab_id = ERABID::decode(reader).map_err(in_field("e_rab_id"))?;
             let dl_forwarding_up_tnl_information = UPTransportLayerInformation::decode(reader)
                 .map_err(in_field("dl_forwarding_up_tnl_information"))?;
@@ -13751,7 +13692,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -13763,8 +13704,7 @@ pub mod ngap_ies {
     }
     impl Encode for DataForwardingResponseERABListItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.e_rab_id.encode(writer).map_err(in_field("e_rab_id"))?;
             self.dl_forwarding_up_tnl_information
                 .encode(writer)
@@ -13855,8 +13795,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for Dynamic5QIDescriptor {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(5)?;
+            let present = reader.bits(6)?;
             let priority_level_qos =
                 PriorityLevelQos::decode(reader).map_err(in_field("priority_level_qos"))?;
             let packet_delay_budget =
@@ -13895,7 +13834,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 32 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -13912,12 +13851,14 @@ pub mod ngap_ies {
     }
     impl Encode for Dynamic5QIDescriptor {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.five_qi.is_some());
-            writer.bit(self.delay_critical.is_some());
-            writer.bit(self.averaging_window.is_some());
-            writer.bit(self.maximum_data_burst_volume.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.five_qi.is_some()) << 4
+                    | u64::from(self.delay_critical.is_some()) << 3
+                    | u64::from(self.averaging_window.is_some()) << 2
+                    | u64::from(self.maximum_data_burst_volume.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                6,
+            );
             self.priority_level_qos
                 .encode(writer)
                 .map_err(in_field("priority_level_qos"))?;
@@ -13989,8 +13930,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ERABInformationItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let e_rab_id = ERABID::decode(reader).map_err(in_field("e_rab_id"))?;
             let dl_forwarding = if present & 2 != 0 {
                 Some(DLForwarding::decode(reader).map_err(in_field("dl_forwarding"))?)
@@ -14006,7 +13946,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -14018,9 +13958,11 @@ pub mod ngap_ies {
     }
     impl Encode for ERABInformationItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.dl_forwarding.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.dl_forwarding.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.e_rab_id.encode(writer).map_err(in_field("e_rab_id"))?;
             if let Some(value) = &self.dl_forwarding {
                 value.encode(writer).map_err(in_field("dl_forwarding"))?;
@@ -14283,8 +14225,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ECNMarkingorCongestionInformationReportingStatusItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let activation_status =
@@ -14294,7 +14235,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -14306,8 +14247,7 @@ pub mod ngap_ies {
     }
     impl Encode for ECNMarkingorCongestionInformationReportingStatusItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -14397,6 +14337,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `ENB-ID ::= CHOICE`.
@@ -14511,8 +14455,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EPSTAI {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let eps_tac = EPSTAC::decode(reader).map_err(in_field("eps_tac"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -14524,7 +14467,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -14536,8 +14479,7 @@ pub mod ngap_ies {
     }
     impl Encode for EPSTAI {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -14591,8 +14533,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EUTRACGI {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let eutra_cell_identity =
                 EUTRACellIdentity::decode(reader).map_err(in_field("eutra_cell_identity"))?;
@@ -14605,7 +14546,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -14617,8 +14558,7 @@ pub mod ngap_ies {
     }
     impl Encode for EUTRACGI {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -14841,8 +14781,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EUTRAPagingeDRXInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let eutra_paging_edrx_cycle = EUTRAPagingEDRXCycle::decode(reader)
                 .map_err(in_field("eutra_paging_edrx_cycle"))?;
             let eutra_paging_time_window = if present & 2 != 0 {
@@ -14862,7 +14801,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -14874,9 +14813,11 @@ pub mod ngap_ies {
     }
     impl Encode for EUTRAPagingeDRXInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.eutra_paging_time_window.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.eutra_paging_time_window.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.eutra_paging_edrx_cycle
                 .encode(writer)
                 .map_err(in_field("eutra_paging_edrx_cycle"))?;
@@ -14946,8 +14887,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EUTRANCellReportItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let ecgi = EUTRACGI::decode(reader).map_err(in_field("ecgi"))?;
             let eutran_composite_available_capacity_group =
                 EUTRANCompositeAvailableCapacityGroup::decode(reader)
@@ -14985,7 +14925,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -15000,11 +14940,13 @@ pub mod ngap_ies {
     }
     impl Encode for EUTRANCellReportItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.eutran_number_of_active_ues.is_some());
-            writer.bit(self.eutran_noof_rrc_connections.is_some());
-            writer.bit(self.eutran_radio_resource_status.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.eutran_number_of_active_ues.is_some()) << 3
+                    | u64::from(self.eutran_noof_rrc_connections.is_some()) << 2
+                    | u64::from(self.eutran_radio_resource_status.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.ecgi.encode(writer).map_err(in_field("ecgi"))?;
             self.eutran_composite_available_capacity_group
                 .encode(writer)
@@ -15079,8 +15021,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EUTRANCellToReportItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ecgi = EUTRACGI::decode(reader).map_err(in_field("ecgi"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -15091,7 +15032,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -15102,8 +15043,7 @@ pub mod ngap_ies {
     }
     impl Encode for EUTRANCellToReportItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ecgi.encode(writer).map_err(in_field("ecgi"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -15161,8 +15101,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EUTRANCompositeAvailableCapacityGroup {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let dl_composite_available_capacity = CompositeAvailableCapacity::decode(reader)
                 .map_err(in_field("dl_composite_available_capacity"))?;
             let ul_composite_available_capacity = CompositeAvailableCapacity::decode(reader)
@@ -15176,7 +15115,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -15188,8 +15127,7 @@ pub mod ngap_ies {
     }
     impl Encode for EUTRANCompositeAvailableCapacityGroup {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.dl_composite_available_capacity
                 .encode(writer)
                 .map_err(in_field("dl_composite_available_capacity"))?;
@@ -15250,8 +15188,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EUTRANRadioResourceStatus {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let dl_gbr_prb_usage = reader
                 .unsigned(0, 100, false)
                 .map_err(in_field("dl_gbr_prb_usage"))? as u8;
@@ -15303,7 +15240,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -15321,10 +15258,12 @@ pub mod ngap_ies {
     }
     impl Encode for EUTRANRadioResourceStatus {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.dl_scheduling_pdcch_cce_usage.is_some());
-            writer.bit(self.ul_scheduling_pdcch_cce_usage.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.dl_scheduling_pdcch_cce_usage.is_some()) << 2
+                    | u64::from(self.ul_scheduling_pdcch_cce_usage.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             writer
                 .unsigned(u64::from(self.dl_gbr_prb_usage), 0, 100, false)
                 .map_err(in_field("dl_gbr_prb_usage"))?;
@@ -15370,8 +15309,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EUTRANReportingStatusIEs {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let eutran_cell_report_list = EUTRANCellReportList::decode(reader)
                 .map_err(in_field("eutran_cell_report_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -15383,7 +15321,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -15394,8 +15332,7 @@ pub mod ngap_ies {
     }
     impl Encode for EUTRANReportingStatusIEs {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.eutran_cell_report_list
                 .encode(writer)
                 .map_err(in_field("eutran_cell_report_list"))?;
@@ -15416,8 +15353,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EUTRANReportingSystemIEs {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let eutran_cell_to_report_list = EUTRANCellToReportList::decode(reader)
                 .map_err(in_field("eutran_cell_to_report_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -15429,7 +15365,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -15440,8 +15376,7 @@ pub mod ngap_ies {
     }
     impl Encode for EUTRANReportingSystemIEs {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.eutran_cell_to_report_list
                 .encode(writer)
                 .map_err(in_field("eutran_cell_to_report_list"))?;
@@ -15579,8 +15514,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EarlyStatusTransferTransparentContainer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let procedure_stage =
                 ProcedureStageChoice::decode(reader).map_err(in_field("procedure_stage"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -15592,7 +15526,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -15603,8 +15537,7 @@ pub mod ngap_ies {
     }
     impl Encode for EarlyStatusTransferTransparentContainer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.procedure_stage
                 .encode(writer)
                 .map_err(in_field("procedure_stage"))?;
@@ -15707,8 +15640,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EmergencyAreaIDBroadcastEUTRAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let emergency_area_id =
                 EmergencyAreaID::decode(reader).map_err(in_field("emergency_area_id"))?;
             let completed_cells_in_eai_eutra = CompletedCellsInEAIEUTRA::decode(reader)
@@ -15722,7 +15654,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -15734,8 +15666,7 @@ pub mod ngap_ies {
     }
     impl Encode for EmergencyAreaIDBroadcastEUTRAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.emergency_area_id
                 .encode(writer)
                 .map_err(in_field("emergency_area_id"))?;
@@ -15798,8 +15729,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EmergencyAreaIDBroadcastNRItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let emergency_area_id =
                 EmergencyAreaID::decode(reader).map_err(in_field("emergency_area_id"))?;
             let completed_cells_in_eai_nr = CompletedCellsInEAINR::decode(reader)
@@ -15813,7 +15743,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -15825,8 +15755,7 @@ pub mod ngap_ies {
     }
     impl Encode for EmergencyAreaIDBroadcastNRItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.emergency_area_id
                 .encode(writer)
                 .map_err(in_field("emergency_area_id"))?;
@@ -15889,8 +15818,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EmergencyAreaIDCancelledEUTRAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let emergency_area_id =
                 EmergencyAreaID::decode(reader).map_err(in_field("emergency_area_id"))?;
             let cancelled_cells_in_eai_eutra = CancelledCellsInEAIEUTRA::decode(reader)
@@ -15904,7 +15832,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -15916,8 +15844,7 @@ pub mod ngap_ies {
     }
     impl Encode for EmergencyAreaIDCancelledEUTRAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.emergency_area_id
                 .encode(writer)
                 .map_err(in_field("emergency_area_id"))?;
@@ -15980,8 +15907,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EmergencyAreaIDCancelledNRItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let emergency_area_id =
                 EmergencyAreaID::decode(reader).map_err(in_field("emergency_area_id"))?;
             let cancelled_cells_in_eai_nr = CancelledCellsInEAINR::decode(reader)
@@ -15995,7 +15921,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -16007,8 +15933,7 @@ pub mod ngap_ies {
     }
     impl Encode for EmergencyAreaIDCancelledNRItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.emergency_area_id
                 .encode(writer)
                 .map_err(in_field("emergency_area_id"))?;
@@ -16109,8 +16034,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EmergencyFallbackIndicator {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let emergency_fallback_request_indicator =
                 EmergencyFallbackRequestIndicator::decode(reader)
                     .map_err(in_field("emergency_fallback_request_indicator"))?;
@@ -16131,7 +16055,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -16143,9 +16067,11 @@ pub mod ngap_ies {
     }
     impl Encode for EmergencyFallbackIndicator {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.emergency_service_target_cn.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.emergency_service_target_cn.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.emergency_fallback_request_indicator
                 .encode(writer)
                 .map_err(in_field("emergency_fallback_request_indicator"))?;
@@ -16300,7 +16226,7 @@ pub mod ngap_ies {
     }
     impl Encode for EndpointIPAddressAndPort<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 1);
             self.endpoint_ip_address
                 .encode(writer)
                 .map_err(in_field("endpoint_ip_address"))?;
@@ -16394,8 +16320,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EquivalentSNPNsItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let nid = NID::decode(reader).map_err(in_field("nid"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -16407,7 +16332,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -16419,8 +16344,7 @@ pub mod ngap_ies {
     }
     impl Encode for EquivalentSNPNsItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -16482,8 +16406,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EventBasedReportingIEs {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let intersystem_resource_threshold_low =
                 IntersystemResourceThreshold::decode(reader)
                     .map_err(in_field("intersystem_resource_threshold_low"))?;
@@ -16501,7 +16424,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -16514,8 +16437,7 @@ pub mod ngap_ies {
     }
     impl Encode for EventBasedReportingIEs {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.intersystem_resource_threshold_low
                 .encode(writer)
                 .map_err(in_field("intersystem_resource_threshold_low"))?;
@@ -16544,8 +16466,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for EventL1LoggedMDTConfig {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let l1_threshold = MeasurementThresholdL1LoggedMDT::decode(reader)
                 .map_err(in_field("l1_threshold"))?;
             let hysteresis = Hysteresis::decode(reader).map_err(in_field("hysteresis"))?;
@@ -16560,7 +16481,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -16573,8 +16494,7 @@ pub mod ngap_ies {
     }
     impl Encode for EventL1LoggedMDTConfig {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.l1_threshold
                 .encode(writer)
                 .map_err(in_field("l1_threshold"))?;
@@ -16773,8 +16693,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ExcessPacketDelayThresholdItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let five_qi = FiveQI::decode(reader).map_err(in_field("five_qi"))?;
             let excess_packet_delay_threshold_value =
                 ExcessPacketDelayThresholdValue::decode(reader)
@@ -16788,7 +16707,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -16800,8 +16719,7 @@ pub mod ngap_ies {
     }
     impl Encode for ExcessPacketDelayThresholdItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.five_qi.encode(writer).map_err(in_field("five_qi"))?;
             self.excess_packet_delay_threshold_value
                 .encode(writer)
@@ -17000,8 +16918,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ExpectedUEActivityBehaviour {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let expected_activity_period = if present & 8 != 0 {
                 Some(
                     ExpectedActivityPeriod::decode(reader)
@@ -17032,7 +16949,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -17045,11 +16962,13 @@ pub mod ngap_ies {
     }
     impl Encode for ExpectedUEActivityBehaviour {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.expected_activity_period.is_some());
-            writer.bit(self.expected_idle_period.is_some());
-            writer.bit(self.source_of_ue_activity_behaviour_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.expected_activity_period.is_some()) << 3
+                    | u64::from(self.expected_idle_period.is_some()) << 2
+                    | u64::from(self.source_of_ue_activity_behaviour_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             if let Some(value) = &self.expected_activity_period {
                 value
                     .encode(writer)
@@ -17085,8 +17004,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ExpectedUEBehaviour {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(5)?;
+            let present = reader.bits(6)?;
             let expected_ue_activity_behaviour = if present & 16 != 0 {
                 Some(
                     ExpectedUEActivityBehaviour::decode(reader)
@@ -17122,7 +17040,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 32 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -17136,12 +17054,14 @@ pub mod ngap_ies {
     }
     impl Encode for ExpectedUEBehaviour {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.expected_ue_activity_behaviour.is_some());
-            writer.bit(self.expected_ho_interval.is_some());
-            writer.bit(self.expected_ue_mobility.is_some());
-            writer.bit(self.expected_ue_moving_trajectory.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.expected_ue_activity_behaviour.is_some()) << 4
+                    | u64::from(self.expected_ho_interval.is_some()) << 3
+                    | u64::from(self.expected_ue_mobility.is_some()) << 2
+                    | u64::from(self.expected_ue_moving_trajectory.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                6,
+            );
             if let Some(value) = &self.expected_ue_activity_behaviour {
                 value
                     .encode(writer)
@@ -17250,8 +17170,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ExpectedUEMovingTrajectoryItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let ngran_cgi = NGRANCGI::decode(reader).map_err(in_field("ngran_cgi"))?;
             let time_stayed_in_cell = if present & 2 != 0 {
                 Some(
@@ -17271,7 +17190,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -17283,9 +17202,11 @@ pub mod ngap_ies {
     }
     impl Encode for ExpectedUEMovingTrajectoryItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.time_stayed_in_cell.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.time_stayed_in_cell.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.ngran_cgi
                 .encode(writer)
                 .map_err(in_field("ngran_cgi"))?;
@@ -17325,8 +17246,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ExtendedAMFName<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let amf_name_visible_string = if present & 4 != 0 {
                 Some(
                     AMFNameVisibleString::decode(reader)
@@ -17349,7 +17269,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -17361,10 +17281,12 @@ pub mod ngap_ies {
     }
     impl Encode for ExtendedAMFName<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.amf_name_visible_string.is_some());
-            writer.bit(self.amf_name_utf8_string.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.amf_name_visible_string.is_some()) << 2
+                    | u64::from(self.amf_name_utf8_string.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.amf_name_visible_string {
                 value
                     .encode(writer)
@@ -17438,8 +17360,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ExtendedRANNodeName<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let ran_node_name_visible_string = if present & 4 != 0 {
                 Some(
                     RANNodeNameVisibleString::decode(reader)
@@ -17465,7 +17386,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -17477,10 +17398,12 @@ pub mod ngap_ies {
     }
     impl Encode for ExtendedRANNodeName<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ran_node_name_visible_string.is_some());
-            writer.bit(self.ran_node_name_utf8_string.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ran_node_name_visible_string.is_some()) << 2
+                    | u64::from(self.ran_node_name_utf8_string.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.ran_node_name_visible_string {
                 value
                     .encode(writer)
@@ -17590,8 +17513,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ExtendedRATRestrictionInformation<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let primary_rat_restriction = reader
                 .bit_string(8, 8, true)
                 .map_err(in_field("primary_rat_restriction"))?;
@@ -17607,7 +17529,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -17619,8 +17541,7 @@ pub mod ngap_ies {
     }
     impl Encode for ExtendedRATRestrictionInformation<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .bit_string(&self.primary_rat_restriction, 8, 8, true)
                 .map_err(in_field("primary_rat_restriction"))?;
@@ -17794,8 +17715,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for FailureIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ue_rlf_report_container = UERLFReportContainer::decode(reader)
                 .map_err(in_field("ue_rlf_report_container"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -17807,7 +17727,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -17818,8 +17738,7 @@ pub mod ngap_ies {
     }
     impl Encode for FailureIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ue_rlf_report_container
                 .encode(writer)
                 .map_err(in_field("ue_rlf_report_container"))?;
@@ -17852,8 +17771,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for FirstDLCount<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let drbs_subject_to_early_status_transfer =
                 DRBsSubjectToEarlyStatusTransferList::decode(reader)
                     .map_err(in_field("drbs_subject_to_early_status_transfer"))?;
@@ -17862,7 +17780,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -17873,8 +17791,7 @@ pub mod ngap_ies {
     }
     impl Encode for FirstDLCount<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.drbs_subject_to_early_status_transfer
                 .encode(writer)
                 .map_err(in_field("drbs_subject_to_early_status_transfer"))?;
@@ -17899,8 +17816,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for FiveGProSeAuthorized {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(6)?;
+            let present = reader.bits(7)?;
             let five_g_prose_direct_discovery = if present & 32 != 0 {
                 Some(
                     FiveGProSeDirectDiscovery::decode(reader)
@@ -17950,7 +17866,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 64 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -17965,13 +17881,15 @@ pub mod ngap_ies {
     }
     impl Encode for FiveGProSeAuthorized {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.five_g_prose_direct_discovery.is_some());
-            writer.bit(self.five_g_prose_direct_communication.is_some());
-            writer.bit(self.five_g_prose_layer2_ue_to_network_relay.is_some());
-            writer.bit(self.five_g_prose_layer3_ue_to_network_relay.is_some());
-            writer.bit(self.five_g_prose_layer2_remote_ue.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.five_g_prose_direct_discovery.is_some()) << 5
+                    | u64::from(self.five_g_prose_direct_communication.is_some()) << 4
+                    | u64::from(self.five_g_prose_layer2_ue_to_network_relay.is_some()) << 3
+                    | u64::from(self.five_g_prose_layer3_ue_to_network_relay.is_some()) << 2
+                    | u64::from(self.five_g_prose_layer2_remote_ue.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                7,
+            );
             if let Some(value) = &self.five_g_prose_direct_discovery {
                 value
                     .encode(writer)
@@ -18015,8 +17933,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for FiveGProSePC5QoSParameters {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let five_g_prose_pc5_qos_flow_list = FiveGProSePC5QoSFlowList::decode(reader)
                 .map_err(in_field("five_g_prose_pc5_qos_flow_list"))?;
             let five_g_prose_pc5_link_aggregate_bit_rates = if present & 2 != 0 {
@@ -18036,7 +17953,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -18048,9 +17965,11 @@ pub mod ngap_ies {
     }
     impl Encode for FiveGProSePC5QoSParameters {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.five_g_prose_pc5_link_aggregate_bit_rates.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.five_g_prose_pc5_link_aggregate_bit_rates.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.five_g_prose_pc5_qos_flow_list
                 .encode(writer)
                 .map_err(in_field("five_g_prose_pc5_qos_flow_list"))?;
@@ -18078,8 +17997,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for FiveGSTMSI {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let amf_set_id = AMFSetID::decode(reader).map_err(in_field("amf_set_id"))?;
             let amf_pointer = AMFPointer::decode(reader).map_err(in_field("amf_pointer"))?;
             let five_g_tmsi = FiveGTMSI::decode(reader).map_err(in_field("five_g_tmsi"))?;
@@ -18092,7 +18010,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -18105,8 +18023,7 @@ pub mod ngap_ies {
     }
     impl Encode for FiveGSTMSI {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.amf_set_id
                 .encode(writer)
                 .map_err(in_field("amf_set_id"))?;
@@ -18614,8 +18531,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for FiveGProSePC5FlowBitRates {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let five_g_prose_guaranteed_flow_bit_rate = BitRate::decode(reader)
                 .map_err(in_field("five_g_prose_guaranteed_flow_bit_rate"))?;
             let five_g_prose_maximum_flow_bit_rate =
@@ -18629,7 +18545,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -18641,8 +18557,7 @@ pub mod ngap_ies {
     }
     impl Encode for FiveGProSePC5FlowBitRates {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.five_g_prose_guaranteed_flow_bit_rate
                 .encode(writer)
                 .map_err(in_field("five_g_prose_guaranteed_flow_bit_rate"))?;
@@ -18668,8 +18583,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for FiveGProSePC5QoSFlowItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let five_g_prose_pqi = FiveQI::decode(reader).map_err(in_field("five_g_prose_pqi"))?;
             let five_g_prose_pc5_flow_bit_rates = if present & 4 != 0 {
                 Some(
@@ -18693,7 +18607,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -18706,10 +18620,12 @@ pub mod ngap_ies {
     }
     impl Encode for FiveGProSePC5QoSFlowItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.five_g_prose_pc5_flow_bit_rates.is_some());
-            writer.bit(self.five_g_prose_range.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.five_g_prose_pc5_flow_bit_rates.is_some()) << 2
+                    | u64::from(self.five_g_prose_range.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.five_g_prose_pqi
                 .encode(writer)
                 .map_err(in_field("five_g_prose_pqi"))?;
@@ -18847,8 +18763,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ForbiddenAreaInformationItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let forbidden_tacs =
                 ForbiddenTACs::decode(reader).map_err(in_field("forbidden_tacs"))?;
@@ -18861,7 +18776,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -18873,8 +18788,7 @@ pub mod ngap_ies {
     }
     impl Encode for ForbiddenAreaInformationItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -18960,7 +18874,7 @@ pub mod ngap_ies {
     }
     impl Encode for FromEUTRANtoNGRAN {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 1);
             self.source_enb_id
                 .encode(writer)
                 .map_err(in_field("source_enb_id"))?;
@@ -19008,7 +18922,7 @@ pub mod ngap_ies {
     }
     impl Encode for FromNGRANtoEUTRAN {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 1);
             self.source_ngran_node_id
                 .encode(writer)
                 .map_err(in_field("source_ngran_node_id"))?;
@@ -19078,8 +18992,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GBRQosInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let maximum_flow_bit_rate_dl =
                 BitRate::decode(reader).map_err(in_field("maximum_flow_bit_rate_dl"))?;
             let maximum_flow_bit_rate_ul =
@@ -19121,7 +19034,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -19138,11 +19051,13 @@ pub mod ngap_ies {
     }
     impl Encode for GBRQosInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.notification_control.is_some());
-            writer.bit(self.maximum_packet_loss_rate_dl.is_some());
-            writer.bit(self.maximum_packet_loss_rate_ul.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.notification_control.is_some()) << 3
+                    | u64::from(self.maximum_packet_loss_rate_dl.is_some()) << 2
+                    | u64::from(self.maximum_packet_loss_rate_ul.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.maximum_flow_bit_rate_dl
                 .encode(writer)
                 .map_err(in_field("maximum_flow_bit_rate_dl"))?;
@@ -19326,8 +19241,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GTPTunnel<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let transport_layer_address = TransportLayerAddress::decode(reader)
                 .map_err(in_field("transport_layer_address"))?;
             let gtp_teid = GTPTEID::decode(reader).map_err(in_field("gtp_teid"))?;
@@ -19340,7 +19254,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -19352,8 +19266,7 @@ pub mod ngap_ies {
     }
     impl Encode for GTPTunnel<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.transport_layer_address
                 .encode(writer)
                 .map_err(in_field("transport_layer_address"))?;
@@ -19378,8 +19291,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GUAMI {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let amf_region_id = AMFRegionID::decode(reader).map_err(in_field("amf_region_id"))?;
             let amf_set_id = AMFSetID::decode(reader).map_err(in_field("amf_set_id"))?;
@@ -19393,7 +19305,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -19407,8 +19319,7 @@ pub mod ngap_ies {
     }
     impl Encode for GUAMI {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -19476,8 +19387,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GUAMIListItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let guami = GUAMI::decode(reader).map_err(in_field("guami"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -19488,7 +19398,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -19499,8 +19409,7 @@ pub mod ngap_ies {
     }
     impl Encode for GUAMIListItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.guami.encode(writer).map_err(in_field("guami"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -19594,8 +19503,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GeographyBasedMDT<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let ntn_geographical_area = NTNGeographicalAreaList::decode(reader)
                 .map_err(in_field("ntn_geographical_area"))?;
             let ntn_plmn_list = if present & 2 != 0 {
@@ -19612,7 +19520,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -19624,9 +19532,11 @@ pub mod ngap_ies {
     }
     impl Encode for GeographyBasedMDT<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ntn_plmn_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ntn_plmn_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.ntn_geographical_area
                 .encode(writer)
                 .map_err(in_field("ntn_geographical_area"))?;
@@ -19686,6 +19596,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `GlobalCable-ID-new ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -19710,8 +19624,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GlobalCableIDNew<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let global_cable_id =
                 GlobalCableID::decode(reader).map_err(in_field("global_cable_id"))?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
@@ -19724,7 +19637,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -19736,8 +19649,7 @@ pub mod ngap_ies {
     }
     impl Encode for GlobalCableIDNew<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.global_cable_id
                 .encode(writer)
                 .map_err(in_field("global_cable_id"))?;
@@ -19760,8 +19672,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GlobalENBID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let enb_id = ENBID::decode(reader).map_err(in_field("enb_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -19773,7 +19684,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -19785,8 +19696,7 @@ pub mod ngap_ies {
     }
     impl Encode for GlobalENBID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -19809,8 +19719,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GlobalGNBID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let gnb_id = GNBID::decode(reader).map_err(in_field("gnb_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -19822,7 +19731,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -19834,8 +19743,7 @@ pub mod ngap_ies {
     }
     impl Encode for GlobalGNBID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -19869,8 +19777,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GlobalLineID<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let global_line_identity =
                 GlobalLineIdentity::decode(reader).map_err(in_field("global_line_identity"))?;
             let line_type = if present & 2 != 0 {
@@ -19887,7 +19794,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -19899,9 +19806,10 @@ pub mod ngap_ies {
     }
     impl Encode for GlobalLineID<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.line_type.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.line_type.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.global_line_identity
                 .encode(writer)
                 .map_err(in_field("global_line_identity"))?;
@@ -19961,6 +19869,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `GlobalN3IWF-ID ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -19974,8 +19886,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GlobalN3IWFID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let n3iwf_id = N3IWFID::decode(reader).map_err(in_field("n3iwf_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -19987,7 +19898,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -19999,8 +19910,7 @@ pub mod ngap_ies {
     }
     impl Encode for GlobalN3IWFID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -20023,8 +19933,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GlobalNgENBID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let ng_enb_id = NgENBID::decode(reader).map_err(in_field("ng_enb_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -20036,7 +19945,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -20048,8 +19957,7 @@ pub mod ngap_ies {
     }
     impl Encode for GlobalNgENBID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -20149,8 +20057,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GlobalTNGFID<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let tngf_id = TNGFID::decode(reader).map_err(in_field("tngf_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -20162,7 +20069,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -20174,8 +20081,7 @@ pub mod ngap_ies {
     }
     impl Encode for GlobalTNGFID<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -20209,8 +20115,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GlobalTWIFID<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let twif_id = TWIFID::decode(reader).map_err(in_field("twif_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -20222,7 +20127,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -20234,8 +20139,7 @@ pub mod ngap_ies {
     }
     impl Encode for GlobalTWIFID<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -20269,8 +20173,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for GlobalWAGFID<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let w_agf_id = WAGFID::decode(reader).map_err(in_field("w_agf_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -20282,7 +20185,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -20294,8 +20197,7 @@ pub mod ngap_ies {
     }
     impl Encode for GlobalWAGFID<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -20353,6 +20255,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `HFCNode-ID-new ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -20377,8 +20283,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for HFCNodeIDNew<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let hfc_node_id = HFCNodeID::decode(reader).map_err(in_field("hfc_node_id"))?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -20390,7 +20295,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -20402,8 +20307,7 @@ pub mod ngap_ies {
     }
     impl Encode for HFCNodeIDNew<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.hfc_node_id
                 .encode(writer)
                 .map_err(in_field("hfc_node_id"))?;
@@ -20426,8 +20330,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for HLComActivate {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_paging_long_edrx_information_for_rrc_inactive =
                 NRPagingLongEDRXInformationForRRCINACTIVE::decode(reader)
                     .map_err(in_field("nr_paging_long_edrx_information_for_rrc_inactive"))?;
@@ -20440,7 +20343,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -20451,8 +20354,7 @@ pub mod ngap_ies {
     }
     impl Encode for HLComActivate {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_paging_long_edrx_information_for_rrc_inactive
                 .encode(writer)
                 .map_err(in_field("nr_paging_long_edrx_information_for_rrc_inactive"))?;
@@ -20504,8 +20406,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for HLComDeactivate {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ue_reachability_indication =
                 HLComDeactivateUEReachabilityIndication::decode(reader)
                     .map_err(in_field("ue_reachability_indication"))?;
@@ -20518,7 +20419,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -20529,8 +20430,7 @@ pub mod ngap_ies {
     }
     impl Encode for HLComDeactivate {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ue_reachability_indication
                 .encode(writer)
                 .map_err(in_field("ue_reachability_indication"))?;
@@ -20616,8 +20516,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for HOReport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(6)?;
+            let present = reader.bits(7)?;
             let handover_report_type = HOReportHandoverReportType::decode(reader)
                 .map_err(in_field("handover_report_type"))?;
             let handover_cause = Cause::decode(reader).map_err(in_field("handover_cause"))?;
@@ -20667,7 +20566,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 64 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -20686,13 +20585,15 @@ pub mod ngap_ies {
     }
     impl Encode for HOReport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.reestablishmentcell_cgi.is_some());
-            writer.bit(self.sourcecell_c_rnti.is_some());
-            writer.bit(self.targetcellin_e_utran.is_some());
-            writer.bit(self.mobility_information.is_some());
-            writer.bit(self.ue_rlf_report_container.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.reestablishmentcell_cgi.is_some()) << 5
+                    | u64::from(self.sourcecell_c_rnti.is_some()) << 4
+                    | u64::from(self.targetcellin_e_utran.is_some()) << 3
+                    | u64::from(self.mobility_information.is_some()) << 2
+                    | u64::from(self.ue_rlf_report_container.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                7,
+            );
             self.handover_report_type
                 .encode(writer)
                 .map_err(in_field("handover_report_type"))?;
@@ -20765,8 +20666,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for HandoverCommandTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let dl_forwarding_up_tnl_information = if present & 8 != 0 {
                 Some(
                     UPTransportLayerInformation::decode(reader)
@@ -20800,7 +20700,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -20813,11 +20713,13 @@ pub mod ngap_ies {
     }
     impl Encode for HandoverCommandTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.dl_forwarding_up_tnl_information.is_some());
-            writer.bit(self.qos_flow_to_be_forwarded_list.is_some());
-            writer.bit(self.data_forwarding_response_drb_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.dl_forwarding_up_tnl_information.is_some()) << 3
+                    | u64::from(self.qos_flow_to_be_forwarded_list.is_some()) << 2
+                    | u64::from(self.data_forwarding_response_drb_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             if let Some(value) = &self.dl_forwarding_up_tnl_information {
                 value
                     .encode(writer)
@@ -20881,8 +20783,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for HandoverPreparationUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -20893,7 +20794,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -20904,8 +20805,7 @@ pub mod ngap_ies {
     }
     impl Encode for HandoverPreparationUnsuccessfulTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cause.encode(writer).map_err(in_field("cause"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -20948,8 +20848,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for HandoverRequestAcknowledgeTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(5)?;
+            let present = reader.bits(6)?;
             let dl_ngu_up_tnl_information = UPTransportLayerInformation::decode(reader)
                 .map_err(in_field("dl_ngu_up_tnl_information"))?;
             let dl_forwarding_up_tnl_information = if present & 16 != 0 {
@@ -20992,7 +20891,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 32 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -21008,12 +20907,14 @@ pub mod ngap_ies {
     }
     impl Encode for HandoverRequestAcknowledgeTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.dl_forwarding_up_tnl_information.is_some());
-            writer.bit(self.security_result.is_some());
-            writer.bit(self.qos_flow_failed_to_setup_list.is_some());
-            writer.bit(self.data_forwarding_response_drb_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.dl_forwarding_up_tnl_information.is_some()) << 4
+                    | u64::from(self.security_result.is_some()) << 3
+                    | u64::from(self.qos_flow_failed_to_setup_list.is_some()) << 2
+                    | u64::from(self.data_forwarding_response_drb_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                6,
+            );
             self.dl_ngu_up_tnl_information
                 .encode(writer)
                 .map_err(in_field("dl_ngu_up_tnl_information"))?;
@@ -21055,8 +20956,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for HandoverRequiredTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let direct_forwarding_path_availability = if present & 2 != 0 {
                 Some(
                     DirectForwardingPathAvailability::decode(reader)
@@ -21074,7 +20974,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -21085,9 +20985,11 @@ pub mod ngap_ies {
     }
     impl Encode for HandoverRequiredTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.direct_forwarding_path_availability.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.direct_forwarding_path_availability.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.direct_forwarding_path_availability {
                 value
                     .encode(writer)
@@ -21111,8 +21013,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for HandoverResourceAllocationUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
             let criticality_diagnostics = if present & 2 != 0 {
                 Some(
@@ -21131,7 +21032,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -21143,9 +21044,11 @@ pub mod ngap_ies {
     }
     impl Encode for HandoverResourceAllocationUnsuccessfulTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.cause.encode(writer).map_err(in_field("cause"))?;
             if let Some(value) = &self.criticality_diagnostics {
                 value
@@ -21494,8 +21397,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ImmediateMDTNr<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(10)?;
+            let present = reader.bits(11)?;
             let measurements_to_activate = MeasurementsToActivate::decode(reader)
                 .map_err(in_field("measurements_to_activate"))?;
             let m1_configuration = if present & 512 != 0 {
@@ -21561,7 +21463,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 1024 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -21581,17 +21483,19 @@ pub mod ngap_ies {
     }
     impl Encode for ImmediateMDTNr<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.m1_configuration.is_some());
-            writer.bit(self.m4_configuration.is_some());
-            writer.bit(self.m5_configuration.is_some());
-            writer.bit(self.m6_configuration.is_some());
-            writer.bit(self.m7_configuration.is_some());
-            writer.bit(self.bluetooth_measurement_configuration.is_some());
-            writer.bit(self.wlan_measurement_configuration.is_some());
-            writer.bit(self.mdt_location_info.is_some());
-            writer.bit(self.sensor_measurement_configuration.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.m1_configuration.is_some()) << 9
+                    | u64::from(self.m4_configuration.is_some()) << 8
+                    | u64::from(self.m5_configuration.is_some()) << 7
+                    | u64::from(self.m6_configuration.is_some()) << 6
+                    | u64::from(self.m7_configuration.is_some()) << 5
+                    | u64::from(self.bluetooth_measurement_configuration.is_some()) << 4
+                    | u64::from(self.wlan_measurement_configuration.is_some()) << 3
+                    | u64::from(self.mdt_location_info.is_some()) << 2
+                    | u64::from(self.sensor_measurement_configuration.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                11,
+            );
             self.measurements_to_activate
                 .encode(writer)
                 .map_err(in_field("measurements_to_activate"))?;
@@ -21740,8 +21644,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for InfoOnRecommendedCellsAndRANNodesForPaging {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let recommended_cells_for_paging = RecommendedCellsForPaging::decode(reader)
                 .map_err(in_field("recommended_cells_for_paging"))?;
             let recommend_ran_nodes_for_paging = RecommendedRANNodesForPaging::decode(reader)
@@ -21755,7 +21658,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -21767,8 +21670,7 @@ pub mod ngap_ies {
     }
     impl Encode for InfoOnRecommendedCellsAndRANNodesForPaging {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.recommended_cells_for_paging
                 .encode(writer)
                 .map_err(in_field("recommended_cells_for_paging"))?;
@@ -21923,6 +21825,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `InterSystemFailureIndication ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -21947,8 +21853,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for InterSystemFailureIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let ue_rlf_report_container = if present & 2 != 0 {
                 Some(
                     UERLFReportContainer::decode(reader)
@@ -21966,7 +21871,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -21977,9 +21882,11 @@ pub mod ngap_ies {
     }
     impl Encode for InterSystemFailureIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ue_rlf_report_container.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ue_rlf_report_container.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.ue_rlf_report_container {
                 value
                     .encode(writer)
@@ -22012,8 +21919,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for InterSystemHOReport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let handover_report_type = InterSystemHandoverReportType::decode(reader)
                 .map_err(in_field("handover_report_type"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -22025,7 +21931,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -22036,8 +21942,7 @@ pub mod ngap_ies {
     }
     impl Encode for InterSystemHOReport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.handover_report_type
                 .encode(writer)
                 .map_err(in_field("handover_report_type"))?;
@@ -22169,8 +22074,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemCellActivationReply {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let activated_cell_list =
                 ActivatedCellList::decode(reader).map_err(in_field("activated_cell_list"))?;
             let activation_id = reader
@@ -22185,7 +22089,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -22197,8 +22101,7 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemCellActivationReply {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.activated_cell_list
                 .encode(writer)
                 .map_err(in_field("activated_cell_list"))?;
@@ -22223,8 +22126,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemCellActivationRequest {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let activation_id = reader
                 .unsigned(0, 16384, true)
                 .map_err(in_field("activation_id"))?;
@@ -22239,7 +22141,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -22251,8 +22153,7 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemCellActivationRequest {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .unsigned(self.activation_id, 0, 16384, true)
                 .map_err(in_field("activation_id"))?;
@@ -22276,8 +22177,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemCellStateIndication {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let notification_cell_list =
                 NotificationCellList::decode(reader).map_err(in_field("notification_cell_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -22289,7 +22189,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -22300,8 +22200,7 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemCellStateIndication {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.notification_cell_list
                 .encode(writer)
                 .map_err(in_field("notification_cell_list"))?;
@@ -22340,8 +22239,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemMobilityFailureforVoiceFallback<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let sourcecell_id = NGRANCGI::decode(reader).map_err(in_field("sourcecell_id"))?;
             let targetcell_id = EUTRACGI::decode(reader).map_err(in_field("targetcell_id"))?;
             let reconnect_cell_id = if present & 4 != 0 {
@@ -22366,7 +22264,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -22380,10 +22278,12 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemMobilityFailureforVoiceFallback<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.reconnect_cell_id.is_some());
-            writer.bit(self.ue_rlf_report_container.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.reconnect_cell_id.is_some()) << 2
+                    | u64::from(self.ue_rlf_report_container.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.sourcecell_id
                 .encode(writer)
                 .map_err(in_field("sourcecell_id"))?;
@@ -22417,8 +22317,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemResourceStatusReply {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let reportingsystem =
                 ReportingSystem::decode(reader).map_err(in_field("reportingsystem"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -22430,7 +22329,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -22441,8 +22340,7 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemResourceStatusReply {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.reportingsystem
                 .encode(writer)
                 .map_err(in_field("reportingsystem"))?;
@@ -22463,8 +22361,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemResourceStatusReport {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let reporting_system = ResourceStatusReportingSystem::decode(reader)
                 .map_err(in_field("reporting_system"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -22476,7 +22373,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -22487,8 +22384,7 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemResourceStatusReport {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.reporting_system
                 .encode(writer)
                 .map_err(in_field("reporting_system"))?;
@@ -22511,8 +22407,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemResourceStatusRequest {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let reporting_system =
                 ReportingSystem::decode(reader).map_err(in_field("reporting_system"))?;
             let report_characteristics = ReportCharacteristics::decode(reader)
@@ -22527,7 +22422,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -22540,8 +22435,7 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemResourceStatusRequest {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.reporting_system
                 .encode(writer)
                 .map_err(in_field("reporting_system"))?;
@@ -22610,8 +22504,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemSONConfigurationTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let transfer_type =
                 IntersystemSONTransferType::decode(reader).map_err(in_field("transfer_type"))?;
             let intersystem_son_information = IntersystemSONInformation::decode(reader)
@@ -22625,7 +22518,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -22637,8 +22530,7 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemSONConfigurationTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.transfer_type
                 .encode(writer)
                 .map_err(in_field("transfer_type"))?;
@@ -22901,8 +22793,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemSONNGRANnodeID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let global_ran_node_id =
                 GlobalRANNodeID::decode(reader).map_err(in_field("global_ran_node_id"))?;
             let selected_tai = TAI::decode(reader).map_err(in_field("selected_tai"))?;
@@ -22915,7 +22806,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -22927,8 +22818,7 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemSONNGRANnodeID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.global_ran_node_id
                 .encode(writer)
                 .map_err(in_field("global_ran_node_id"))?;
@@ -23006,8 +22896,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemSONeNBID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let global_enb_id = GlobalENBID::decode(reader).map_err(in_field("global_enb_id"))?;
             let selected_eps_tai = EPSTAI::decode(reader).map_err(in_field("selected_eps_tai"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -23019,7 +22908,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -23031,8 +22920,7 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemSONeNBID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.global_enb_id
                 .encode(writer)
                 .map_err(in_field("global_enb_id"))?;
@@ -23091,8 +22979,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for IntersystemUnnecessaryHO {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let sourcecell_id = NGRANCGI::decode(reader).map_err(in_field("sourcecell_id"))?;
             let targetcell_id = EUTRACGI::decode(reader).map_err(in_field("targetcell_id"))?;
             let early_irat_ho = IntersystemUnnecessaryHOEarlyIRATHO::decode(reader)
@@ -23108,7 +22995,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -23122,8 +23009,7 @@ pub mod ngap_ies {
     }
     impl Encode for IntersystemUnnecessaryHO {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.sourcecell_id
                 .encode(writer)
                 .map_err(in_field("sourcecell_id"))?;
@@ -23155,8 +23041,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for InventoryFailureTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let correlation_identifier = AIoTCorrelationIdentifier::decode(reader)
                 .map_err(in_field("correlation_identifier"))?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
@@ -23177,7 +23062,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -23190,9 +23075,11 @@ pub mod ngap_ies {
     }
     impl Encode for InventoryFailureTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.correlation_identifier
                 .encode(writer)
                 .map_err(in_field("correlation_identifier"))?;
@@ -23267,8 +23154,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for InventoryReportTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let correlation_identifier = AIoTCorrelationIdentifier::decode(reader)
                 .map_err(in_field("correlation_identifier"))?;
             let global_gnb_id = GlobalGNBID::decode(reader).map_err(in_field("global_gnb_id"))?;
@@ -23294,7 +23180,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -23308,10 +23194,12 @@ pub mod ngap_ies {
     }
     impl Encode for InventoryReportTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.reader_report_list.is_some());
-            writer.bit(self.inventory_complete_indication.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.reader_report_list.is_some()) << 2
+                    | u64::from(self.inventory_complete_indication.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.correlation_identifier
                 .encode(writer)
                 .map_err(in_field("correlation_identifier"))?;
@@ -23353,10 +23241,10 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for InventoryRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -23364,11 +23252,15 @@ pub mod ngap_ies {
     }
     impl Encode for InventoryRequestTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `InventoryResponseTransfer ::= SEQUENCE`, with an extension marker.
@@ -23383,8 +23275,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for InventoryResponseTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let correlation_identifier = AIoTCorrelationIdentifier::decode(reader)
                 .map_err(in_field("correlation_identifier"))?;
             let criticality_diagnostics = if present & 2 != 0 {
@@ -23404,7 +23295,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -23416,9 +23307,11 @@ pub mod ngap_ies {
     }
     impl Encode for InventoryResponseTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.correlation_identifier
                 .encode(writer)
                 .map_err(in_field("correlation_identifier"))?;
@@ -23488,8 +23381,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for LAI {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let lac = LAC::decode(reader).map_err(in_field("lac"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -23501,7 +23393,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -23513,8 +23405,7 @@ pub mod ngap_ies {
     }
     impl Encode for LAI {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -23597,8 +23488,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for LPWUSPSAssistanceInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let lpwus_cn_subgroup_id =
                 LPWUSCNsubgroupID::decode(reader).map_err(in_field("lpwus_cn_subgroup_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -23610,7 +23500,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -23621,8 +23511,7 @@ pub mod ngap_ies {
     }
     impl Encode for LPWUSPSAssistanceInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.lpwus_cn_subgroup_id
                 .encode(writer)
                 .map_err(in_field("lpwus_cn_subgroup_id"))?;
@@ -23708,8 +23597,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for LTEA2XServicesAuthorized {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let aerial_ue = if present & 4 != 0 {
                 Some(
                     LTEA2XServicesAuthorizedAerialUE::decode(reader)
@@ -23735,7 +23623,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -23747,10 +23635,12 @@ pub mod ngap_ies {
     }
     impl Encode for LTEA2XServicesAuthorized {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.aerial_ue.is_some());
-            writer.bit(self.aerial_controller_ue.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.aerial_ue.is_some()) << 2
+                    | u64::from(self.aerial_controller_ue.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.aerial_ue {
                 value.encode(writer).map_err(in_field("aerial_ue"))?;
             }
@@ -23843,6 +23733,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `LTEUESidelinkAggregateMaximumBitrate ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -23855,8 +23749,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for LTEUESidelinkAggregateMaximumBitrate {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ue_sidelink_aggregate_maximum_bit_rate = BitRate::decode(reader)
                 .map_err(in_field("ue_sidelink_aggregate_maximum_bit_rate"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -23868,7 +23761,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -23879,8 +23772,7 @@ pub mod ngap_ies {
     }
     impl Encode for LTEUESidelinkAggregateMaximumBitrate {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ue_sidelink_aggregate_maximum_bit_rate
                 .encode(writer)
                 .map_err(in_field("ue_sidelink_aggregate_maximum_bit_rate"))?;
@@ -23902,8 +23794,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for LTEV2XServicesAuthorized {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let vehicle_ue = if present & 4 != 0 {
                 Some(VehicleUE::decode(reader).map_err(in_field("vehicle_ue"))?)
             } else {
@@ -23923,7 +23814,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -23935,10 +23826,12 @@ pub mod ngap_ies {
     }
     impl Encode for LTEV2XServicesAuthorized {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.vehicle_ue.is_some());
-            writer.bit(self.pedestrian_ue.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.vehicle_ue.is_some()) << 2
+                    | u64::from(self.pedestrian_ue.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.vehicle_ue {
                 value.encode(writer).map_err(in_field("vehicle_ue"))?;
             }
@@ -24064,8 +23957,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for LastVisitedCellItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let last_visited_cell_information = LastVisitedCellInformation::decode(reader)
                 .map_err(in_field("last_visited_cell_information"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -24077,7 +23969,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -24088,8 +23980,7 @@ pub mod ngap_ies {
     }
     impl Encode for LastVisitedCellItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.last_visited_cell_information
                 .encode(writer)
                 .map_err(in_field("last_visited_cell_information"))?;
@@ -24146,6 +24037,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `LastVisitedGERANCellInformation ::= OCTET STRING`.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -24194,6 +24089,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `LastVisitedNGRANCellInformation ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -24211,8 +24110,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for LastVisitedNGRANCellInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let global_cell_id = NGRANCGI::decode(reader).map_err(in_field("global_cell_id"))?;
             let cell_type = CellType::decode(reader).map_err(in_field("cell_type"))?;
             let time_ue_stayed_in_cell =
@@ -24239,7 +24137,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -24254,10 +24152,12 @@ pub mod ngap_ies {
     }
     impl Encode for LastVisitedNGRANCellInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.time_ue_stayed_in_cell_enhanced_granularity.is_some());
-            writer.bit(self.ho_cause_value.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.time_ue_stayed_in_cell_enhanced_granularity.is_some()) << 2
+                    | u64::from(self.ho_cause_value.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.global_cell_id
                 .encode(writer)
                 .map_err(in_field("global_cell_id"))?;
@@ -24293,8 +24193,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for LastVisitedPSCellInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let ps_cell_id = if present & 2 != 0 {
                 Some(NGRANCGI::decode(reader).map_err(in_field("ps_cell_id"))?)
             } else {
@@ -24312,7 +24211,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -24324,9 +24223,10 @@ pub mod ngap_ies {
     }
     impl Encode for LastVisitedPSCellInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ps_cell_id.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ps_cell_id.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.ps_cell_id {
                 value.encode(writer).map_err(in_field("ps_cell_id"))?;
             }
@@ -24423,6 +24323,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `LineType ::= ENUMERATED`, with an extension marker.
@@ -24566,8 +24470,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for LocationReportingRequestType {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let event_type = EventType::decode(reader).map_err(in_field("event_type"))?;
             let report_area = ReportArea::decode(reader).map_err(in_field("report_area"))?;
             let area_of_interest_list = if present & 4 != 0 {
@@ -24595,7 +24498,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -24609,13 +24512,15 @@ pub mod ngap_ies {
     }
     impl Encode for LocationReportingRequestType {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.area_of_interest_list.is_some());
-            writer.bit(
-                self.location_reporting_reference_id_to_be_cancelled
-                    .is_some(),
+            writer.bits(
+                u64::from(self.area_of_interest_list.is_some()) << 2
+                    | u64::from(
+                        self.location_reporting_reference_id_to_be_cancelled
+                            .is_some(),
+                    ) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
             );
-            writer.bit(self.ie_extensions.is_some());
             self.event_type
                 .encode(writer)
                 .map_err(in_field("event_type"))?;
@@ -24677,8 +24582,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for LoggedMDTNr<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(5)?;
+            let present = reader.bits(6)?;
             let logging_interval =
                 LoggingInterval::decode(reader).map_err(in_field("logging_interval"))?;
             let logging_duration =
@@ -24726,7 +24630,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 32 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -24743,12 +24647,14 @@ pub mod ngap_ies {
     }
     impl Encode for LoggedMDTNr<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.bluetooth_measurement_configuration.is_some());
-            writer.bit(self.wlan_measurement_configuration.is_some());
-            writer.bit(self.sensor_measurement_configuration.is_some());
-            writer.bit(self.area_scope_of_neigh_cells_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.bluetooth_measurement_configuration.is_some()) << 4
+                    | u64::from(self.wlan_measurement_configuration.is_some()) << 3
+                    | u64::from(self.sensor_measurement_configuration.is_some()) << 2
+                    | u64::from(self.area_scope_of_neigh_cells_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                6,
+            );
             self.logging_interval
                 .encode(writer)
                 .map_err(in_field("logging_interval"))?;
@@ -24945,8 +24851,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for M1Configuration {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let m1_reporting_trigger =
                 M1ReportingTrigger::decode(reader).map_err(in_field("m1_reporting_trigger"))?;
             let m1_threshold_event_a2 = if present & 4 != 0 {
@@ -24974,7 +24879,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -24987,10 +24892,12 @@ pub mod ngap_ies {
     }
     impl Encode for M1Configuration {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.m1_threshold_event_a2.is_some());
-            writer.bit(self.m1_periodic_reporting.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.m1_threshold_event_a2.is_some()) << 2
+                    | u64::from(self.m1_periodic_reporting.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.m1_reporting_trigger
                 .encode(writer)
                 .map_err(in_field("m1_reporting_trigger"))?;
@@ -25022,8 +24929,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for M1PeriodicReporting {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let report_interval =
                 ReportIntervalMDT::decode(reader).map_err(in_field("report_interval"))?;
             let report_amount =
@@ -25037,7 +24943,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -25049,8 +24955,7 @@ pub mod ngap_ies {
     }
     impl Encode for M1PeriodicReporting {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.report_interval
                 .encode(writer)
                 .map_err(in_field("report_interval"))?;
@@ -25111,8 +25016,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for M1ThresholdEventA2 {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let m1_threshold_type =
                 M1ThresholdType::decode(reader).map_err(in_field("m1_threshold_type"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -25124,7 +25028,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -25135,8 +25039,7 @@ pub mod ngap_ies {
     }
     impl Encode for M1ThresholdEventA2 {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.m1_threshold_type
                 .encode(writer)
                 .map_err(in_field("m1_threshold_type"))?;
@@ -25224,8 +25127,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for M4Configuration {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let m4_period = M4period::decode(reader).map_err(in_field("m4_period"))?;
             let m4_links_to_log =
                 LinksToLog::decode(reader).map_err(in_field("m4_links_to_log"))?;
@@ -25238,7 +25140,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -25250,8 +25152,7 @@ pub mod ngap_ies {
     }
     impl Encode for M4Configuration {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.m4_period
                 .encode(writer)
                 .map_err(in_field("m4_period"))?;
@@ -25364,8 +25265,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for M5Configuration {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let m5_period = M5period::decode(reader).map_err(in_field("m5_period"))?;
             let m5_links_to_log =
                 LinksToLog::decode(reader).map_err(in_field("m5_links_to_log"))?;
@@ -25378,7 +25278,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -25390,8 +25290,7 @@ pub mod ngap_ies {
     }
     impl Encode for M5Configuration {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.m5_period
                 .encode(writer)
                 .map_err(in_field("m5_period"))?;
@@ -25504,8 +25403,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for M6Configuration {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let m6_report_interval =
                 M6reportInterval::decode(reader).map_err(in_field("m6_report_interval"))?;
             let m6_links_to_log =
@@ -25519,7 +25417,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -25531,8 +25429,7 @@ pub mod ngap_ies {
     }
     impl Encode for M6Configuration {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.m6_report_interval
                 .encode(writer)
                 .map_err(in_field("m6_report_interval"))?;
@@ -25663,8 +25560,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for M7Configuration {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let m7_period = M7period::decode(reader).map_err(in_field("m7_period"))?;
             let m7_links_to_log =
                 LinksToLog::decode(reader).map_err(in_field("m7_links_to_log"))?;
@@ -25677,7 +25573,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -25689,8 +25585,7 @@ pub mod ngap_ies {
     }
     impl Encode for M7Configuration {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.m7_period
                 .encode(writer)
                 .map_err(in_field("m7_period"))?;
@@ -25796,8 +25691,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSActiveSessionInformationSourcetoTargetItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_area_session_id = if present & 8 != 0 {
@@ -25829,7 +25723,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -25844,11 +25738,13 @@ pub mod ngap_ies {
     }
     impl Encode for MBSActiveSessionInformationSourcetoTargetItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_area_session_id.is_some());
-            writer.bit(self.mbs_service_area.is_some());
-            writer.bit(self.mbs_mappingand_data_forwarding_request_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_area_session_id.is_some()) << 3
+                    | u64::from(self.mbs_service_area.is_some()) << 2
+                    | u64::from(self.mbs_mappingand_data_forwarding_request_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -25945,8 +25841,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSActiveSessionInformationTargettoSourceItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_data_forwarding_response_mrb_list = if present & 2 != 0 {
@@ -25966,7 +25861,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -25978,9 +25873,11 @@ pub mod ngap_ies {
     }
     impl Encode for MBSActiveSessionInformationTargettoSourceItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_data_forwarding_response_mrb_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_data_forwarding_response_mrb_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -26176,8 +26073,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSDataForwardingResponseMRBItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mrb_id = MRBID::decode(reader).map_err(in_field("mrb_id"))?;
             let dl_forwarding_up_tnl_information = UPTransportLayerInformation::decode(reader)
                 .map_err(in_field("dl_forwarding_up_tnl_information"))?;
@@ -26198,7 +26094,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -26211,9 +26107,11 @@ pub mod ngap_ies {
     }
     impl Encode for MBSDataForwardingResponseMRBItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mrb_progress_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mrb_progress_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.mrb_id.encode(writer).map_err(in_field("mrb_id"))?;
             self.dl_forwarding_up_tnl_information
                 .encode(writer)
@@ -26305,8 +26203,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSDistributionReleaseRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_area_session_id = if present & 4 != 0 {
@@ -26332,7 +26229,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -26346,10 +26243,12 @@ pub mod ngap_ies {
     }
     impl Encode for MBSDistributionReleaseRequestTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_area_session_id.is_some());
-            writer.bit(self.shared_ngu_unicast_tnl_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_area_session_id.is_some()) << 2
+                    | u64::from(self.shared_ngu_unicast_tnl_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -26397,8 +26296,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSDistributionSetupRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_area_session_id = if present & 4 != 0 {
@@ -26423,7 +26321,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -26436,10 +26334,12 @@ pub mod ngap_ies {
     }
     impl Encode for MBSDistributionSetupRequestTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_area_session_id.is_some());
-            writer.bit(self.shared_ngu_unicast_tnl_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_area_session_id.is_some()) << 2
+                    | u64::from(self.shared_ngu_unicast_tnl_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -26492,8 +26392,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSDistributionSetupResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_area_session_id = if present & 8 != 0 {
@@ -26527,7 +26426,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -26543,11 +26442,13 @@ pub mod ngap_ies {
     }
     impl Encode for MBSDistributionSetupResponseTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_area_session_id.is_some());
-            writer.bit(self.shared_ngu_multicast_tnl_information.is_some());
-            writer.bit(self.mbs_service_area.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_area_session_id.is_some()) << 3
+                    | u64::from(self.shared_ngu_multicast_tnl_information.is_some()) << 2
+                    | u64::from(self.mbs_service_area.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -26590,8 +26491,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSDistributionSetupUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_area_session_id = if present & 4 != 0 {
@@ -26617,7 +26517,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -26631,10 +26531,12 @@ pub mod ngap_ies {
     }
     impl Encode for MBSDistributionSetupUnsuccessfulTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_area_session_id.is_some());
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_area_session_id.is_some()) << 2
+                    | u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -26731,8 +26633,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSMappingandDataForwardingRequestItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mrb_id = MRBID::decode(reader).map_err(in_field("mrb_id"))?;
             let mbs_qos_flow_list =
                 MBSQoSFlowList::decode(reader).map_err(in_field("mbs_qos_flow_list"))?;
@@ -26753,7 +26654,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -26766,9 +26667,11 @@ pub mod ngap_ies {
     }
     impl Encode for MBSMappingandDataForwardingRequestItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mrb_progress_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mrb_progress_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.mrb_id.encode(writer).map_err(in_field("mrb_id"))?;
             self.mbs_qos_flow_list
                 .encode(writer)
@@ -26927,8 +26830,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSQoSFlowsToBeSetupItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("mbs_qos_flow_identifier"))?;
             let mbs_qos_flow_level_qos_parameters = QosFlowLevelQosParameters::decode(reader)
@@ -26942,7 +26844,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -26954,8 +26856,7 @@ pub mod ngap_ies {
     }
     impl Encode for MBSQoSFlowsToBeSetupItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("mbs_qos_flow_identifier"))?;
@@ -27109,8 +27010,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSServiceAreaInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let mbs_service_area_cell_list = if present & 4 != 0 {
                 Some(
                     MBSServiceAreaCellList::decode(reader)
@@ -27136,7 +27036,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -27148,10 +27048,12 @@ pub mod ngap_ies {
     }
     impl Encode for MBSServiceAreaInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_service_area_cell_list.is_some());
-            writer.bit(self.mbs_service_area_tai_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_service_area_cell_list.is_some()) << 2
+                    | u64::from(self.mbs_service_area_tai_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.mbs_service_area_cell_list {
                 value
                     .encode(writer)
@@ -27180,8 +27082,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSServiceAreaInformationItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_area_session_id =
                 MBSAreaSessionID::decode(reader).map_err(in_field("mbs_area_session_id"))?;
             let mbs_service_area_information = MBSServiceAreaInformation::decode(reader)
@@ -27195,7 +27096,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -27207,8 +27108,7 @@ pub mod ngap_ies {
     }
     impl Encode for MBSServiceAreaInformationItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_area_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_area_session_id"))?;
@@ -27390,8 +27290,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let tmgi = TMGI::decode(reader).map_err(in_field("tmgi"))?;
             let nid = if present & 2 != 0 {
                 Some(NID::decode(reader).map_err(in_field("nid"))?)
@@ -27407,7 +27306,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -27419,9 +27318,10 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.nid.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.nid.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.tmgi.encode(writer).map_err(in_field("tmgi"))?;
             if let Some(value) = &self.nid {
                 value.encode(writer).map_err(in_field("nid"))?;
@@ -27525,8 +27425,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionTNLInfo5GCItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_area_session_id =
                 MBSAreaSessionID::decode(reader).map_err(in_field("mbs_area_session_id"))?;
             let shared_ngu_multicast_tnl_information =
@@ -27541,7 +27440,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -27553,8 +27452,7 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionTNLInfo5GCItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_area_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_area_session_id"))?;
@@ -27705,8 +27603,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionTNLInfoNGRANItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mbs_area_session_id =
                 MBSAreaSessionID::decode(reader).map_err(in_field("mbs_area_session_id"))?;
             let shared_ngu_unicast_tnl_information = if present & 2 != 0 {
@@ -27726,7 +27623,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -27738,9 +27635,11 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionTNLInfoNGRANItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.shared_ngu_unicast_tnl_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.shared_ngu_unicast_tnl_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.mbs_area_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_area_session_id"))?;
@@ -27878,8 +27777,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSUPFailureIndicationItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_area_session_id =
                 MBSAreaSessionID::decode(reader).map_err(in_field("mbs_area_session_id"))?;
             let mbs_up_failure_indication = MBSUPFailureIndication::decode(reader)
@@ -27893,7 +27791,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -27905,8 +27803,7 @@ pub mod ngap_ies {
     }
     impl Encode for MBSUPFailureIndicationItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_area_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_area_session_id"))?;
@@ -27970,8 +27867,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionFailedtoSetupItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_area_session_id = if present & 2 != 0 {
@@ -27989,7 +27885,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -28002,9 +27898,11 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionFailedtoSetupItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_area_session_id.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_area_session_id.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -28081,8 +27979,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionReleaseResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mbs_session_tnl_info_ngran = if present & 2 != 0 {
                 Some(
                     MBSSessionTNLInfoNGRAN::decode(reader)
@@ -28100,7 +27997,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -28111,9 +28008,11 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionReleaseResponseTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_session_tnl_info_ngran.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_session_tnl_info_ngran.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.mbs_session_tnl_info_ngran {
                 value
                     .encode(writer)
@@ -28137,8 +28036,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionSetupOrModFailureTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
             let criticality_diagnostics = if present & 2 != 0 {
                 Some(
@@ -28157,7 +28055,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -28169,9 +28067,11 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionSetupOrModFailureTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.cause.encode(writer).map_err(in_field("cause"))?;
             if let Some(value) = &self.criticality_diagnostics {
                 value
@@ -28203,10 +28103,10 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionSetupOrModRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -28214,11 +28114,15 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionSetupOrModRequestTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MBSSessionSetupOrModResponseTransfer ::= SEQUENCE`, with an extension marker.
@@ -28244,8 +28148,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionSetupOrModResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mbs_session_tnl_info_ngran = if present & 2 != 0 {
                 Some(
                     MBSSessionTNLInfoNGRAN::decode(reader)
@@ -28263,7 +28166,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -28274,9 +28177,11 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionSetupOrModResponseTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_session_tnl_info_ngran.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_session_tnl_info_ngran.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.mbs_session_tnl_info_ngran {
                 value
                     .encode(writer)
@@ -28302,8 +28207,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionSetupRequestItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_area_session_id = if present & 4 != 0 {
@@ -28328,7 +28232,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -28341,10 +28245,12 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionSetupRequestItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_area_session_id.is_some());
-            writer.bit(self.associated_mbs_qos_flow_setup_request_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_area_session_id.is_some()) << 2
+                    | u64::from(self.associated_mbs_qos_flow_setup_request_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -28414,8 +28320,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionSetupResponseItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_area_session_id = if present & 2 != 0 {
@@ -28432,7 +28337,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -28444,9 +28349,11 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionSetupResponseItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_area_session_id.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mbs_area_session_id.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -28514,8 +28421,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionSetuporModifyRequestItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let mbs_area_session_id = if present & 8 != 0 {
@@ -28549,7 +28455,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -28563,14 +28469,16 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionSetuporModifyRequestItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mbs_area_session_id.is_some());
-            writer.bit(
-                self.associated_mbs_qos_flow_setupor_modify_request_list
-                    .is_some(),
+            writer.bits(
+                u64::from(self.mbs_area_session_id.is_some()) << 3
+                    | u64::from(
+                        self.associated_mbs_qos_flow_setupor_modify_request_list
+                            .is_some(),
+                    ) << 2
+                    | u64::from(self.mbs_qos_flow_to_release_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
             );
-            writer.bit(self.mbs_qos_flow_to_release_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -28677,8 +28585,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MBSSessionToReleaseItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
@@ -28691,7 +28598,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -28703,8 +28610,7 @@ pub mod ngap_ies {
     }
     impl Encode for MBSSessionToReleaseItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -28857,8 +28763,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MDTConfiguration<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let mdt_config_nr = if present & 4 != 0 {
                 Some(MDTConfigurationNR::decode(reader).map_err(in_field("mdt_config_nr"))?)
             } else {
@@ -28878,7 +28783,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -28890,10 +28795,12 @@ pub mod ngap_ies {
     }
     impl Encode for MDTConfiguration<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.mdt_config_nr.is_some());
-            writer.bit(self.mdt_config_eutra.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.mdt_config_nr.is_some()) << 2
+                    | u64::from(self.mdt_config_eutra.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.mdt_config_nr {
                 value.encode(writer).map_err(in_field("mdt_config_nr"))?;
             }
@@ -28933,8 +28840,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MDTConfigurationEUTRA<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mdt_activation =
                 MDTActivation::decode(reader).map_err(in_field("mdt_activation"))?;
             let area_scope_of_mdt =
@@ -28957,7 +28863,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -28971,9 +28877,11 @@ pub mod ngap_ies {
     }
     impl Encode for MDTConfigurationEUTRA<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.signalling_based_mdt_plmn_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.signalling_based_mdt_plmn_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.mdt_activation
                 .encode(writer)
                 .map_err(in_field("mdt_activation"))?;
@@ -29019,8 +28927,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MDTConfigurationNR<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let mdt_activation =
                 MDTActivation::decode(reader).map_err(in_field("mdt_activation"))?;
             let area_scope_of_mdt =
@@ -29043,7 +28950,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -29057,9 +28964,11 @@ pub mod ngap_ies {
     }
     impl Encode for MDTConfigurationNR<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.signalling_based_mdt_plmn_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.signalling_based_mdt_plmn_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.mdt_activation
                 .encode(writer)
                 .map_err(in_field("mdt_activation"))?;
@@ -29091,8 +29000,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MDTLocationInfo {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mdt_location_information = MDTLocationInformation::decode(reader)
                 .map_err(in_field("mdt_location_information"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -29104,7 +29012,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -29115,8 +29023,7 @@ pub mod ngap_ies {
     }
     impl Encode for MDTLocationInfo {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mdt_location_information
                 .encode(writer)
                 .map_err(in_field("mdt_location_information"))?;
@@ -29189,8 +29096,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MDTCircle<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let reference_location = reader
                 .octet_string(0, UNBOUNDED, false)
                 .map_err(in_field("reference_location"))?;
@@ -29206,7 +29112,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -29218,8 +29124,7 @@ pub mod ngap_ies {
     }
     impl Encode for MDTCircle<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .octet_string(&self.reference_location, 0, UNBOUNDED, false)
                 .map_err(in_field("reference_location"))?;
@@ -29279,6 +29184,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `MDTModeEutra ::= OCTET STRING`.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -29326,6 +29235,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `MDTModeNr ::= CHOICE`.
@@ -30000,8 +29913,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MobileIABMTUserLocationInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -30013,7 +29925,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -30025,8 +29937,7 @@ pub mod ngap_ies {
     }
     impl Encode for MobileIABMTUserLocationInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             self.tai.encode(writer).map_err(in_field("tai"))?;
             if let Some(value) = &self.ie_extensions {
@@ -30166,8 +30077,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MobilityRestrictionList<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(5)?;
+            let present = reader.bits(6)?;
             let serving_plmn = PLMNIdentity::decode(reader).map_err(in_field("serving_plmn"))?;
             let equivalent_plmns = if present & 16 != 0 {
                 Some(EquivalentPLMNs::decode(reader).map_err(in_field("equivalent_plmns"))?)
@@ -30204,7 +30114,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 32 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -30219,12 +30129,14 @@ pub mod ngap_ies {
     }
     impl Encode for MobilityRestrictionList<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.equivalent_plmns.is_some());
-            writer.bit(self.rat_restrictions.is_some());
-            writer.bit(self.forbidden_area_information.is_some());
-            writer.bit(self.service_area_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.equivalent_plmns.is_some()) << 4
+                    | u64::from(self.rat_restrictions.is_some()) << 3
+                    | u64::from(self.forbidden_area_information.is_some()) << 2
+                    | u64::from(self.service_area_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                6,
+            );
             self.serving_plmn
                 .encode(writer)
                 .map_err(in_field("serving_plmn"))?;
@@ -30297,8 +30209,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MonitoringRequestonAvailableBitrate {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let monitoring_request =
                 MonitoringRequest::decode(reader).map_err(in_field("monitoring_request"))?;
             let dl_available_bitrate_report_thresholds = if present & 4 != 0 {
@@ -30326,7 +30237,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -30339,10 +30250,12 @@ pub mod ngap_ies {
     }
     impl Encode for MonitoringRequestonAvailableBitrate {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.dl_available_bitrate_report_thresholds.is_some());
-            writer.bit(self.ul_available_bitrate_report_thresholds.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.dl_available_bitrate_report_thresholds.is_some()) << 2
+                    | u64::from(self.ul_available_bitrate_report_thresholds.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.monitoring_request
                 .encode(writer)
                 .map_err(in_field("monitoring_request"))?;
@@ -30373,8 +30286,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MulticastGroupPagingArea {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_area_tai_list =
                 MBSAreaTAIList::decode(reader).map_err(in_field("mbs_area_tai_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -30386,7 +30298,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -30397,8 +30309,7 @@ pub mod ngap_ies {
     }
     impl Encode for MulticastGroupPagingArea {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_area_tai_list
                 .encode(writer)
                 .map_err(in_field("mbs_area_tai_list"))?;
@@ -30420,8 +30331,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MulticastGroupPagingAreaItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let multicast_group_paging_area = MulticastGroupPagingArea::decode(reader)
                 .map_err(in_field("multicast_group_paging_area"))?;
             let ue_paging_list = if present & 2 != 0 {
@@ -30438,7 +30348,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -30450,9 +30360,11 @@ pub mod ngap_ies {
     }
     impl Encode for MulticastGroupPagingAreaItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ue_paging_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ue_paging_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.multicast_group_paging_area
                 .encode(writer)
                 .map_err(in_field("multicast_group_paging_area"))?;
@@ -30514,8 +30426,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MulticastSessionActivationRequestTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -30527,7 +30438,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -30538,8 +30449,7 @@ pub mod ngap_ies {
     }
     impl Encode for MulticastSessionActivationRequestTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -30560,8 +30470,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MulticastSessionDeactivationRequestTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let mbs_session_id =
                 MBSSessionID::decode(reader).map_err(in_field("mbs_session_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -30573,7 +30482,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -30584,8 +30493,7 @@ pub mod ngap_ies {
     }
     impl Encode for MulticastSessionDeactivationRequestTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.mbs_session_id
                 .encode(writer)
                 .map_err(in_field("mbs_session_id"))?;
@@ -30614,10 +30522,10 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for MulticastSessionUpdateRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -30625,11 +30533,15 @@ pub mod ngap_ies {
     }
     impl Encode for MulticastSessionUpdateRequestTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `N3IWF-ID ::= CHOICE`.
@@ -30688,8 +30600,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for N6JitterInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let n6_jitter_lower_bound = reader
                 .signed(-127, 127, false)
                 .map_err(in_field("n6_jitter_lower_bound"))?
@@ -30707,7 +30618,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -30719,8 +30630,7 @@ pub mod ngap_ies {
     }
     impl Encode for N6JitterInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .signed(i64::from(self.n6_jitter_lower_bound), -127, 127, false)
                 .map_err(in_field("n6_jitter_lower_bound"))?;
@@ -30780,6 +30690,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `NASSecurityParametersFromNGRAN ::= OCTET STRING`.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -30827,6 +30741,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `NB-IoT-DefaultPagingDRX ::= ENUMERATED`, with an extension marker.
@@ -30997,8 +30915,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NBIoTPagingEDRXInfo {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let nb_iot_paging_edrx_cycle = NBIoTPagingEDRXCycle::decode(reader)
                 .map_err(in_field("nb_iot_paging_edrx_cycle"))?;
             let nb_iot_paging_time_window = if present & 2 != 0 {
@@ -31018,7 +30935,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -31030,9 +30947,11 @@ pub mod ngap_ies {
     }
     impl Encode for NBIoTPagingEDRXInfo {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.nb_iot_paging_time_window.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.nb_iot_paging_time_window.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.nb_iot_paging_edrx_cycle
                 .encode(writer)
                 .map_err(in_field("nb_iot_paging_edrx_cycle"))?;
@@ -31131,8 +31050,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NGAPIESupportInformationRequestItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ngap_protocol_ie_id =
                 ProtocolIEID::decode(reader).map_err(in_field("ngap_protocol_ie_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -31144,7 +31062,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -31155,8 +31073,7 @@ pub mod ngap_ies {
     }
     impl Encode for NGAPIESupportInformationRequestItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ngap_protocol_ie_id
                 .encode(writer)
                 .map_err(in_field("ngap_protocol_ie_id"))?;
@@ -31283,8 +31200,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NGAPIESupportInformationResponseItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ngap_protocol_ie_id =
                 ProtocolIEID::decode(reader).map_err(in_field("ngap_protocol_ie_id"))?;
             let ngap_protocol_ie_support_info =
@@ -31302,7 +31218,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -31315,8 +31231,7 @@ pub mod ngap_ies {
     }
     impl Encode for NGAPIESupportInformationResponseItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ngap_protocol_ie_id
                 .encode(writer)
                 .map_err(in_field("ngap_protocol_ie_id"))?;
@@ -31438,8 +31353,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NGRANCellReportItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let ngran_cgi = NGRANCGI::decode(reader).map_err(in_field("ngran_cgi"))?;
             let ngran_composite_available_capacity_group =
                 EUTRANCompositeAvailableCapacityGroup::decode(reader)
@@ -31477,7 +31391,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -31492,11 +31406,13 @@ pub mod ngap_ies {
     }
     impl Encode for NGRANCellReportItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ngran_number_of_active_ues.is_some());
-            writer.bit(self.ngran_noof_rrc_connections.is_some());
-            writer.bit(self.ngran_radio_resource_status.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ngran_number_of_active_ues.is_some()) << 3
+                    | u64::from(self.ngran_noof_rrc_connections.is_some()) << 2
+                    | u64::from(self.ngran_radio_resource_status.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.ngran_cgi
                 .encode(writer)
                 .map_err(in_field("ngran_cgi"))?;
@@ -31573,8 +31489,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NGRANCellToReportItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ngran_cgi = NGRANCGI::decode(reader).map_err(in_field("ngran_cgi"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -31585,7 +31500,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -31596,8 +31511,7 @@ pub mod ngap_ies {
     }
     impl Encode for NGRANCellToReportItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ngran_cgi
                 .encode(writer)
                 .map_err(in_field("ngran_cgi"))?;
@@ -31721,8 +31635,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NGRANRadioResourceStatus {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let dl_gbr_prb_usage_for_mimo = reader
                 .unsigned(0, 100, false)
                 .map_err(in_field("dl_gbr_prb_usage_for_mimo"))?
@@ -31756,7 +31669,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -31772,8 +31685,7 @@ pub mod ngap_ies {
     }
     impl Encode for NGRANRadioResourceStatus {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .unsigned(u64::from(self.dl_gbr_prb_usage_for_mimo), 0, 100, false)
                 .map_err(in_field("dl_gbr_prb_usage_for_mimo"))?;
@@ -31809,8 +31721,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NGRANReportingStatusIEs {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ngran_cell_report_list =
                 NGRANCellReportList::decode(reader).map_err(in_field("ngran_cell_report_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -31822,7 +31733,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -31833,8 +31744,7 @@ pub mod ngap_ies {
     }
     impl Encode for NGRANReportingStatusIEs {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ngran_cell_report_list
                 .encode(writer)
                 .map_err(in_field("ngran_cell_report_list"))?;
@@ -31855,8 +31765,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NGRANReportingSystemIEs {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ngran_cell_to_report_list = NGRANCellToReportList::decode(reader)
                 .map_err(in_field("ngran_cell_to_report_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -31868,7 +31777,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -31879,8 +31788,7 @@ pub mod ngap_ies {
     }
     impl Encode for NGRANReportingSystemIEs {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ngran_cell_to_report_list
                 .encode(writer)
                 .map_err(in_field("ngran_cell_to_report_list"))?;
@@ -31947,8 +31855,11 @@ pub mod ngap_ies {
     }
     impl Encode for NGRANTNLAssociationToRemoveItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(self.tnl_association_transport_layer_address_amf.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.tnl_association_transport_layer_address_amf.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                2,
+            );
             self.tnl_association_transport_layer_address
                 .encode(writer)
                 .map_err(in_field("tnl_association_transport_layer_address"))?;
@@ -32350,8 +32261,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NRA2XServicesAuthorized {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let aerial_ue = if present & 4 != 0 {
                 Some(
                     NRA2XServicesAuthorizedAerialUE::decode(reader)
@@ -32377,7 +32287,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -32389,10 +32299,12 @@ pub mod ngap_ies {
     }
     impl Encode for NRA2XServicesAuthorized {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.aerial_ue.is_some());
-            writer.bit(self.aerial_controller_ue.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.aerial_ue.is_some()) << 2
+                    | u64::from(self.aerial_controller_ue.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.aerial_ue {
                 value.encode(writer).map_err(in_field("aerial_ue"))?;
             }
@@ -32419,8 +32331,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NRCGI {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let nr_cell_identity =
                 NRCellIdentity::decode(reader).map_err(in_field("nr_cell_identity"))?;
@@ -32433,7 +32344,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -32445,8 +32356,7 @@ pub mod ngap_ies {
     }
     impl Encode for NRCGI {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -32628,8 +32538,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NRPagingLongEDRXInformationForRRCINACTIVE {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_paging_long_edrx_cycle_for_rrc_inactive =
                 NRPagingLongEDRXCycleForRRCINACTIVE::decode(reader)
                     .map_err(in_field("nr_paging_long_edrx_cycle_for_rrc_inactive"))?;
@@ -32645,7 +32554,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -32657,8 +32566,7 @@ pub mod ngap_ies {
     }
     impl Encode for NRPagingLongEDRXInformationForRRCINACTIVE {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_paging_long_edrx_cycle_for_rrc_inactive
                 .encode(writer)
                 .map_err(in_field("nr_paging_long_edrx_cycle_for_rrc_inactive"))?;
@@ -32930,8 +32838,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NRPagingeDRXInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let nr_paging_edrx_cycle =
                 NRPagingEDRXCycle::decode(reader).map_err(in_field("nr_paging_edrx_cycle"))?;
             let nr_paging_time_window = if present & 2 != 0 {
@@ -32951,7 +32858,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -32963,9 +32870,11 @@ pub mod ngap_ies {
     }
     impl Encode for NRPagingeDRXInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.nr_paging_time_window.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.nr_paging_time_window.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.nr_paging_edrx_cycle
                 .encode(writer)
                 .map_err(in_field("nr_paging_edrx_cycle"))?;
@@ -33146,8 +33055,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NRFrequencyBandItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_frequency_band =
                 NRFrequencyBand::decode(reader).map_err(in_field("nr_frequency_band"))?;
             let ie_extension = if present & 1 != 0 {
@@ -33155,7 +33063,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -33166,8 +33074,7 @@ pub mod ngap_ies {
     }
     impl Encode for NRFrequencyBandItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.nr_frequency_band
                 .encode(writer)
                 .map_err(in_field("nr_frequency_band"))?;
@@ -33200,8 +33107,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NRFrequencyInfo<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_arfcn = NRARFCN::decode(reader).map_err(in_field("nr_arfcn"))?;
             let frequency_band_list =
                 NRFrequencyBandList::decode(reader).map_err(in_field("frequency_band_list"))?;
@@ -33210,7 +33116,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -33222,8 +33128,7 @@ pub mod ngap_ies {
     }
     impl Encode for NRFrequencyInfo<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.nr_arfcn.encode(writer).map_err(in_field("nr_arfcn"))?;
             self.frequency_band_list
                 .encode(writer)
@@ -33281,6 +33186,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `NRNTNTAIInformation ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -33295,8 +33204,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NRNTNTAIInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let serving_plmn = PLMNIdentity::decode(reader).map_err(in_field("serving_plmn"))?;
             let tac_list_in_nr_ntn =
                 TACListInNRNTN::decode(reader).map_err(in_field("tac_list_in_nr_ntn"))?;
@@ -33314,7 +33222,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -33327,9 +33235,11 @@ pub mod ngap_ies {
     }
     impl Encode for NRNTNTAIInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ue_location_derived_tac_in_nr_ntn.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ue_location_derived_tac_in_nr_ntn.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.serving_plmn
                 .encode(writer)
                 .map_err(in_field("serving_plmn"))?;
@@ -33394,6 +33304,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `NRUERLFReportContainer ::= OCTET STRING`.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -33442,6 +33356,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `NRUESidelinkAggregateMaximumBitrate ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -33454,8 +33372,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NRUESidelinkAggregateMaximumBitrate {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ue_sidelink_aggregate_maximum_bit_rate = BitRate::decode(reader)
                 .map_err(in_field("ue_sidelink_aggregate_maximum_bit_rate"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -33467,7 +33384,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -33478,8 +33395,7 @@ pub mod ngap_ies {
     }
     impl Encode for NRUESidelinkAggregateMaximumBitrate {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ue_sidelink_aggregate_maximum_bit_rate
                 .encode(writer)
                 .map_err(in_field("ue_sidelink_aggregate_maximum_bit_rate"))?;
@@ -33501,8 +33417,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NRV2XServicesAuthorized {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let vehicle_ue = if present & 4 != 0 {
                 Some(VehicleUE::decode(reader).map_err(in_field("vehicle_ue"))?)
             } else {
@@ -33522,7 +33437,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -33534,10 +33449,12 @@ pub mod ngap_ies {
     }
     impl Encode for NRV2XServicesAuthorized {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.vehicle_ue.is_some());
-            writer.bit(self.pedestrian_ue.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.vehicle_ue.is_some()) << 2
+                    | u64::from(self.pedestrian_ue.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.vehicle_ue {
                 value.encode(writer).map_err(in_field("vehicle_ue"))?;
             }
@@ -33838,8 +33755,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NetworkSliceAreaScopeofMDT {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let network_slice_listfor_mdt = NetworkSliceListforMDT::decode(reader)
                 .map_err(in_field("network_slice_listfor_mdt"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -33851,7 +33767,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -33862,8 +33778,7 @@ pub mod ngap_ies {
     }
     impl Encode for NetworkSliceAreaScopeofMDT {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.network_slice_listfor_mdt
                 .encode(writer)
                 .map_err(in_field("network_slice_listfor_mdt"))?;
@@ -33885,8 +33800,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NetworkSliceItemforMDT {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_id = PLMNIdentity::decode(reader).map_err(in_field("plmn_id"))?;
             let slice_mdt_list =
                 SliceMDTList::decode(reader).map_err(in_field("slice_mdt_list"))?;
@@ -33899,7 +33813,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -33911,8 +33825,7 @@ pub mod ngap_ies {
     }
     impl Encode for NetworkSliceItemforMDT {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_id.encode(writer).map_err(in_field("plmn_id"))?;
             self.slice_mdt_list
                 .encode(writer)
@@ -34150,8 +34063,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NonDynamic5QIDescriptor {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let five_qi = FiveQI::decode(reader).map_err(in_field("five_qi"))?;
             let priority_level_qos = if present & 8 != 0 {
                 Some(PriorityLevelQos::decode(reader).map_err(in_field("priority_level_qos"))?)
@@ -34180,7 +34092,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -34194,11 +34106,13 @@ pub mod ngap_ies {
     }
     impl Encode for NonDynamic5QIDescriptor {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.priority_level_qos.is_some());
-            writer.bit(self.averaging_window.is_some());
-            writer.bit(self.maximum_data_burst_volume.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.priority_level_qos.is_some()) << 3
+                    | u64::from(self.averaging_window.is_some()) << 2
+                    | u64::from(self.maximum_data_burst_volume.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.five_qi.encode(writer).map_err(in_field("five_qi"))?;
             if let Some(value) = &self.priority_level_qos {
                 value
@@ -34340,8 +34254,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for NotificationCellItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ngran_cgi = NGRANCGI::decode(reader).map_err(in_field("ngran_cgi"))?;
             let notify_flag =
                 NotificationCellItemNotifyFlag::decode(reader).map_err(in_field("notify_flag"))?;
@@ -34354,7 +34267,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -34366,8 +34279,7 @@ pub mod ngap_ies {
     }
     impl Encode for NotificationCellItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ngran_cgi
                 .encode(writer)
                 .map_err(in_field("ngran_cgi"))?;
@@ -34704,8 +34616,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for OverloadStartNSSAIItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let slice_overload_list =
                 SliceOverloadList::decode(reader).map_err(in_field("slice_overload_list"))?;
             let slice_overload_response = if present & 4 != 0 {
@@ -34733,7 +34644,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -34746,10 +34657,12 @@ pub mod ngap_ies {
     }
     impl Encode for OverloadStartNSSAIItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.slice_overload_response.is_some());
-            writer.bit(self.slice_traffic_load_reduction_indication.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.slice_overload_response.is_some()) << 2
+                    | u64::from(self.slice_traffic_load_reduction_indication.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.slice_overload_list
                 .encode(writer)
                 .map_err(in_field("slice_overload_list"))?;
@@ -34819,8 +34732,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PC5FlowBitRates {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let guaranteed_flow_bit_rate =
                 BitRate::decode(reader).map_err(in_field("guaranteed_flow_bit_rate"))?;
             let maximum_flow_bit_rate =
@@ -34834,7 +34746,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -34846,8 +34758,7 @@ pub mod ngap_ies {
     }
     impl Encode for PC5FlowBitRates {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.guaranteed_flow_bit_rate
                 .encode(writer)
                 .map_err(in_field("guaranteed_flow_bit_rate"))?;
@@ -34873,8 +34784,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PC5QoSFlowItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let pqi = FiveQI::decode(reader).map_err(in_field("pqi"))?;
             let pc5_flow_bit_rates = if present & 4 != 0 {
                 Some(PC5FlowBitRates::decode(reader).map_err(in_field("pc5_flow_bit_rates"))?)
@@ -34895,7 +34805,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -34908,10 +34818,12 @@ pub mod ngap_ies {
     }
     impl Encode for PC5QoSFlowItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.pc5_flow_bit_rates.is_some());
-            writer.bit(self.range.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.pc5_flow_bit_rates.is_some()) << 2
+                    | u64::from(self.range.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.pqi.encode(writer).map_err(in_field("pqi"))?;
             if let Some(value) = &self.pc5_flow_bit_rates {
                 value
@@ -34977,8 +34889,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PC5QoSParameters {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let pc5_qos_flow_list =
                 PC5QoSFlowList::decode(reader).map_err(in_field("pc5_qos_flow_list"))?;
             let pc5_link_aggregate_bit_rates = if present & 2 != 0 {
@@ -34995,7 +34906,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -35007,9 +34918,11 @@ pub mod ngap_ies {
     }
     impl Encode for PC5QoSParameters {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.pc5_link_aggregate_bit_rates.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.pc5_link_aggregate_bit_rates.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.pc5_qos_flow_list
                 .encode(writer)
                 .map_err(in_field("pc5_qos_flow_list"))?;
@@ -35074,8 +34987,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionAggregateMaximumBitRate {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_aggregate_maximum_bit_rate_dl = BitRate::decode(reader)
                 .map_err(in_field("pdu_session_aggregate_maximum_bit_rate_dl"))?;
             let pdu_session_aggregate_maximum_bit_rate_ul = BitRate::decode(reader)
@@ -35089,7 +35001,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -35101,8 +35013,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionAggregateMaximumBitRate {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_aggregate_maximum_bit_rate_dl
                 .encode(writer)
                 .map_err(in_field("pdu_session_aggregate_maximum_bit_rate_dl"))?;
@@ -35127,8 +35038,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionForPagingItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let paging_policy_differentiation_list =
@@ -35143,7 +35053,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -35155,8 +35065,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionForPagingItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -35286,8 +35195,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionListMTCommHReqItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -35299,7 +35207,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -35310,8 +35218,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionListMTCommHReqItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -35376,8 +35283,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceAdmittedItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let handover_request_acknowledge_transfer = reader
@@ -35392,7 +35298,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -35404,8 +35310,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceAdmittedItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -35495,8 +35400,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceFailedToModifyItemModCfm<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_modify_indication_unsuccessful_transfer =
@@ -35512,7 +35416,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -35524,8 +35428,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceFailedToModifyItemModCfm<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -35570,8 +35473,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceFailedToModifyItemModRes<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_modify_unsuccessful_transfer =
@@ -35587,7 +35489,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -35599,8 +35501,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceFailedToModifyItemModRes<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -35738,8 +35639,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceFailedToResumeItemRESReq {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
@@ -35752,7 +35652,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -35764,8 +35664,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceFailedToResumeItemRESReq {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -35788,8 +35687,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceFailedToResumeItemRESRes {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
@@ -35802,7 +35700,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -35814,8 +35712,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceFailedToResumeItemRESRes {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -35939,8 +35836,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceFailedToSetupItemCxtFail<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_setup_unsuccessful_transfer = reader
@@ -35955,7 +35851,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -35967,8 +35863,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceFailedToSetupItemCxtFail<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -36011,8 +35906,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceFailedToSetupItemCxtRes<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_setup_unsuccessful_transfer = reader
@@ -36027,7 +35921,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -36039,8 +35933,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceFailedToSetupItemCxtRes<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -36083,8 +35976,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceFailedToSetupItemHOAck<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let handover_resource_allocation_unsuccessful_transfer =
@@ -36100,7 +35992,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -36112,8 +36004,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceFailedToSetupItemHOAck<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -36158,8 +36049,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceFailedToSetupItemPSReq<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let path_switch_request_setup_failed_transfer = reader
@@ -36174,7 +36064,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -36186,8 +36076,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceFailedToSetupItemPSReq<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -36230,8 +36119,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceFailedToSetupItemSURes<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_setup_unsuccessful_transfer = reader
@@ -36246,7 +36134,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -36258,8 +36146,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceFailedToSetupItemSURes<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -36565,8 +36452,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceHandoverItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let handover_command_transfer = reader
@@ -36581,7 +36467,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -36593,8 +36479,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceHandoverItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -36667,8 +36552,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceInformationItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let qos_flow_information_list = QosFlowInformationList::decode(reader)
@@ -36690,7 +36574,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -36703,9 +36587,11 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceInformationItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.drbs_to_qos_flows_mapping_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.drbs_to_qos_flows_mapping_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -36772,8 +36658,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceItemCxtRelCpl {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -36785,7 +36670,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -36796,8 +36681,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceItemCxtRelCpl {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -36818,8 +36702,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceItemCxtRelReq {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -36831,7 +36714,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -36842,8 +36725,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceItemCxtRelReq {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -36876,8 +36758,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceItemHORqd<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let handover_required_transfer = reader
@@ -36892,7 +36773,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -36904,8 +36785,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceItemHORqd<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -37068,8 +36948,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyConfirmTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let qos_flow_modify_confirm_list = QosFlowModifyConfirmList::decode(reader)
                 .map_err(in_field("qos_flow_modify_confirm_list"))?;
             let ul_ngu_up_tnl_information = UPTransportLayerInformation::decode(reader)
@@ -37099,7 +36978,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -37113,10 +36992,12 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceModifyConfirmTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.additional_ng_u_up_tnl_information.is_some());
-            writer.bit(self.qos_flow_failed_to_modify_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.additional_ng_u_up_tnl_information.is_some()) << 2
+                    | u64::from(self.qos_flow_failed_to_modify_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.qos_flow_modify_confirm_list
                 .encode(writer)
                 .map_err(in_field("qos_flow_modify_confirm_list"))?;
@@ -37164,8 +37045,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyIndicationTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let dl_qos_flow_per_tnl_information = QosFlowPerTNLInformation::decode(reader)
                 .map_err(in_field("dl_qos_flow_per_tnl_information"))?;
             let additional_dl_qos_flow_per_tnl_information = if present & 2 != 0 {
@@ -37185,7 +37065,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -37197,9 +37077,11 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceModifyIndicationTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.additional_dl_qos_flow_per_tnl_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.additional_dl_qos_flow_per_tnl_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.dl_qos_flow_per_tnl_information
                 .encode(writer)
                 .map_err(in_field("dl_qos_flow_per_tnl_information"))?;
@@ -37225,8 +37107,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyIndicationUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -37237,7 +37118,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -37248,8 +37129,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceModifyIndicationUnsuccessfulTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cause.encode(writer).map_err(in_field("cause"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -37282,8 +37162,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyItemModCfm<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_modify_confirm_transfer = reader
@@ -37298,7 +37177,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -37310,8 +37189,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceModifyItemModCfm<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -37354,8 +37232,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyItemModInd<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_modify_indication_transfer = reader
@@ -37370,7 +37247,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -37382,8 +37259,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceModifyItemModInd<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -37428,8 +37304,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyItemModReq<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let nas_pdu = if present & 2 != 0 {
@@ -37449,7 +37324,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -37462,9 +37337,10 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceModifyItemModReq<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.nas_pdu.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.nas_pdu.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -37510,8 +37386,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyItemModRes<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_modify_response_transfer = reader
@@ -37526,7 +37401,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -37538,8 +37413,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceModifyItemModRes<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -37788,10 +37662,10 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -37799,11 +37673,15 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceModifyRequestTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceModifyResponseTransfer ::= SEQUENCE`, with an extension marker.
@@ -37841,8 +37719,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(6)?;
+            let present = reader.bits(7)?;
             let dl_ngu_up_tnl_information = if present & 32 != 0 {
                 Some(
                     UPTransportLayerInformation::decode(reader)
@@ -37892,7 +37769,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 64 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -37907,13 +37784,15 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceModifyResponseTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.dl_ngu_up_tnl_information.is_some());
-            writer.bit(self.ul_ngu_up_tnl_information.is_some());
-            writer.bit(self.qos_flow_add_or_modify_response_list.is_some());
-            writer.bit(self.additional_dl_qos_flow_per_tnl_information.is_some());
-            writer.bit(self.qos_flow_failed_to_add_or_modify_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.dl_ngu_up_tnl_information.is_some()) << 5
+                    | u64::from(self.ul_ngu_up_tnl_information.is_some()) << 4
+                    | u64::from(self.qos_flow_add_or_modify_response_list.is_some()) << 3
+                    | u64::from(self.additional_dl_qos_flow_per_tnl_information.is_some()) << 2
+                    | u64::from(self.qos_flow_failed_to_add_or_modify_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                7,
+            );
             if let Some(value) = &self.dl_ngu_up_tnl_information {
                 value
                     .encode(writer)
@@ -37957,8 +37836,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
             let criticality_diagnostics = if present & 2 != 0 {
                 Some(
@@ -37977,7 +37855,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -37989,9 +37867,11 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceModifyUnsuccessfulTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.cause.encode(writer).map_err(in_field("cause"))?;
             if let Some(value) = &self.criticality_diagnostics {
                 value
@@ -38029,8 +37909,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceNotifyItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_notify_transfer = reader
@@ -38045,7 +37924,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -38057,8 +37936,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceNotifyItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -38132,8 +38010,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceNotifyReleasedTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -38144,7 +38021,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -38155,8 +38032,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceNotifyReleasedTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cause.encode(writer).map_err(in_field("cause"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -38176,8 +38052,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceNotifyTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let qos_flow_notify_list = if present & 4 != 0 {
                 Some(QosFlowNotifyList::decode(reader).map_err(in_field("qos_flow_notify_list"))?)
             } else {
@@ -38200,7 +38075,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -38212,10 +38087,12 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceNotifyTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.qos_flow_notify_list.is_some());
-            writer.bit(self.qos_flow_released_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.qos_flow_notify_list.is_some()) << 2
+                    | u64::from(self.qos_flow_released_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.qos_flow_notify_list {
                 value
                     .encode(writer)
@@ -38243,8 +38120,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceReleaseCommandTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -38255,7 +38131,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -38266,8 +38142,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceReleaseCommandTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cause.encode(writer).map_err(in_field("cause"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -38285,8 +38160,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceReleaseResponseTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
                     (ProtocolExtensionContainer::decode(reader)
@@ -38296,7 +38170,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { ie_extensions })
@@ -38304,8 +38178,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceReleaseResponseTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
             }
@@ -38337,8 +38210,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceReleasedItemNot<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_notify_released_transfer = reader
@@ -38353,7 +38225,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -38365,8 +38237,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceReleasedItemNot<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -38409,8 +38280,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceReleasedItemPSAck<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let path_switch_request_unsuccessful_transfer = reader
@@ -38425,7 +38295,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -38437,8 +38307,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceReleasedItemPSAck<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -38481,8 +38350,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceReleasedItemPSFail<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let path_switch_request_unsuccessful_transfer = reader
@@ -38497,7 +38365,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -38509,8 +38377,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceReleasedItemPSFail<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -38553,8 +38420,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceReleasedItemRelRes<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_release_response_transfer = reader
@@ -38569,7 +38435,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -38581,8 +38447,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceReleasedItemRelRes<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -38837,8 +38702,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceResumeItemRESReq<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let ue_context_resume_request_transfer = reader
@@ -38853,7 +38717,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -38865,8 +38729,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceResumeItemRESReq<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -38909,8 +38772,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceResumeItemRESRes<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let ue_context_resume_response_transfer = reader
@@ -38925,7 +38787,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -38937,8 +38799,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceResumeItemRESRes<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -39087,8 +38948,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSecondaryRATUsageItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let secondary_rat_data_usage_report_transfer = reader
@@ -39103,7 +38963,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -39115,8 +38975,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSecondaryRATUsageItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -39216,8 +39075,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupItemCxtReq<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let nas_pdu = if present & 2 != 0 {
@@ -39238,7 +39096,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -39252,9 +39110,10 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSetupItemCxtReq<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.nas_pdu.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.nas_pdu.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -39301,8 +39160,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupItemCxtRes<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_setup_response_transfer = reader
@@ -39317,7 +39175,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -39329,8 +39187,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSetupItemCxtRes<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -39373,8 +39230,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupItemHOReq<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
@@ -39390,7 +39246,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -39403,8 +39259,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSetupItemHOReq<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -39447,8 +39302,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupItemSUReq<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_nas_pdu = if present & 2 != 0 {
@@ -39469,7 +39323,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -39483,9 +39337,11 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSetupItemSUReq<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.pdu_session_nas_pdu.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.pdu_session_nas_pdu.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -39534,8 +39390,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupItemSURes<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_setup_response_transfer = reader
@@ -39550,7 +39405,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -39562,8 +39417,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSetupItemSURes<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -39847,10 +39701,10 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -39858,11 +39712,15 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSetupRequestTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceSetupResponseTransfer ::= SEQUENCE`, with an extension marker.
@@ -39894,8 +39752,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let dl_qos_flow_per_tnl_information = QosFlowPerTNLInformation::decode(reader)
                 .map_err(in_field("dl_qos_flow_per_tnl_information"))?;
             let additional_dl_qos_flow_per_tnl_information = if present & 8 != 0 {
@@ -39928,7 +39785,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -39942,11 +39799,13 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSetupResponseTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.additional_dl_qos_flow_per_tnl_information.is_some());
-            writer.bit(self.security_result.is_some());
-            writer.bit(self.qos_flow_failed_to_setup_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.additional_dl_qos_flow_per_tnl_information.is_some()) << 3
+                    | u64::from(self.security_result.is_some()) << 2
+                    | u64::from(self.qos_flow_failed_to_setup_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.dl_qos_flow_per_tnl_information
                 .encode(writer)
                 .map_err(in_field("dl_qos_flow_per_tnl_information"))?;
@@ -39981,8 +39840,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
             let criticality_diagnostics = if present & 2 != 0 {
                 Some(
@@ -40001,7 +39859,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -40013,9 +39871,11 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSetupUnsuccessfulTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.criticality_diagnostics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.criticality_diagnostics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.cause.encode(writer).map_err(in_field("cause"))?;
             if let Some(value) = &self.criticality_diagnostics {
                 value
@@ -40053,8 +39913,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSuspendItemSUSReq<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let ue_context_suspend_request_transfer = reader
@@ -40069,7 +39928,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -40081,8 +39940,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSuspendItemSUSReq<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -40178,8 +40036,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSwitchedItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let path_switch_request_acknowledge_transfer = reader
@@ -40194,7 +40051,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -40206,8 +40063,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceSwitchedItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -40295,8 +40151,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceToBeSwitchedDLItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let path_switch_request_transfer = reader
@@ -40311,7 +40166,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -40323,8 +40178,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceToBeSwitchedDLItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -40415,8 +40269,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceToReleaseItemHOCmd<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let handover_preparation_unsuccessful_transfer = reader
@@ -40431,7 +40284,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -40443,8 +40296,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceToReleaseItemHOCmd<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -40487,8 +40339,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionResourceToReleaseItemRelCmd<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_release_command_transfer = reader
@@ -40503,7 +40354,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -40515,8 +40366,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionResourceToReleaseItemRelCmd<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_id
                 .encode(writer)
                 .map_err(in_field("pdu_session_id"))?;
@@ -40732,8 +40582,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUSessionUsageReport {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let rat_type =
                 PDUSessionUsageReportRATType::decode(reader).map_err(in_field("rat_type"))?;
             let pdu_session_timed_report_list = VolumeTimedReportList::decode(reader)
@@ -40747,7 +40596,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -40759,8 +40608,7 @@ pub mod ngap_ies {
     }
     impl Encode for PDUSessionUsageReport {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.rat_type.encode(writer).map_err(in_field("rat_type"))?;
             self.pdu_session_timed_report_list
                 .encode(writer)
@@ -40848,8 +40696,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUsetQoSInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let pdu_set_delay_budget = if present & 8 != 0 {
                 Some(
                     ExtendedPacketDelayBudget::decode(reader)
@@ -40880,7 +40727,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -40893,11 +40740,13 @@ pub mod ngap_ies {
     }
     impl Encode for PDUsetQoSInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.pdu_set_delay_budget.is_some());
-            writer.bit(self.pdu_set_error_rate.is_some());
-            writer.bit(self.pdu_set_integrated_handling_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.pdu_set_delay_budget.is_some()) << 3
+                    | u64::from(self.pdu_set_error_rate.is_some()) << 2
+                    | u64::from(self.pdu_set_integrated_handling_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             if let Some(value) = &self.pdu_set_delay_budget {
                 value
                     .encode(writer)
@@ -40931,8 +40780,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PDUsetQoSParameters {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let ul_pdu_set_qos_information = if present & 4 != 0 {
                 Some(
                     PDUsetQoSInformation::decode(reader)
@@ -40958,7 +40806,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -40970,10 +40818,12 @@ pub mod ngap_ies {
     }
     impl Encode for PDUsetQoSParameters {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ul_pdu_set_qos_information.is_some());
-            writer.bit(self.dl_pdu_set_qos_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ul_pdu_set_qos_information.is_some()) << 2
+                    | u64::from(self.dl_pdu_set_qos_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.ul_pdu_set_qos_information {
                 value
                     .encode(writer)
@@ -41001,8 +40851,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PEIPSassistanceInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cn_subgroup_id =
                 CNsubgroupID::decode(reader).map_err(in_field("cn_subgroup_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -41014,7 +40863,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41025,8 +40874,7 @@ pub mod ngap_ies {
     }
     impl Encode for PEIPSassistanceInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cn_subgroup_id
                 .encode(writer)
                 .map_err(in_field("cn_subgroup_id"))?;
@@ -41047,8 +40895,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PLMNAreaBasedQMC {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_listfor_qmc =
                 PLMNListforQMC::decode(reader).map_err(in_field("plmn_listfor_qmc"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -41060,7 +40907,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41071,8 +40918,7 @@ pub mod ngap_ies {
     }
     impl Encode for PLMNAreaBasedQMC {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_listfor_qmc
                 .encode(writer)
                 .map_err(in_field("plmn_listfor_qmc"))?;
@@ -41192,8 +41038,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PLMNSupportItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let slice_support_list =
                 SliceSupportList::decode(reader).map_err(in_field("slice_support_list"))?;
@@ -41206,7 +41051,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41218,8 +41063,7 @@ pub mod ngap_ies {
     }
     impl Encode for PLMNSupportItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -41281,8 +41125,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PNINPNAreaScopeofMDT {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cag_listfor_mdt =
                 CAGListforMDT::decode(reader).map_err(in_field("cag_listfor_mdt"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -41294,7 +41137,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41305,8 +41148,7 @@ pub mod ngap_ies {
     }
     impl Encode for PNINPNAreaScopeofMDT {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cag_listfor_mdt
                 .encode(writer)
                 .map_err(in_field("cag_listfor_mdt"))?;
@@ -41327,8 +41169,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PNINPNMobilityInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let allowed_pni_npi_list =
                 AllowedPNINPNList::decode(reader).map_err(in_field("allowed_pni_npi_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -41340,7 +41181,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41351,8 +41192,7 @@ pub mod ngap_ies {
     }
     impl Encode for PNINPNMobilityInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.allowed_pni_npi_list
                 .encode(writer)
                 .map_err(in_field("allowed_pni_npi_list"))?;
@@ -41373,8 +41213,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PNINPNBasedMDT {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cag_listfor_mdt =
                 CAGListforMDT::decode(reader).map_err(in_field("cag_listfor_mdt"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -41386,7 +41225,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41397,8 +41236,7 @@ pub mod ngap_ies {
     }
     impl Encode for PNINPNBasedMDT {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cag_listfor_mdt
                 .encode(writer)
                 .map_err(in_field("cag_listfor_mdt"))?;
@@ -41503,8 +41341,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PacketErrorRate {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let per_scalar = reader
                 .unsigned(0, 9, true)
                 .map_err(in_field("per_scalar"))?;
@@ -41520,7 +41357,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41532,8 +41369,7 @@ pub mod ngap_ies {
     }
     impl Encode for PacketErrorRate {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .unsigned(self.per_scalar, 0, 9, true)
                 .map_err(in_field("per_scalar"))?;
@@ -41599,8 +41435,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PagingAssisDataforCEcapabUE<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let eutra_cgi = EUTRACGI::decode(reader).map_err(in_field("eutra_cgi"))?;
             let coverage_enhancement_level = CoverageEnhancementLevel::decode(reader)
                 .map_err(in_field("coverage_enhancement_level"))?;
@@ -41613,7 +41448,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41625,8 +41460,7 @@ pub mod ngap_ies {
     }
     impl Encode for PagingAssisDataforCEcapabUE<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.eutra_cgi
                 .encode(writer)
                 .map_err(in_field("eutra_cgi"))?;
@@ -41682,8 +41516,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PagingAttemptInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let paging_attempt_count =
                 PagingAttemptCount::decode(reader).map_err(in_field("paging_attempt_count"))?;
             let intended_number_of_paging_attempts = IntendedNumberOfPagingAttempts::decode(reader)
@@ -41705,7 +41538,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41718,9 +41551,11 @@ pub mod ngap_ies {
     }
     impl Encode for PagingAttemptInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.next_paging_area_scope.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.next_paging_area_scope.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.paging_attempt_count
                 .encode(writer)
                 .map_err(in_field("paging_attempt_count"))?;
@@ -41876,8 +41711,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PagingPolicyDifferentiation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let pdu_session_for_paging_list = PDUSessionForPagingList::decode(reader)
                 .map_err(in_field("pdu_session_for_paging_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -41889,7 +41723,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41900,8 +41734,7 @@ pub mod ngap_ies {
     }
     impl Encode for PagingPolicyDifferentiation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.pdu_session_for_paging_list
                 .encode(writer)
                 .map_err(in_field("pdu_session_for_paging_list"))?;
@@ -41926,8 +41759,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PagingPolicyDifferentiationItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(6)?;
+            let present = reader.bits(7)?;
             let qos_flow_identifier = if present & 32 != 0 {
                 Some(QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?)
             } else {
@@ -41972,7 +41804,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 64 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -41987,13 +41819,15 @@ pub mod ngap_ies {
     }
     impl Encode for PagingPolicyDifferentiationItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.qos_flow_identifier.is_some());
-            writer.bit(self.paging_policy_indicator.is_some());
-            writer.bit(self.allocation_and_retention_priority.is_some());
-            writer.bit(self.five_qi.is_some());
-            writer.bit(self.dl_data_size.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.qos_flow_identifier.is_some()) << 5
+                    | u64::from(self.paging_policy_indicator.is_some()) << 4
+                    | u64::from(self.allocation_and_retention_priority.is_some()) << 3
+                    | u64::from(self.five_qi.is_some()) << 2
+                    | u64::from(self.dl_data_size.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                7,
+            );
             if let Some(value) = &self.qos_flow_identifier {
                 value
                     .encode(writer)
@@ -42309,8 +42143,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PartiallyAllowedNSSAIItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -42321,7 +42154,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -42332,8 +42165,7 @@ pub mod ngap_ies {
     }
     impl Encode for PartiallyAllowedNSSAIItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.s_nssai.encode(writer).map_err(in_field("s_nssai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -42366,8 +42198,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PathSwitchRequestAcknowledgeTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let ul_ngu_up_tnl_information = if present & 4 != 0 {
                 Some(
                     UPTransportLayerInformation::decode(reader)
@@ -42390,7 +42221,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -42402,10 +42233,12 @@ pub mod ngap_ies {
     }
     impl Encode for PathSwitchRequestAcknowledgeTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ul_ngu_up_tnl_information.is_some());
-            writer.bit(self.security_indication.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ul_ngu_up_tnl_information.is_some()) << 2
+                    | u64::from(self.security_indication.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.ul_ngu_up_tnl_information {
                 value
                     .encode(writer)
@@ -42433,8 +42266,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PathSwitchRequestSetupFailedTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -42445,7 +42277,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -42456,8 +42288,7 @@ pub mod ngap_ies {
     }
     impl Encode for PathSwitchRequestSetupFailedTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cause.encode(writer).map_err(in_field("cause"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -42492,8 +42323,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PathSwitchRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let dl_ngu_up_tnl_information = UPTransportLayerInformation::decode(reader)
                 .map_err(in_field("dl_ngu_up_tnl_information"))?;
             let dl_ngu_tnl_information_reused = if present & 4 != 0 {
@@ -42523,7 +42353,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -42537,10 +42367,12 @@ pub mod ngap_ies {
     }
     impl Encode for PathSwitchRequestTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.dl_ngu_tnl_information_reused.is_some());
-            writer.bit(self.user_plane_security_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.dl_ngu_tnl_information_reused.is_some()) << 2
+                    | u64::from(self.user_plane_security_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.dl_ngu_up_tnl_information
                 .encode(writer)
                 .map_err(in_field("dl_ngu_up_tnl_information"))?;
@@ -42574,8 +42406,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PathSwitchRequestUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -42586,7 +42417,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -42597,8 +42428,7 @@ pub mod ngap_ies {
     }
     impl Encode for PathSwitchRequestUnsuccessfulTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.cause.encode(writer).map_err(in_field("cause"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -42689,8 +42519,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PeriodicReportingIEs {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let reporting_periodicity =
                 ReportingPeriodicity::decode(reader).map_err(in_field("reporting_periodicity"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -42702,7 +42531,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -42713,8 +42542,7 @@ pub mod ngap_ies {
     }
     impl Encode for PeriodicReportingIEs {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.reporting_periodicity
                 .encode(writer)
                 .map_err(in_field("reporting_periodicity"))?;
@@ -42766,8 +42594,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PeriodicityBound {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let periodicity_lower_bound =
                 Periodicity::decode(reader).map_err(in_field("periodicity_lower_bound"))?;
             let periodicity_upper_bound =
@@ -42781,7 +42608,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -42793,8 +42620,7 @@ pub mod ngap_ies {
     }
     impl Encode for PeriodicityBound {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.periodicity_lower_bound
                 .encode(writer)
                 .map_err(in_field("periodicity_lower_bound"))?;
@@ -42818,8 +42644,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for PeriodicityList {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let allowed_periodicity_list = AllowedPeriodicityList::decode(reader)
                 .map_err(in_field("allowed_periodicity_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -42831,7 +42656,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -42842,8 +42667,7 @@ pub mod ngap_ies {
     }
     impl Encode for PeriodicityList {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.allowed_periodicity_list
                 .encode(writer)
                 .map_err(in_field("allowed_periodicity_list"))?;
@@ -43196,8 +43020,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QMCConfigInfo<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ue_app_layer_meas_info_list = UEAppLayerMeasInfoList::decode(reader)
                 .map_err(in_field("ue_app_layer_meas_info_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -43209,7 +43032,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -43220,8 +43043,7 @@ pub mod ngap_ies {
     }
     impl Encode for QMCConfigInfo<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ue_app_layer_meas_info_list
                 .encode(writer)
                 .map_err(in_field("ue_app_layer_meas_info_list"))?;
@@ -43242,8 +43064,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QMCDeactivation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let qoe_reference_list =
                 QoEReferenceList::decode(reader).map_err(in_field("qoe_reference_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -43255,7 +43076,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -43266,8 +43087,7 @@ pub mod ngap_ies {
     }
     impl Encode for QMCDeactivation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.qoe_reference_list
                 .encode(writer)
                 .map_err(in_field("qoe_reference_list"))?;
@@ -43353,8 +43173,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QoERVQoEReportingPaths {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let qoe_reporting_path = if present & 4 != 0 {
                 Some(
                     QoERVQoEReportingPathsQoEReportingPath::decode(reader)
@@ -43380,7 +43199,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -43392,10 +43211,12 @@ pub mod ngap_ies {
     }
     impl Encode for QoERVQoEReportingPaths {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.qoe_reporting_path.is_some());
-            writer.bit(self.rv_qoe_reporting_path.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.qoe_reporting_path.is_some()) << 2
+                    | u64::from(self.rv_qoe_reporting_path.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.qoe_reporting_path {
                 value
                     .encode(writer)
@@ -43544,8 +43365,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QoSFlowTSCItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let tsc_traffic_characteristics_feedback = if present & 4 != 0 {
@@ -43573,7 +43393,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -43586,10 +43406,12 @@ pub mod ngap_ies {
     }
     impl Encode for QoSFlowTSCItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.tsc_traffic_characteristics_feedback.is_some());
-            writer.bit(self.an_packet_delay_budget_ul.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.tsc_traffic_characteristics_feedback.is_some()) << 2
+                    | u64::from(self.an_packet_delay_budget_ul.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -43699,8 +43521,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QoSFlowsUsageReportItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let rat_type =
@@ -43716,7 +43537,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -43729,8 +43550,7 @@ pub mod ngap_ies {
     }
     impl Encode for QoSFlowsUsageReportItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -43846,8 +43666,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowAcceptedItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -43859,7 +43678,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -43870,8 +43689,7 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowAcceptedItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -43932,8 +43750,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowAddOrModifyRequestItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let qos_flow_level_qos_parameters = if present & 4 != 0 {
@@ -43958,7 +43775,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -43971,10 +43788,12 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowAddOrModifyRequestItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.qos_flow_level_qos_parameters.is_some());
-            writer.bit(self.e_rab_id.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.qos_flow_level_qos_parameters.is_some()) << 2
+                    | u64::from(self.e_rab_id.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -44041,8 +43860,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowAddOrModifyResponseItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -44054,7 +43872,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -44065,8 +43883,7 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowAddOrModifyResponseItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -44137,8 +43954,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowAdditionalInfoItemRelCom<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let downlink_tl_container = if present & 2 != 0 {
@@ -44155,7 +43971,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -44167,9 +43983,11 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowAdditionalInfoItemRelCom<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.downlink_tl_container.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.downlink_tl_container.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -44207,8 +44025,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowAdditionalInfoItemRelRes<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let uplink_tl_container = if present & 2 != 0 {
@@ -44225,7 +44042,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -44237,9 +44054,11 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowAdditionalInfoItemRelRes<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.uplink_tl_container.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.uplink_tl_container.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -44375,8 +44194,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowFeedbackItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let update_feedback = if present & 8 != 0 {
@@ -44409,7 +44227,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -44423,11 +44241,13 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowFeedbackItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.update_feedback.is_some());
-            writer.bit(self.cn_packet_delay_budget_dl.is_some());
-            writer.bit(self.cn_packet_delay_budget_ul.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.update_feedback.is_some()) << 3
+                    | u64::from(self.cn_packet_delay_budget_dl.is_some()) << 2
+                    | u64::from(self.cn_packet_delay_budget_ul.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -44537,8 +44357,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowInformationItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let dl_forwarding = if present & 2 != 0 {
@@ -44555,7 +44374,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -44567,9 +44386,11 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowInformationItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.dl_forwarding.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.dl_forwarding.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -44632,8 +44453,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowItemWithDataForwarding {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let data_forwarding_accepted = if present & 2 != 0 {
@@ -44653,7 +44473,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -44665,9 +44485,11 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowItemWithDataForwarding {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.data_forwarding_accepted.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.data_forwarding_accepted.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -44697,8 +44519,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowLevelQosParameters {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let qos_characteristics =
                 QosCharacteristics::decode(reader).map_err(in_field("qos_characteristics"))?;
             let allocation_and_retention_priority = AllocationAndRetentionPriority::decode(reader)
@@ -44733,7 +44554,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -44748,11 +44569,13 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowLevelQosParameters {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.gbr_qos_information.is_some());
-            writer.bit(self.reflective_qos_attribute.is_some());
-            writer.bit(self.additional_qos_flow_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.gbr_qos_information.is_some()) << 3
+                    | u64::from(self.reflective_qos_attribute.is_some()) << 2
+                    | u64::from(self.additional_qos_flow_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.qos_characteristics
                 .encode(writer)
                 .map_err(in_field("qos_characteristics"))?;
@@ -44867,8 +44690,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowModifyConfirmItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -44880,7 +44702,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -44891,8 +44713,7 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowModifyConfirmItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -44952,8 +44773,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowNotifyItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let notification_cause =
@@ -44967,7 +44787,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -44979,8 +44799,7 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowNotifyItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -45043,8 +44862,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowParametersItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let alternative_qos_para_set_list = if present & 2 != 0 {
@@ -45064,7 +44882,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -45076,9 +44894,11 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowParametersItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.alternative_qos_para_set_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.alternative_qos_para_set_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -45154,8 +44974,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowPerTNLInformation<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let up_transport_layer_information = UPTransportLayerInformation::decode(reader)
                 .map_err(in_field("up_transport_layer_information"))?;
             let associated_qos_flow_list = AssociatedQosFlowList::decode(reader)
@@ -45169,7 +44988,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -45181,8 +45000,7 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowPerTNLInformation<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.up_transport_layer_information
                 .encode(writer)
                 .map_err(in_field("up_transport_layer_information"))?;
@@ -45216,8 +45034,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowPerTNLInformationItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let qos_flow_per_tnl_information = QosFlowPerTNLInformation::decode(reader)
                 .map_err(in_field("qos_flow_per_tnl_information"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -45229,7 +45046,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -45240,8 +45057,7 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowPerTNLInformationItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.qos_flow_per_tnl_information
                 .encode(writer)
                 .map_err(in_field("qos_flow_per_tnl_information"))?;
@@ -45309,8 +45125,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowSetupRequestItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let qos_flow_level_qos_parameters = QosFlowLevelQosParameters::decode(reader)
@@ -45329,7 +45144,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -45342,9 +45157,10 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowSetupRequestItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.e_rab_id.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.e_rab_id.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -45409,8 +45225,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowToBeForwardedItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -45422,7 +45237,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -45433,8 +45248,7 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowToBeForwardedItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -45494,8 +45308,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for QosFlowWithCauseItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let qos_flow_identifier =
                 QosFlowIdentifier::decode(reader).map_err(in_field("qos_flow_identifier"))?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
@@ -45508,7 +45321,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -45520,8 +45333,7 @@ pub mod ngap_ies {
     }
     impl Encode for QosFlowWithCauseItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.qos_flow_identifier
                 .encode(writer)
                 .map_err(in_field("qos_flow_identifier"))?;
@@ -45938,8 +45750,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RANStatusTransferTransparentContainer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let drbs_subject_to_status_transfer_list =
                 DRBsSubjectToStatusTransferList::decode(reader)
                     .map_err(in_field("drbs_subject_to_status_transfer_list"))?;
@@ -45952,7 +45763,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -45963,8 +45774,7 @@ pub mod ngap_ies {
     }
     impl Encode for RANStatusTransferTransparentContainer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.drbs_subject_to_status_transfer_list
                 .encode(writer)
                 .map_err(in_field("drbs_subject_to_status_transfer_list"))?;
@@ -45985,8 +45795,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RANTSSCellItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -45997,7 +45806,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -46008,8 +45817,7 @@ pub mod ngap_ies {
     }
     impl Encode for RANTSSCellItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -46168,8 +45976,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RANTimingSynchronisationStatusInfo {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(7)?;
+            let present = reader.bits(8)?;
             let synchronisation_state = if present & 64 != 0 {
                 Some(
                     RANTimingSynchronisationStatusInfoSynchronisationState::decode(reader)
@@ -46222,7 +46029,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 128 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -46238,14 +46045,16 @@ pub mod ngap_ies {
     }
     impl Encode for RANTimingSynchronisationStatusInfo {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.synchronisation_state.is_some());
-            writer.bit(self.traceableto_utc.is_some());
-            writer.bit(self.traceableto_gnss.is_some());
-            writer.bit(self.clock_frequency_stability.is_some());
-            writer.bit(self.clock_accuracy.is_some());
-            writer.bit(self.parent_time_source.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.synchronisation_state.is_some()) << 6
+                    | u64::from(self.traceableto_utc.is_some()) << 5
+                    | u64::from(self.traceableto_gnss.is_some()) << 4
+                    | u64::from(self.clock_frequency_stability.is_some()) << 3
+                    | u64::from(self.clock_accuracy.is_some()) << 2
+                    | u64::from(self.parent_time_source.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                8,
+            );
             if let Some(value) = &self.synchronisation_state {
                 value
                     .encode(writer)
@@ -46365,8 +46174,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RANfeedbacktypeProactive<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let burst_arrival_time_window = BurstArrivalTimeWindow::decode(reader)
                 .map_err(in_field("burst_arrival_time_window"))?;
             let periodicity_range = if present & 2 != 0 {
@@ -46379,7 +46187,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -46391,9 +46199,11 @@ pub mod ngap_ies {
     }
     impl Encode for RANfeedbacktypeProactive<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.periodicity_range.is_some());
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(
+                u64::from(self.periodicity_range.is_some()) << 1
+                    | u64::from(self.ie_extension.is_some()),
+                3,
+            );
             self.burst_arrival_time_window
                 .encode(writer)
                 .map_err(in_field("burst_arrival_time_window"))?;
@@ -46460,8 +46270,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RANfeedbacktypeReactive<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let capability_for_bat_adaptation =
                 RANfeedbacktypeReactiveCapabilityForBATAdaptation::decode(reader)
                     .map_err(in_field("capability_for_bat_adaptation"))?;
@@ -46470,7 +46279,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -46481,8 +46290,7 @@ pub mod ngap_ies {
     }
     impl Encode for RANfeedbacktypeReactive<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(u64::from(self.ie_extension.is_some()), 2);
             self.capability_for_bat_adaptation
                 .encode(writer)
                 .map_err(in_field("capability_for_bat_adaptation"))?;
@@ -46641,8 +46449,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RATRestrictionsItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let rat_restriction_information = RATRestrictionInformation::decode(reader)
                 .map_err(in_field("rat_restriction_information"))?;
@@ -46655,7 +46462,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -46667,8 +46474,7 @@ pub mod ngap_ies {
     }
     impl Encode for RATRestrictionsItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -46728,6 +46534,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `RIMInformationRIMRSDetection ::= ENUMERATED`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash, Copy)]
@@ -46773,8 +46583,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RIMInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let target_gnb_set_id =
                 GNBSetID::decode(reader).map_err(in_field("target_gnb_set_id"))?;
             let rim_rs_detection = RIMInformationRIMRSDetection::decode(reader)
@@ -46788,7 +46597,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -46800,8 +46609,7 @@ pub mod ngap_ies {
     }
     impl Encode for RIMInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.target_gnb_set_id
                 .encode(writer)
                 .map_err(in_field("target_gnb_set_id"))?;
@@ -46827,8 +46635,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RIMInformationTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let target_ran_node_id_rim =
                 TargetRANNodeIDRIM::decode(reader).map_err(in_field("target_ran_node_id_rim"))?;
             let source_ran_node_id =
@@ -46844,7 +46651,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -46857,8 +46664,7 @@ pub mod ngap_ies {
     }
     impl Encode for RIMInformationTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.target_ran_node_id_rim
                 .encode(writer)
                 .map_err(in_field("target_ran_node_id_rim"))?;
@@ -46950,6 +46756,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `RRCEstablishmentCause ::= ENUMERATED`, with an extension marker.
@@ -47120,8 +46930,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RSPPFlowBitRates {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let guaranteed_flow_bit_rate =
                 BitRate::decode(reader).map_err(in_field("guaranteed_flow_bit_rate"))?;
             let maximum_flow_bit_rate =
@@ -47135,7 +46944,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -47147,8 +46956,7 @@ pub mod ngap_ies {
     }
     impl Encode for RSPPFlowBitRates {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.guaranteed_flow_bit_rate
                 .encode(writer)
                 .map_err(in_field("guaranteed_flow_bit_rate"))?;
@@ -47174,8 +46982,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RSPPQoSFlowItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let pqi = FiveQI::decode(reader).map_err(in_field("pqi"))?;
             let rspp_flow_bit_rates = if present & 4 != 0 {
                 Some(RSPPFlowBitRates::decode(reader).map_err(in_field("rspp_flow_bit_rates"))?)
@@ -47196,7 +47003,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -47209,10 +47016,12 @@ pub mod ngap_ies {
     }
     impl Encode for RSPPQoSFlowItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.rspp_flow_bit_rates.is_some());
-            writer.bit(self.range.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.rspp_flow_bit_rates.is_some()) << 2
+                    | u64::from(self.range.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.pqi.encode(writer).map_err(in_field("pqi"))?;
             if let Some(value) = &self.rspp_flow_bit_rates {
                 value
@@ -47327,8 +47136,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RecommendedCellItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let ngran_cgi = NGRANCGI::decode(reader).map_err(in_field("ngran_cgi"))?;
             let time_stayed_in_cell = if present & 2 != 0 {
                 Some(
@@ -47348,7 +47156,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -47360,9 +47168,11 @@ pub mod ngap_ies {
     }
     impl Encode for RecommendedCellItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.time_stayed_in_cell.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.time_stayed_in_cell.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.ngran_cgi
                 .encode(writer)
                 .map_err(in_field("ngran_cgi"))?;
@@ -47426,8 +47236,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RecommendedCellsForPaging {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let recommended_cell_list =
                 RecommendedCellList::decode(reader).map_err(in_field("recommended_cell_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -47439,7 +47248,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -47450,8 +47259,7 @@ pub mod ngap_ies {
     }
     impl Encode for RecommendedCellsForPaging {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.recommended_cell_list
                 .encode(writer)
                 .map_err(in_field("recommended_cell_list"))?;
@@ -47472,8 +47280,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RecommendedRANNodeItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let amf_paging_target =
                 AMFPagingTarget::decode(reader).map_err(in_field("amf_paging_target"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -47485,7 +47292,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -47496,8 +47303,7 @@ pub mod ngap_ies {
     }
     impl Encode for RecommendedRANNodeItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.amf_paging_target
                 .encode(writer)
                 .map_err(in_field("amf_paging_target"))?;
@@ -47556,8 +47362,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RecommendedRANNodesForPaging {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let recommended_ran_node_list = RecommendedRANNodeList::decode(reader)
                 .map_err(in_field("recommended_ran_node_list"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -47569,7 +47374,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -47580,8 +47385,7 @@ pub mod ngap_ies {
     }
     impl Encode for RecommendedRANNodesForPaging {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.recommended_ran_node_list
                 .encode(writer)
                 .map_err(in_field("recommended_ran_node_list"))?;
@@ -47665,8 +47469,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RedundantPDUSessionInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let rsn = RSN::decode(reader).map_err(in_field("rsn"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -47677,7 +47480,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { rsn, ie_extensions })
@@ -47685,8 +47488,7 @@ pub mod ngap_ies {
     }
     impl Encode for RedundantPDUSessionInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.rsn.encode(writer).map_err(in_field("rsn"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -48313,8 +48115,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RequestedNSSAIItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -48325,7 +48126,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -48336,8 +48137,7 @@ pub mod ngap_ies {
     }
     impl Encode for RequestedNSSAIItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.s_nssai.encode(writer).map_err(in_field("s_nssai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -48356,8 +48156,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for RequestedTNLInfo {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -48368,7 +48167,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -48379,8 +48178,7 @@ pub mod ngap_ies {
     }
     impl Encode for RequestedTNLInfo {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -48574,6 +48372,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `S-NSSAI ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -48587,8 +48389,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SNSSAI {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let sst = SST::decode(reader).map_err(in_field("sst"))?;
             let sd = if present & 2 != 0 {
                 Some(SD::decode(reader).map_err(in_field("sd"))?)
@@ -48604,7 +48405,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -48616,9 +48417,10 @@ pub mod ngap_ies {
     }
     impl Encode for SNSSAI {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.sd.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.sd.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.sst.encode(writer).map_err(in_field("sst"))?;
             if let Some(value) = &self.sd {
                 value.encode(writer).map_err(in_field("sd"))?;
@@ -48791,8 +48593,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SLPositioningRangingQoSParameters {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let rspp_qos_flow_list =
                 RSPPQoSFlowList::decode(reader).map_err(in_field("rspp_qos_flow_list"))?;
             let rspp_link_aggregate_bit_rates = if present & 2 != 0 {
@@ -48809,7 +48610,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -48821,9 +48622,11 @@ pub mod ngap_ies {
     }
     impl Encode for SLPositioningRangingQoSParameters {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.rspp_link_aggregate_bit_rates.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.rspp_link_aggregate_bit_rates.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.rspp_qos_flow_list
                 .encode(writer)
                 .map_err(in_field("rspp_qos_flow_list"))?;
@@ -48850,8 +48653,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SLPositioningRangingServiceInfo {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let sl_positioning_ranging_authorized = SLPositioningRangingAuthorized::decode(reader)
                 .map_err(in_field("sl_positioning_ranging_authorized"))?;
             let sl_positioning_ranging_qos_parameters = if present & 2 != 0 {
@@ -48871,7 +48673,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -48883,9 +48685,11 @@ pub mod ngap_ies {
     }
     impl Encode for SLPositioningRangingServiceInfo {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.sl_positioning_ranging_qos_parameters.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.sl_positioning_ranging_qos_parameters.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.sl_positioning_ranging_authorized
                 .encode(writer)
                 .map_err(in_field("sl_positioning_ranging_authorized"))?;
@@ -48911,8 +48715,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SNPNBasedMDT {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let snpn_listfor_mdt =
                 SNPNListforMDT::decode(reader).map_err(in_field("snpn_listfor_mdt"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -48924,7 +48727,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -48935,8 +48738,7 @@ pub mod ngap_ies {
     }
     impl Encode for SNPNBasedMDT {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.snpn_listfor_mdt
                 .encode(writer)
                 .map_err(in_field("snpn_listfor_mdt"))?;
@@ -48957,8 +48759,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SNPNCellBasedMDT {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let snpn_cell_id_listfor_mdt = SNPNCellIdListforMDT::decode(reader)
                 .map_err(in_field("snpn_cell_id_listfor_mdt"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -48970,7 +48771,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -48981,8 +48782,7 @@ pub mod ngap_ies {
     }
     impl Encode for SNPNCellBasedMDT {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.snpn_cell_id_listfor_mdt
                 .encode(writer)
                 .map_err(in_field("snpn_cell_id_listfor_mdt"))?;
@@ -49003,8 +48803,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SNPNMobilityInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let serving_nid = NID::decode(reader).map_err(in_field("serving_nid"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -49015,7 +48814,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -49026,8 +48825,7 @@ pub mod ngap_ies {
     }
     impl Encode for SNPNMobilityInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.serving_nid
                 .encode(writer)
                 .map_err(in_field("serving_nid"))?;
@@ -49048,8 +48846,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SNPNTAIBasedMDT {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let snpn_tai_listfor_mdt =
                 SNPNTAIListforMDT::decode(reader).map_err(in_field("snpn_tai_listfor_mdt"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -49061,7 +48858,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -49072,8 +48869,7 @@ pub mod ngap_ies {
     }
     impl Encode for SNPNTAIBasedMDT {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.snpn_tai_listfor_mdt
                 .encode(writer)
                 .map_err(in_field("snpn_tai_listfor_mdt"))?;
@@ -49133,8 +48929,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SNPNCellIdListforMDTItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let nid = NID::decode(reader).map_err(in_field("nid"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -49146,7 +48941,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -49158,8 +48953,7 @@ pub mod ngap_ies {
     }
     impl Encode for SNPNCellIdListforMDTItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             self.nid.encode(writer).map_err(in_field("nid"))?;
             if let Some(value) = &self.ie_extensions {
@@ -49218,8 +49012,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SNPNListforMDTItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let nid = NID::decode(reader).map_err(in_field("nid"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -49231,7 +49024,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -49243,8 +49036,7 @@ pub mod ngap_ies {
     }
     impl Encode for SNPNListforMDTItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -49305,8 +49097,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SNPNTAIListforMDTItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let nid = NID::decode(reader).map_err(in_field("nid"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -49318,7 +49109,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -49330,8 +49121,7 @@ pub mod ngap_ies {
     }
     impl Encode for SNPNTAIListforMDTItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai.encode(writer).map_err(in_field("tai"))?;
             self.nid.encode(writer).map_err(in_field("nid"))?;
             if let Some(value) = &self.ie_extensions {
@@ -49369,8 +49159,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SONConfigurationTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let target_ran_node_id_son =
                 TargetRANNodeIDSON::decode(reader).map_err(in_field("target_ran_node_id_son"))?;
             let source_ran_node_id =
@@ -49394,7 +49183,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -49408,9 +49197,11 @@ pub mod ngap_ies {
     }
     impl Encode for SONConfigurationTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.xn_tnl_configuration_info.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.xn_tnl_configuration_info.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.target_ran_node_id_son
                 .encode(writer)
                 .map_err(in_field("target_ran_node_id_son"))?;
@@ -49520,8 +49311,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SONInformationReply<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let xn_tnl_configuration_info = if present & 2 != 0 {
                 Some(
                     XnTNLConfigurationInfo::decode(reader)
@@ -49539,7 +49329,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -49550,9 +49340,11 @@ pub mod ngap_ies {
     }
     impl Encode for SONInformationReply<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.xn_tnl_configuration_info.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.xn_tnl_configuration_info.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.xn_tnl_configuration_info {
                 value
                     .encode(writer)
@@ -49753,8 +49545,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ScheduledCommunicationTime {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let dayof_week = if present & 8 != 0 {
                 Some(reader.bits_sized(7, 7).map_err(in_field("dayof_week"))?)
             } else {
@@ -49787,7 +49578,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -49800,11 +49591,13 @@ pub mod ngap_ies {
     }
     impl Encode for ScheduledCommunicationTime {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.dayof_week.is_some());
-            writer.bit(self.timeof_day_start.is_some());
-            writer.bit(self.timeof_day_end.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.dayof_week.is_some()) << 3
+                    | u64::from(self.timeof_day_start.is_some()) << 2
+                    | u64::from(self.timeof_day_end.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             if let Some(value) = &self.dayof_week {
                 writer
                     .bits_sized(*value, 7, 7)
@@ -49849,8 +49642,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SecondaryRATDataUsageReportTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let secondary_rat_usage_information = if present & 2 != 0 {
                 Some(
                     SecondaryRATUsageInformation::decode(reader)
@@ -49868,7 +49660,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -49879,9 +49671,11 @@ pub mod ngap_ies {
     }
     impl Encode for SecondaryRATDataUsageReportTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.secondary_rat_usage_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.secondary_rat_usage_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.secondary_rat_usage_information {
                 value
                     .encode(writer)
@@ -49916,8 +49710,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SecondaryRATUsageInformation<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let pdu_session_usage_report = if present & 4 != 0 {
                 Some(
                     PDUSessionUsageReport::decode(reader)
@@ -49939,7 +49732,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -49951,10 +49744,12 @@ pub mod ngap_ies {
     }
     impl Encode for SecondaryRATUsageInformation<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.pdu_session_usage_report.is_some());
-            writer.bit(self.qos_flows_usage_report_list.is_some());
-            writer.bit(self.ie_extension.is_some());
+            writer.bits(
+                u64::from(self.pdu_session_usage_report.is_some()) << 2
+                    | u64::from(self.qos_flows_usage_report_list.is_some()) << 1
+                    | u64::from(self.ie_extension.is_some()),
+                4,
+            );
             if let Some(value) = &self.pdu_session_usage_report {
                 value
                     .encode(writer)
@@ -49994,8 +49789,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SecurityContext<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let next_hop_chaining_count = NextHopChainingCount::decode(reader)
                 .map_err(in_field("next_hop_chaining_count"))?;
             let next_hop_nh = SecurityKey::decode(reader).map_err(in_field("next_hop_nh"))?;
@@ -50008,7 +49802,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -50020,8 +49814,7 @@ pub mod ngap_ies {
     }
     impl Encode for SecurityContext<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.next_hop_chaining_count
                 .encode(writer)
                 .map_err(in_field("next_hop_chaining_count"))?;
@@ -50047,8 +49840,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SecurityIndication {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let integrity_protection_indication = IntegrityProtectionIndication::decode(reader)
                 .map_err(in_field("integrity_protection_indication"))?;
             let confidentiality_protection_indication =
@@ -50071,7 +49863,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -50084,9 +49876,11 @@ pub mod ngap_ies {
     }
     impl Encode for SecurityIndication {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.maximum_integrity_protected_data_rate_ul.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.maximum_integrity_protected_data_rate_ul.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.integrity_protection_indication
                 .encode(writer)
                 .map_err(in_field("integrity_protection_indication"))?;
@@ -50164,8 +49958,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SecurityResult {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let integrity_protection_result = IntegrityProtectionResult::decode(reader)
                 .map_err(in_field("integrity_protection_result"))?;
             let confidentiality_protection_result = ConfidentialityProtectionResult::decode(reader)
@@ -50179,7 +49972,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -50191,8 +49984,7 @@ pub mod ngap_ies {
     }
     impl Encode for SecurityResult {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.integrity_protection_result
                 .encode(writer)
                 .map_err(in_field("integrity_protection_result"))?;
@@ -50247,8 +50039,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SensorMeasConfigNameItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let sensor_name_config =
                 SensorNameConfig::decode(reader).map_err(in_field("sensor_name_config"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -50260,7 +50051,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -50271,8 +50062,7 @@ pub mod ngap_ies {
     }
     impl Encode for SensorMeasConfigNameItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.sensor_name_config
                 .encode(writer)
                 .map_err(in_field("sensor_name_config"))?;
@@ -50332,8 +50122,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SensorMeasurementConfiguration {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let sensor_meas_config =
                 SensorMeasConfig::decode(reader).map_err(in_field("sensor_meas_config"))?;
             let sensor_meas_config_name_list = if present & 2 != 0 {
@@ -50353,7 +50142,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -50365,9 +50154,11 @@ pub mod ngap_ies {
     }
     impl Encode for SensorMeasurementConfiguration {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.sensor_meas_config_name_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.sensor_meas_config_name_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.sensor_meas_config
                 .encode(writer)
                 .map_err(in_field("sensor_meas_config"))?;
@@ -50608,8 +50399,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ServedGUAMIItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let guami = GUAMI::decode(reader).map_err(in_field("guami"))?;
             let backup_amf_name = if present & 2 != 0 {
                 Some(AMFName::decode(reader).map_err(in_field("backup_amf_name"))?)
@@ -50625,7 +50415,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -50637,9 +50427,11 @@ pub mod ngap_ies {
     }
     impl Encode for ServedGUAMIItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.backup_amf_name.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.backup_amf_name.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.guami.encode(writer).map_err(in_field("guami"))?;
             if let Some(value) = &self.backup_amf_name {
                 value.encode(writer).map_err(in_field("backup_amf_name"))?;
@@ -50746,8 +50538,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ServiceAreaInformationItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let allowed_tacs = if present & 4 != 0 {
                 Some(AllowedTACs::decode(reader).map_err(in_field("allowed_tacs"))?)
@@ -50768,7 +50559,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -50781,10 +50572,12 @@ pub mod ngap_ies {
     }
     impl Encode for ServiceAreaInformationItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.allowed_tacs.is_some());
-            writer.bit(self.not_allowed_tacs.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.allowed_tacs.is_some()) << 2
+                    | u64::from(self.not_allowed_tacs.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -50888,8 +50681,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SharedNGUMulticastTNLInformation<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ip_multicast_address =
                 TransportLayerAddress::decode(reader).map_err(in_field("ip_multicast_address"))?;
             let ip_source_address =
@@ -50904,7 +50696,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -50917,8 +50709,7 @@ pub mod ngap_ies {
     }
     impl Encode for SharedNGUMulticastTNLInformation<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ip_multicast_address
                 .encode(writer)
                 .map_err(in_field("ip_multicast_address"))?;
@@ -50943,8 +50734,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SliceMDTItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -50955,7 +50745,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -50966,8 +50756,7 @@ pub mod ngap_ies {
     }
     impl Encode for SliceMDTItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.s_nssai.encode(writer).map_err(in_field("s_nssai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -51024,8 +50813,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SliceOverloadItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -51036,7 +50824,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -51047,8 +50835,7 @@ pub mod ngap_ies {
     }
     impl Encode for SliceOverloadItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.s_nssai.encode(writer).map_err(in_field("s_nssai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -51105,8 +50892,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SliceSupportItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -51117,7 +50903,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -51128,8 +50914,7 @@ pub mod ngap_ies {
     }
     impl Encode for SliceSupportItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.s_nssai.encode(writer).map_err(in_field("s_nssai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -51224,8 +51009,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SliceSupportQMCItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -51236,7 +51020,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -51247,8 +51031,7 @@ pub mod ngap_ies {
     }
     impl Encode for SliceSupportQMCItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.s_nssai.encode(writer).map_err(in_field("s_nssai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -51287,8 +51070,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SourceNGRANNodeToTargetNGRANNodeTransparentContainer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let rrc_container = RRCContainer::decode(reader).map_err(in_field("rrc_container"))?;
             let pdu_session_resource_information_list = if present & 8 != 0 {
                 Some(
@@ -51323,7 +51105,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -51339,11 +51121,13 @@ pub mod ngap_ies {
     }
     impl Encode for SourceNGRANNodeToTargetNGRANNodeTransparentContainer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.pdu_session_resource_information_list.is_some());
-            writer.bit(self.e_rab_information_list.is_some());
-            writer.bit(self.index_to_rfsp.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.pdu_session_resource_information_list.is_some()) << 3
+                    | u64::from(self.e_rab_information_list.is_some()) << 2
+                    | u64::from(self.index_to_rfsp.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.rrc_container
                 .encode(writer)
                 .map_err(in_field("rrc_container"))?;
@@ -51458,8 +51242,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SourceRANNodeID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let global_ran_node_id =
                 GlobalRANNodeID::decode(reader).map_err(in_field("global_ran_node_id"))?;
             let selected_tai = TAI::decode(reader).map_err(in_field("selected_tai"))?;
@@ -51472,7 +51255,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -51484,8 +51267,7 @@ pub mod ngap_ies {
     }
     impl Encode for SourceRANNodeID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.global_ran_node_id
                 .encode(writer)
                 .map_err(in_field("global_ran_node_id"))?;
@@ -51513,8 +51295,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SourceToTargetAMFInformationReroute {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let configured_nssai = if present & 8 != 0 {
                 Some(ConfiguredNSSAI::decode(reader).map_err(in_field("configured_nssai"))?)
             } else {
@@ -51542,7 +51323,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -51555,11 +51336,13 @@ pub mod ngap_ies {
     }
     impl Encode for SourceToTargetAMFInformationReroute {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.configured_nssai.is_some());
-            writer.bit(self.rejected_nssai_in_plmn.is_some());
-            writer.bit(self.rejected_nssai_in_ta.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.configured_nssai.is_some()) << 3
+                    | u64::from(self.rejected_nssai_in_plmn.is_some()) << 2
+                    | u64::from(self.rejected_nssai_in_ta.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             if let Some(value) = &self.configured_nssai {
                 value.encode(writer).map_err(in_field("configured_nssai"))?;
             }
@@ -51626,6 +51409,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `SuccessfulHandoverReport-Item ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -51648,8 +51435,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SuccessfulHandoverReportItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let successful_ho_report_container = reader
                 .octet_string(0, UNBOUNDED, false)
                 .map_err(in_field("successful_ho_report_container"))?;
@@ -51662,7 +51448,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -51673,8 +51459,7 @@ pub mod ngap_ies {
     }
     impl Encode for SuccessfulHandoverReportItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .octet_string(&self.successful_ho_report_container, 0, UNBOUNDED, false)
                 .map_err(in_field("successful_ho_report_container"))?;
@@ -51752,8 +51537,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SuccessfulPSCellChangeReportItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let successful_ps_cell_change_report_container = reader
                 .octet_string(0, UNBOUNDED, false)
                 .map_err(in_field("successful_ps_cell_change_report_container"))?;
@@ -51766,7 +51550,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -51777,8 +51561,7 @@ pub mod ngap_ies {
     }
     impl Encode for SuccessfulPSCellChangeReportItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer
                 .octet_string(
                     &self.successful_ps_cell_change_report_container,
@@ -51852,8 +51635,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for SupportedTAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tac = TAC::decode(reader).map_err(in_field("tac"))?;
             let broadcast_plmn_list =
                 BroadcastPLMNList::decode(reader).map_err(in_field("broadcast_plmn_list"))?;
@@ -51866,7 +51648,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -51878,8 +51660,7 @@ pub mod ngap_ies {
     }
     impl Encode for SupportedTAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tac.encode(writer).map_err(in_field("tac"))?;
             self.broadcast_plmn_list
                 .encode(writer)
@@ -52132,8 +51913,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TABasedMDT {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ta_listfor_mdt =
                 TAListforMDT::decode(reader).map_err(in_field("ta_listfor_mdt"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -52145,7 +51925,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -52156,8 +51936,7 @@ pub mod ngap_ies {
     }
     impl Encode for TABasedMDT {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ta_listfor_mdt
                 .encode(writer)
                 .map_err(in_field("ta_listfor_mdt"))?;
@@ -52178,8 +51957,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TABasedQMC {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ta_listfor_qmc =
                 TAListforQMC::decode(reader).map_err(in_field("ta_listfor_qmc"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -52191,7 +51969,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -52202,8 +51980,7 @@ pub mod ngap_ies {
     }
     impl Encode for TABasedQMC {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ta_listfor_qmc
                 .encode(writer)
                 .map_err(in_field("ta_listfor_qmc"))?;
@@ -52306,8 +52083,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAI {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let tac = TAC::decode(reader).map_err(in_field("tac"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -52319,7 +52095,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -52331,8 +52107,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAI {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -52354,8 +52129,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAIBasedMDT {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai_listfor_mdt =
                 TAIListforMDT::decode(reader).map_err(in_field("tai_listfor_mdt"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -52367,7 +52141,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -52378,8 +52152,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAIBasedMDT {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai_listfor_mdt
                 .encode(writer)
                 .map_err(in_field("tai_listfor_mdt"))?;
@@ -52400,8 +52173,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAIBasedQMC {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai_listfor_qmc =
                 TAIListforQMC::decode(reader).map_err(in_field("tai_listfor_qmc"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -52413,7 +52185,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -52424,8 +52196,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAIBasedQMC {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai_listfor_qmc
                 .encode(writer)
                 .map_err(in_field("tai_listfor_qmc"))?;
@@ -52485,8 +52256,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAIBroadcastEUTRAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let completed_cells_in_tai_eutra = CompletedCellsInTAIEUTRA::decode(reader)
                 .map_err(in_field("completed_cells_in_tai_eutra"))?;
@@ -52499,7 +52269,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -52511,8 +52281,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAIBroadcastEUTRAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai.encode(writer).map_err(in_field("tai"))?;
             self.completed_cells_in_tai_eutra
                 .encode(writer)
@@ -52573,8 +52342,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAIBroadcastNRItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let completed_cells_in_tai_nr = CompletedCellsInTAINR::decode(reader)
                 .map_err(in_field("completed_cells_in_tai_nr"))?;
@@ -52587,7 +52355,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -52599,8 +52367,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAIBroadcastNRItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai.encode(writer).map_err(in_field("tai"))?;
             self.completed_cells_in_tai_nr
                 .encode(writer)
@@ -52661,8 +52428,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAICancelledEUTRAItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let cancelled_cells_in_tai_eutra = CancelledCellsInTAIEUTRA::decode(reader)
                 .map_err(in_field("cancelled_cells_in_tai_eutra"))?;
@@ -52675,7 +52441,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -52687,8 +52453,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAICancelledEUTRAItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai.encode(writer).map_err(in_field("tai"))?;
             self.cancelled_cells_in_tai_eutra
                 .encode(writer)
@@ -52749,8 +52514,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAICancelledNRItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let cancelled_cells_in_tai_nr = CancelledCellsInTAINR::decode(reader)
                 .map_err(in_field("cancelled_cells_in_tai_nr"))?;
@@ -52763,7 +52527,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -52775,8 +52539,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAICancelledNRItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai.encode(writer).map_err(in_field("tai"))?;
             self.cancelled_cells_in_tai_nr
                 .encode(writer)
@@ -52836,8 +52599,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAIListForInactiveItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -52848,7 +52610,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { tai, ie_extensions })
@@ -52856,8 +52618,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAIListForInactiveItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai.encode(writer).map_err(in_field("tai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -52914,8 +52675,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAIListForPagingItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -52926,7 +52686,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { tai, ie_extensions })
@@ -52934,8 +52694,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAIListForPagingItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai.encode(writer).map_err(in_field("tai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -53106,8 +52865,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAIMBSSupportItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -53118,7 +52876,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { tai, ie_extensions })
@@ -53126,8 +52884,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAIMBSSupportItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tai.encode(writer).map_err(in_field("tai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -53185,8 +52942,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TAINSAGSupportItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nsag_id = NSAGID::decode(reader).map_err(in_field("nsag_id"))?;
             let nsag_slice_support_list = ExtendedSliceSupportList::decode(reader)
                 .map_err(in_field("nsag_slice_support_list"))?;
@@ -53199,7 +52955,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -53211,8 +52967,7 @@ pub mod ngap_ies {
     }
     impl Encode for TAINSAGSupportItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nsag_id.encode(writer).map_err(in_field("nsag_id"))?;
             self.nsag_slice_support_list
                 .encode(writer)
@@ -53384,6 +53139,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// The octets, in hexadecimal.
     impl core::fmt::Display for TMGI {
@@ -53474,6 +53233,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `TNGF-ID ::= CHOICE`.
@@ -53584,8 +53347,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TNLAssociationItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let tnl_association_address = CPTransportLayerInformation::decode(reader)
                 .map_err(in_field("tnl_association_address"))?;
             let cause = Cause::decode(reader).map_err(in_field("cause"))?;
@@ -53598,7 +53360,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -53610,8 +53372,7 @@ pub mod ngap_ies {
     }
     impl Encode for TNLAssociationItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.tnl_association_address
                 .encode(writer)
                 .map_err(in_field("tnl_association_address"))?;
@@ -53723,8 +53484,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TSCAssistanceInformation<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let periodicity = Periodicity::decode(reader).map_err(in_field("periodicity"))?;
             let burst_arrival_time = if present & 2 != 0 {
                 Some(BurstArrivalTime::decode(reader).map_err(in_field("burst_arrival_time"))?)
@@ -53740,7 +53500,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -53752,9 +53512,11 @@ pub mod ngap_ies {
     }
     impl Encode for TSCAssistanceInformation<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.burst_arrival_time.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.burst_arrival_time.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.periodicity
                 .encode(writer)
                 .map_err(in_field("periodicity"))?;
@@ -53781,8 +53543,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TSCFeedbackInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let burst_arrival_time_offset = reader
                 .signed(-640000, 640000, true)
                 .map_err(in_field("burst_arrival_time_offset"))?;
@@ -53800,7 +53561,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -53812,9 +53573,11 @@ pub mod ngap_ies {
     }
     impl Encode for TSCFeedbackInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.adjusted_periodicity.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.adjusted_periodicity.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             writer
                 .signed(self.burst_arrival_time_offset, -640000, 640000, true)
                 .map_err(in_field("burst_arrival_time_offset"))?;
@@ -53856,8 +53619,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TSCTrafficCharacteristics<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let tsc_assistance_information_dl = if present & 4 != 0 {
                 Some(
                     TSCAssistanceInformation::decode(reader)
@@ -53883,7 +53645,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -53895,10 +53657,12 @@ pub mod ngap_ies {
     }
     impl Encode for TSCTrafficCharacteristics<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.tsc_assistance_information_dl.is_some());
-            writer.bit(self.tsc_assistance_information_ul.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.tsc_assistance_information_dl.is_some()) << 2
+                    | u64::from(self.tsc_assistance_information_ul.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.tsc_assistance_information_dl {
                 value
                     .encode(writer)
@@ -53927,8 +53691,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TSCTrafficCharacteristicsFeedback {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let tsc_feedback_information_dl = if present & 4 != 0 {
                 Some(
                     TSCFeedbackInformation::decode(reader)
@@ -53954,7 +53717,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -53966,10 +53729,12 @@ pub mod ngap_ies {
     }
     impl Encode for TSCTrafficCharacteristicsFeedback {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.tsc_feedback_information_dl.is_some());
-            writer.bit(self.tsc_feedback_information_ul.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.tsc_feedback_information_dl.is_some()) << 2
+                    | u64::from(self.tsc_feedback_information_ul.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.tsc_feedback_information_dl {
                 value
                     .encode(writer)
@@ -54032,6 +53797,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `TWIF-ID ::= CHOICE`.
@@ -54102,8 +53871,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TargetHomeENBID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let plmn_identity = PLMNIdentity::decode(reader).map_err(in_field("plmn_identity"))?;
             let home_enb_id = reader.bits_sized(28, 28).map_err(in_field("home_enb_id"))?;
             let selected_eps_tai = EPSTAI::decode(reader).map_err(in_field("selected_eps_tai"))?;
@@ -54116,7 +53884,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54129,8 +53897,7 @@ pub mod ngap_ies {
     }
     impl Encode for TargetHomeENBID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.plmn_identity
                 .encode(writer)
                 .map_err(in_field("plmn_identity"))?;
@@ -54210,8 +53977,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TargetNGRANNodeToSourceNGRANNodeFailureTransparentContainer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let cell_cag_information = if present & 2 != 0 {
                 Some(CellCAGInformation::decode(reader).map_err(in_field("cell_cag_information"))?)
             } else {
@@ -54226,7 +53992,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54237,9 +54003,11 @@ pub mod ngap_ies {
     }
     impl Encode for TargetNGRANNodeToSourceNGRANNodeFailureTransparentContainer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.cell_cag_information.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.cell_cag_information.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.cell_cag_information {
                 value
                     .encode(writer)
@@ -54272,8 +54040,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TargetNGRANNodeToSourceNGRANNodeTransparentContainer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let rrc_container = RRCContainer::decode(reader).map_err(in_field("rrc_container"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -54284,7 +54051,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54295,8 +54062,7 @@ pub mod ngap_ies {
     }
     impl Encode for TargetNGRANNodeToSourceNGRANNodeTransparentContainer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.rrc_container
                 .encode(writer)
                 .map_err(in_field("rrc_container"))?;
@@ -54355,8 +54121,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TargetNSSAIItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -54367,7 +54132,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54378,8 +54143,7 @@ pub mod ngap_ies {
     }
     impl Encode for TargetNSSAIItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.s_nssai.encode(writer).map_err(in_field("s_nssai"))?;
             if let Some(value) = &self.ie_extensions {
                 value.encode(writer).map_err(in_field("ie_extensions"))?;
@@ -54399,8 +54163,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TargetNSSAIInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let target_nssai = TargetNSSAI::decode(reader).map_err(in_field("target_nssai"))?;
             let index_to_rfsp = IndexToRFSP::decode(reader).map_err(in_field("index_to_rfsp"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -54412,7 +54175,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54424,8 +54187,7 @@ pub mod ngap_ies {
     }
     impl Encode for TargetNSSAIInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.target_nssai
                 .encode(writer)
                 .map_err(in_field("target_nssai"))?;
@@ -54450,8 +54212,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TargetRANNodeID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let global_ran_node_id =
                 GlobalRANNodeID::decode(reader).map_err(in_field("global_ran_node_id"))?;
             let selected_tai = TAI::decode(reader).map_err(in_field("selected_tai"))?;
@@ -54464,7 +54225,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54476,8 +54237,7 @@ pub mod ngap_ies {
     }
     impl Encode for TargetRANNodeID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.global_ran_node_id
                 .encode(writer)
                 .map_err(in_field("global_ran_node_id"))?;
@@ -54502,8 +54262,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TargetRANNodeIDRIM {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let global_ran_node_id =
                 GlobalRANNodeID::decode(reader).map_err(in_field("global_ran_node_id"))?;
             let selected_tai = TAI::decode(reader).map_err(in_field("selected_tai"))?;
@@ -54516,7 +54275,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54528,8 +54287,7 @@ pub mod ngap_ies {
     }
     impl Encode for TargetRANNodeIDRIM {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.global_ran_node_id
                 .encode(writer)
                 .map_err(in_field("global_ran_node_id"))?;
@@ -54554,8 +54312,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TargetRANNodeIDSON {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let global_ran_node_id =
                 GlobalRANNodeID::decode(reader).map_err(in_field("global_ran_node_id"))?;
             let selected_tai = TAI::decode(reader).map_err(in_field("selected_tai"))?;
@@ -54568,7 +54325,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54580,8 +54337,7 @@ pub mod ngap_ies {
     }
     impl Encode for TargetRANNodeIDSON {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.global_ran_node_id
                 .encode(writer)
                 .map_err(in_field("global_ran_node_id"))?;
@@ -54607,8 +54363,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TargetRNCID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let lai = LAI::decode(reader).map_err(in_field("lai"))?;
             let rnc_id = RNCID::decode(reader).map_err(in_field("rnc_id"))?;
             let extended_rnc_id = if present & 2 != 0 {
@@ -54625,7 +54380,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54638,9 +54393,11 @@ pub mod ngap_ies {
     }
     impl Encode for TargetRNCID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.extended_rnc_id.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.extended_rnc_id.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.lai.encode(writer).map_err(in_field("lai"))?;
             self.rnc_id.encode(writer).map_err(in_field("rnc_id"))?;
             if let Some(value) = &self.extended_rnc_id {
@@ -54699,6 +54456,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `TargeteNB-ID ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -54712,8 +54473,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TargeteNBID {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let global_enb_id = GlobalNgENBID::decode(reader).map_err(in_field("global_enb_id"))?;
             let selected_eps_tai = EPSTAI::decode(reader).map_err(in_field("selected_eps_tai"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -54725,7 +54485,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54737,8 +54497,7 @@ pub mod ngap_ies {
     }
     impl Encode for TargeteNBID {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.global_enb_id
                 .encode(writer)
                 .map_err(in_field("global_enb_id"))?;
@@ -54799,6 +54558,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `Threshold-RSRP ::= INTEGER (0..127)`.
@@ -54905,8 +54668,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TimeBasedHandoverInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ho_window_start =
                 HandoverWindowStart::decode(reader).map_err(in_field("ho_window_start"))?;
             let ho_window_duration =
@@ -54920,7 +54682,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -54932,8 +54694,7 @@ pub mod ngap_ies {
     }
     impl Encode for TimeBasedHandoverInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ho_window_start
                 .encode(writer)
                 .map_err(in_field("ho_window_start"))?;
@@ -55063,8 +54824,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TimeSyncAssistanceInfo {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let time_distribution_indication =
                 TimeSyncAssistanceInfoTimeDistributionIndication::decode(reader)
                     .map_err(in_field("time_distribution_indication"))?;
@@ -55086,7 +54846,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -55098,9 +54858,11 @@ pub mod ngap_ies {
     }
     impl Encode for TimeSyncAssistanceInfo {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.uu_time_sync_error_budget.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.uu_time_sync_error_budget.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.time_distribution_indication
                 .encode(writer)
                 .map_err(in_field("time_distribution_indication"))?;
@@ -55338,8 +55100,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TooearlyIntersystemHO<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let sourcecell_id = EUTRACGI::decode(reader).map_err(in_field("sourcecell_id"))?;
             let failurecell_id = NGRANCGI::decode(reader).map_err(in_field("failurecell_id"))?;
             let ue_rlf_report_container = if present & 2 != 0 {
@@ -55359,7 +55120,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -55372,9 +55133,11 @@ pub mod ngap_ies {
     }
     impl Encode for TooearlyIntersystemHO<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ue_rlf_report_container.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ue_rlf_report_container.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.sourcecell_id
                 .encode(writer)
                 .map_err(in_field("sourcecell_id"))?;
@@ -55421,8 +55184,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for TraceActivation<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ngran_trace_id =
                 NGRANTraceID::decode(reader).map_err(in_field("ngran_trace_id"))?;
             let interfaces_to_trace =
@@ -55439,7 +55201,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -55453,8 +55215,7 @@ pub mod ngap_ies {
     }
     impl Encode for TraceActivation<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ngran_trace_id
                 .encode(writer)
                 .map_err(in_field("ngran_trace_id"))?;
@@ -55777,8 +55538,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UEDifferentiationInfo {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(7)?;
+            let present = reader.bits(8)?;
             let periodic_communication_indicator = if present & 64 != 0 {
                 Some(
                     UEDifferentiationInfoPeriodicCommunicationIndicator::decode(reader)
@@ -55837,7 +55597,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 128 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -55853,14 +55613,16 @@ pub mod ngap_ies {
     }
     impl Encode for UEDifferentiationInfo {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.periodic_communication_indicator.is_some());
-            writer.bit(self.periodic_time.is_some());
-            writer.bit(self.scheduled_communication_time.is_some());
-            writer.bit(self.stationary_indication.is_some());
-            writer.bit(self.traffic_profile.is_some());
-            writer.bit(self.battery_indication.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.periodic_communication_indicator.is_some()) << 6
+                    | u64::from(self.periodic_time.is_some()) << 5
+                    | u64::from(self.scheduled_communication_time.is_some()) << 4
+                    | u64::from(self.stationary_indication.is_some()) << 3
+                    | u64::from(self.traffic_profile.is_some()) << 2
+                    | u64::from(self.battery_indication.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                8,
+            );
             if let Some(value) = &self.periodic_communication_indicator {
                 value
                     .encode(writer)
@@ -55907,8 +55669,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UENGAPIDPair {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let amf_ue_ngap_id = AMFUENGAPID::decode(reader).map_err(in_field("amf_ue_ngap_id"))?;
             let ran_ue_ngap_id = RANUENGAPID::decode(reader).map_err(in_field("ran_ue_ngap_id"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -55920,7 +55681,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -55932,8 +55693,7 @@ pub mod ngap_ies {
     }
     impl Encode for UENGAPIDPair {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.amf_ue_ngap_id
                 .encode(writer)
                 .map_err(in_field("amf_ue_ngap_id"))?;
@@ -56011,8 +55771,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UEPagingItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let ue_identity_index_value = UEIdentityIndexValue::decode(reader)
                 .map_err(in_field("ue_identity_index_value"))?;
             let paging_drx = if present & 2 != 0 {
@@ -56029,7 +55788,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -56041,9 +55800,10 @@ pub mod ngap_ies {
     }
     impl Encode for UEPagingItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.paging_drx.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.paging_drx.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.ue_identity_index_value
                 .encode(writer)
                 .map_err(in_field("ue_identity_index_value"))?;
@@ -56137,8 +55897,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UEAssociatedLogicalNGConnectionItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let amf_ue_ngap_id = if present & 4 != 0 {
                 Some(AMFUENGAPID::decode(reader).map_err(in_field("amf_ue_ngap_id"))?)
             } else {
@@ -56158,7 +55917,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -56170,10 +55929,12 @@ pub mod ngap_ies {
     }
     impl Encode for UEAssociatedLogicalNGConnectionItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.amf_ue_ngap_id.is_some());
-            writer.bit(self.ran_ue_ngap_id.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.amf_ue_ngap_id.is_some()) << 2
+                    | u64::from(self.ran_ue_ngap_id.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.amf_ue_ngap_id {
                 value.encode(writer).map_err(in_field("amf_ue_ngap_id"))?;
             }
@@ -56254,8 +56015,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UEAggregateMaximumBitRate {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ue_aggregate_maximum_bit_rate_dl =
                 BitRate::decode(reader).map_err(in_field("ue_aggregate_maximum_bit_rate_dl"))?;
             let ue_aggregate_maximum_bit_rate_ul =
@@ -56269,7 +56029,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -56281,8 +56041,7 @@ pub mod ngap_ies {
     }
     impl Encode for UEAggregateMaximumBitRate {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ue_aggregate_maximum_bit_rate_dl
                 .encode(writer)
                 .map_err(in_field("ue_aggregate_maximum_bit_rate_dl"))?;
@@ -56367,8 +56126,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UEAppLayerMeasConfigInfo<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(8)?;
+            let present = reader.bits(9)?;
             let qoe_reference = QoEReference::decode(reader).map_err(in_field("qoe_reference"))?;
             let service_type = ServiceType::decode(reader).map_err(in_field("service_type"))?;
             let area_scope_of_qmc = if present & 128 != 0 {
@@ -56434,7 +56192,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 256 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -56454,15 +56212,17 @@ pub mod ngap_ies {
     }
     impl Encode for UEAppLayerMeasConfigInfo<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.area_scope_of_qmc.is_some());
-            writer.bit(self.qoe_measurement_status.is_some());
-            writer.bit(self.container_for_app_layer_meas_config.is_some());
-            writer.bit(self.meas_config_app_layer_id.is_some());
-            writer.bit(self.slice_support_list_qmc.is_some());
-            writer.bit(self.mdt_alignment_info.is_some());
-            writer.bit(self.available_ran_visible_qoe_metrics.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.area_scope_of_qmc.is_some()) << 7
+                    | u64::from(self.qoe_measurement_status.is_some()) << 6
+                    | u64::from(self.container_for_app_layer_meas_config.is_some()) << 5
+                    | u64::from(self.meas_config_app_layer_id.is_some()) << 4
+                    | u64::from(self.slice_support_list_qmc.is_some()) << 3
+                    | u64::from(self.mdt_alignment_info.is_some()) << 2
+                    | u64::from(self.available_ran_visible_qoe_metrics.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                9,
+            );
             self.qoe_reference
                 .encode(writer)
                 .map_err(in_field("qoe_reference"))?;
@@ -56534,8 +56294,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UEAppLayerMeasInfoItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ue_app_layer_meas_config_info = UEAppLayerMeasConfigInfo::decode(reader)
                 .map_err(in_field("ue_app_layer_meas_config_info"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -56547,7 +56306,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -56558,8 +56317,7 @@ pub mod ngap_ies {
     }
     impl Encode for UEAppLayerMeasInfoItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ue_app_layer_meas_config_info
                 .encode(writer)
                 .map_err(in_field("ue_app_layer_meas_config_info"))?;
@@ -56687,8 +56445,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UEContextResumeRequestTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let qos_flow_failed_to_resume_list = if present & 2 != 0 {
                 Some(
                     QosFlowListWithCause::decode(reader)
@@ -56706,7 +56463,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -56717,9 +56474,11 @@ pub mod ngap_ies {
     }
     impl Encode for UEContextResumeRequestTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.qos_flow_failed_to_resume_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.qos_flow_failed_to_resume_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.qos_flow_failed_to_resume_list {
                 value
                     .encode(writer)
@@ -56742,8 +56501,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UEContextResumeResponseTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let qos_flow_failed_to_resume_list = if present & 2 != 0 {
                 Some(
                     QosFlowListWithCause::decode(reader)
@@ -56761,7 +56519,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -56772,9 +56530,11 @@ pub mod ngap_ies {
     }
     impl Encode for UEContextResumeResponseTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.qos_flow_failed_to_resume_list.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.qos_flow_failed_to_resume_list.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.qos_flow_failed_to_resume_list {
                 value
                     .encode(writer)
@@ -56797,8 +56557,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UEContextSuspendRequestTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let suspend_indicator = if present & 2 != 0 {
                 Some(SuspendIndicator::decode(reader).map_err(in_field("suspend_indicator"))?)
             } else {
@@ -56813,7 +56572,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -56824,9 +56583,11 @@ pub mod ngap_ies {
     }
     impl Encode for UEContextSuspendRequestTransfer {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.suspend_indicator.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.suspend_indicator.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             if let Some(value) = &self.suspend_indicator {
                 value
                     .encode(writer)
@@ -57068,8 +56829,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UEPresenceInAreaOfInterestItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let location_reporting_reference_id = LocationReportingReferenceID::decode(reader)
                 .map_err(in_field("location_reporting_reference_id"))?;
             let ue_presence = UEPresence::decode(reader).map_err(in_field("ue_presence"))?;
@@ -57082,7 +56842,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -57094,8 +56854,7 @@ pub mod ngap_ies {
     }
     impl Encode for UEPresenceInAreaOfInterestItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.location_reporting_reference_id
                 .encode(writer)
                 .map_err(in_field("location_reporting_reference_id"))?;
@@ -57257,6 +57016,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `UERadioCapabilityForPaging ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -57285,8 +57048,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UERadioCapabilityForPaging<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let ue_radio_capability_for_paging_of_nr = if present & 4 != 0 {
                 Some(
                     UERadioCapabilityForPagingOfNR::decode(reader)
@@ -57312,7 +57074,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -57324,10 +57086,12 @@ pub mod ngap_ies {
     }
     impl Encode for UERadioCapabilityForPaging<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ue_radio_capability_for_paging_of_nr.is_some());
-            writer.bit(self.ue_radio_capability_for_paging_of_eutra.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ue_radio_capability_for_paging_of_nr.is_some()) << 2
+                    | u64::from(self.ue_radio_capability_for_paging_of_eutra.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.ue_radio_capability_for_paging_of_nr {
                 value
                     .encode(writer)
@@ -57391,6 +57155,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `UERadioCapabilityForPagingOfNB-IoT ::= OCTET STRING`.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -57438,6 +57206,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `UERadioCapabilityForPagingOfNR ::= OCTET STRING`.
@@ -57487,6 +57259,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// `UERadioCapabilityID ::= OCTET STRING`.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -57534,6 +57310,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 0, UNBOUNDED, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `UERetentionInformation ::= ENUMERATED`, with an extension marker.
@@ -57598,8 +57378,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UESecurityCapabilities<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let nr_encryption_algorithms = NRencryptionAlgorithms::decode(reader)
                 .map_err(in_field("nr_encryption_algorithms"))?;
             let nr_integrity_protection_algorithms =
@@ -57619,7 +57398,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -57633,8 +57412,7 @@ pub mod ngap_ies {
     }
     impl Encode for UESecurityCapabilities<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.nr_encryption_algorithms
                 .encode(writer)
                 .map_err(in_field("nr_encryption_algorithms"))?;
@@ -57666,8 +57444,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UESliceMaximumBitRateItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
             let ue_slice_maximum_bit_rate_dl =
                 BitRate::decode(reader).map_err(in_field("ue_slice_maximum_bit_rate_dl"))?;
@@ -57682,7 +57459,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -57695,8 +57472,7 @@ pub mod ngap_ies {
     }
     impl Encode for UESliceMaximumBitRateItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.s_nssai.encode(writer).map_err(in_field("s_nssai"))?;
             self.ue_slice_maximum_bit_rate_dl
                 .encode(writer)
@@ -57760,8 +57536,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ULCPSecurityInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ul_nas_mac = ULNASMAC::decode(reader).map_err(in_field("ul_nas_mac"))?;
             let ul_nas_count = ULNASCount::decode(reader).map_err(in_field("ul_nas_count"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -57773,7 +57548,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -57785,8 +57560,7 @@ pub mod ngap_ies {
     }
     impl Encode for ULCPSecurityInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ul_nas_mac
                 .encode(writer)
                 .map_err(in_field("ul_nas_mac"))?;
@@ -57902,8 +57676,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for ULNGUUPTNLModifyItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ul_ngu_up_tnl_information = UPTransportLayerInformation::decode(reader)
                 .map_err(in_field("ul_ngu_up_tnl_information"))?;
             let dl_ngu_up_tnl_information = UPTransportLayerInformation::decode(reader)
@@ -57917,7 +57690,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -57929,8 +57702,7 @@ pub mod ngap_ies {
     }
     impl Encode for ULNGUUPTNLModifyItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ul_ngu_up_tnl_information
                 .encode(writer)
                 .map_err(in_field("ul_ngu_up_tnl_information"))?;
@@ -58096,8 +57868,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UPTransportLayerInformationItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ngu_up_tnl_information = UPTransportLayerInformation::decode(reader)
                 .map_err(in_field("ngu_up_tnl_information"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -58109,7 +57880,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -58120,8 +57891,7 @@ pub mod ngap_ies {
     }
     impl Encode for UPTransportLayerInformationItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ngu_up_tnl_information
                 .encode(writer)
                 .map_err(in_field("ngu_up_tnl_information"))?;
@@ -58201,8 +57971,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UPTransportLayerInformationPairItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ul_ngu_up_tnl_information = UPTransportLayerInformation::decode(reader)
                 .map_err(in_field("ul_ngu_up_tnl_information"))?;
             let dl_ngu_up_tnl_information = UPTransportLayerInformation::decode(reader)
@@ -58216,7 +57985,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -58228,8 +57997,7 @@ pub mod ngap_ies {
     }
     impl Encode for UPTransportLayerInformationPairItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ul_ngu_up_tnl_information
                 .encode(writer)
                 .map_err(in_field("ul_ngu_up_tnl_information"))?;
@@ -58368,8 +58136,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UnavailableGUAMIItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let guami = GUAMI::decode(reader).map_err(in_field("guami"))?;
             let timer_approach_for_guami_removal = if present & 4 != 0 {
                 Some(
@@ -58393,7 +58160,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -58406,10 +58173,12 @@ pub mod ngap_ies {
     }
     impl Encode for UnavailableGUAMIItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.timer_approach_for_guami_removal.is_some());
-            writer.bit(self.backup_amf_name.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.timer_approach_for_guami_removal.is_some()) << 2
+                    | u64::from(self.backup_amf_name.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             self.guami.encode(writer).map_err(in_field("guami"))?;
             if let Some(value) = &self.timer_approach_for_guami_removal {
                 value
@@ -58611,8 +58380,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UserLocationInformationEUTRA {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let eutra_cgi = EUTRACGI::decode(reader).map_err(in_field("eutra_cgi"))?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let time_stamp = if present & 2 != 0 {
@@ -58629,7 +58397,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -58642,9 +58410,10 @@ pub mod ngap_ies {
     }
     impl Encode for UserLocationInformationEUTRA {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.time_stamp.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.time_stamp.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.eutra_cgi
                 .encode(writer)
                 .map_err(in_field("eutra_cgi"))?;
@@ -58681,8 +58450,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UserLocationInformationN3IWFWithPortNumber<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let ip_address =
                 TransportLayerAddress::decode(reader).map_err(in_field("ip_address"))?;
             let port_number = PortNumber::decode(reader).map_err(in_field("port_number"))?;
@@ -58695,7 +58463,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -58707,8 +58475,7 @@ pub mod ngap_ies {
     }
     impl Encode for UserLocationInformationN3IWFWithPortNumber<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.ip_address
                 .encode(writer)
                 .map_err(in_field("ip_address"))?;
@@ -58744,8 +58511,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UserLocationInformationN3IWFWithoutPortNumber<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let ip_address =
                 TransportLayerAddress::decode(reader).map_err(in_field("ip_address"))?;
             let tai = if present & 2 != 0 {
@@ -58762,7 +58528,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -58774,9 +58540,10 @@ pub mod ngap_ies {
     }
     impl Encode for UserLocationInformationN3IWFWithoutPortNumber<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.tai.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.tai.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.ip_address
                 .encode(writer)
                 .map_err(in_field("ip_address"))?;
@@ -58802,8 +58569,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UserLocationInformationNR {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let nr_cgi = NRCGI::decode(reader).map_err(in_field("nr_cgi"))?;
             let tai = TAI::decode(reader).map_err(in_field("tai"))?;
             let time_stamp = if present & 2 != 0 {
@@ -58820,7 +58586,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -58833,9 +58599,10 @@ pub mod ngap_ies {
     }
     impl Encode for UserLocationInformationNR {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.time_stamp.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.time_stamp.is_some()) << 1 | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.nr_cgi.encode(writer).map_err(in_field("nr_cgi"))?;
             self.tai.encode(writer).map_err(in_field("tai"))?;
             if let Some(value) = &self.time_stamp {
@@ -58872,8 +58639,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UserLocationInformationTNGF<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let tnap_id = TNAPID::decode(reader).map_err(in_field("tnap_id"))?;
             let ip_address =
                 TransportLayerAddress::decode(reader).map_err(in_field("ip_address"))?;
@@ -58891,7 +58657,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -58904,9 +58670,11 @@ pub mod ngap_ies {
     }
     impl Encode for UserLocationInformationTNGF<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.port_number.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.port_number.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.tnap_id.encode(writer).map_err(in_field("tnap_id"))?;
             self.ip_address
                 .encode(writer)
@@ -58945,8 +58713,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UserLocationInformationTWIF<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let twap_id = TWAPID::decode(reader).map_err(in_field("twap_id"))?;
             let ip_address =
                 TransportLayerAddress::decode(reader).map_err(in_field("ip_address"))?;
@@ -58964,7 +58731,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -58977,9 +58744,11 @@ pub mod ngap_ies {
     }
     impl Encode for UserLocationInformationTWIF<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.port_number.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.port_number.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.twap_id.encode(writer).map_err(in_field("twap_id"))?;
             self.ip_address
                 .encode(writer)
@@ -59119,8 +58888,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UserPlaneFailureIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let user_plane_failure_type = UserPlaneFailureType::decode(reader)
                 .map_err(in_field("user_plane_failure_type"))?;
             let ul_ngu_up_tnl_information = UPTransportLayerInformation::decode(reader)
@@ -59136,7 +58904,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -59149,8 +58917,7 @@ pub mod ngap_ies {
     }
     impl Encode for UserPlaneFailureIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.user_plane_failure_type
                 .encode(writer)
                 .map_err(in_field("user_plane_failure_type"))?;
@@ -59248,8 +59015,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for UserPlaneSecurityInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let security_result =
                 SecurityResult::decode(reader).map_err(in_field("security_result"))?;
             let security_indication =
@@ -59263,7 +59029,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -59275,8 +59041,7 @@ pub mod ngap_ies {
     }
     impl Encode for UserPlaneSecurityInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.security_result
                 .encode(writer)
                 .map_err(in_field("security_result"))?;
@@ -59335,8 +59100,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for VolumeTimedReportItem {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let start_time_stamp = reader
                 .octet_array::<4>()
                 .map_err(in_field("start_time_stamp"))?;
@@ -59358,7 +59122,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -59372,8 +59136,7 @@ pub mod ngap_ies {
     }
     impl Encode for VolumeTimedReportItem {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             writer.octet_array(&self.start_time_stamp);
             writer.octet_array(&self.end_time_stamp);
             writer
@@ -59533,8 +59296,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for WLANMeasConfigNameItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let wlan_name = WLANName::decode(reader).map_err(in_field("wlan_name"))?;
             let ie_extensions = if present & 1 != 0 {
                 Some(
@@ -59545,7 +59307,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -59556,8 +59318,7 @@ pub mod ngap_ies {
     }
     impl Encode for WLANMeasConfigNameItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.wlan_name
                 .encode(writer)
                 .map_err(in_field("wlan_name"))?;
@@ -59703,8 +59464,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for WLANMeasurementConfiguration<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(4)?;
+            let present = reader.bits(5)?;
             let wlan_meas_config =
                 WLANMeasConfig::decode(reader).map_err(in_field("wlan_meas_config"))?;
             let wlan_meas_config_name_list = if present & 8 != 0 {
@@ -59740,7 +59500,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 16 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -59754,11 +59514,13 @@ pub mod ngap_ies {
     }
     impl Encode for WLANMeasurementConfiguration<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.wlan_meas_config_name_list.is_some());
-            writer.bit(self.wlan_rssi.is_some());
-            writer.bit(self.wlan_rtt.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.wlan_meas_config_name_list.is_some()) << 3
+                    | u64::from(self.wlan_rssi.is_some()) << 2
+                    | u64::from(self.wlan_rtt.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                5,
+            );
             self.wlan_meas_config
                 .encode(writer)
                 .map_err(in_field("wlan_meas_config"))?;
@@ -59838,8 +59600,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for WUSAssistanceInformation {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(1)?;
+            let present = reader.bits(2)?;
             let paging_probability_information = PagingProbabilityInformation::decode(reader)
                 .map_err(in_field("paging_probability_information"))?;
             let ie_extensions = if present & 1 != 0 {
@@ -59851,7 +59612,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 2 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -59862,8 +59623,7 @@ pub mod ngap_ies {
     }
     impl Encode for WUSAssistanceInformation {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(u64::from(self.ie_extensions.is_some()), 2);
             self.paging_probability_information
                 .encode(writer)
                 .map_err(in_field("paging_probability_information"))?;
@@ -59919,6 +59679,10 @@ pub mod ngap_ies {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
             writer.octet_string(&self.0, 1, 1024, false)?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
         }
     }
     /// `WarningAreaList ::= CHOICE`.
@@ -60043,6 +59807,10 @@ pub mod ngap_ies {
             writer.octet_string(&self.0, 1, 9600, false)?;
             Ok(())
         }
+        #[inline]
+        fn room(&self) -> usize {
+            self.0.len() + 8
+        }
     }
     /// The octets, in hexadecimal.
     impl core::fmt::Display for WarningSecurityInfo {
@@ -60153,8 +59921,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for XnExtTLAItem<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(3)?;
+            let present = reader.bits(4)?;
             let ipsec_tla = if present & 4 != 0 {
                 Some(TransportLayerAddress::decode(reader).map_err(in_field("ipsec_tla"))?)
             } else {
@@ -60174,7 +59941,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 8 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -60186,10 +59953,12 @@ pub mod ngap_ies {
     }
     impl Encode for XnExtTLAItem<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.ipsec_tla.is_some());
-            writer.bit(self.gtp_tlas.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.ipsec_tla.is_some()) << 2
+                    | u64::from(self.gtp_tlas.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                4,
+            );
             if let Some(value) = &self.ipsec_tla {
                 value.encode(writer).map_err(in_field("ipsec_tla"))?;
             }
@@ -60362,8 +60131,7 @@ pub mod ngap_ies {
     }
     impl<'a> Decode<'a> for XnTNLConfigurationInfo<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
-            let present = reader.bits(2)?;
+            let present = reader.bits(3)?;
             let xn_transport_layer_addresses =
                 XnTLAs::decode(reader).map_err(in_field("xn_transport_layer_addresses"))?;
             let xn_extended_transport_layer_addresses = if present & 2 != 0 {
@@ -60383,7 +60151,7 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            if extended {
+            if present & 4 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self {
@@ -60395,9 +60163,11 @@ pub mod ngap_ies {
     }
     impl Encode for XnTNLConfigurationInfo<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
-            writer.bit(self.xn_extended_transport_layer_addresses.is_some());
-            writer.bit(self.ie_extensions.is_some());
+            writer.bits(
+                u64::from(self.xn_extended_transport_layer_addresses.is_some()) << 1
+                    | u64::from(self.ie_extensions.is_some()),
+                3,
+            );
             self.xn_transport_layer_addresses
                 .encode(writer)
                 .map_err(in_field("xn_transport_layer_addresses"))?;
@@ -60479,10 +60249,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for AIOTSessionReleaseCommand<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60490,11 +60260,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for AIOTSessionReleaseCommand<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `AIOTSessionReleaseComplete ::= SEQUENCE`, with an extension marker.
@@ -60516,10 +60290,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for AIOTSessionReleaseComplete<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60527,11 +60301,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for AIOTSessionReleaseComplete<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `AIOTSessionReleaseRequest ::= SEQUENCE`, with an extension marker.
@@ -60553,10 +60331,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for AIOTSessionReleaseRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60564,11 +60342,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for AIOTSessionReleaseRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `AMFCPRelocationIndication ::= SEQUENCE`, with an extension marker.
@@ -60590,10 +60372,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for AMFCPRelocationIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60601,11 +60383,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for AMFCPRelocationIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `AMFConfigurationUpdate ::= SEQUENCE`, with an extension marker.
@@ -60627,10 +60413,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for AMFConfigurationUpdate<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60638,11 +60424,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for AMFConfigurationUpdate<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `AMFConfigurationUpdateAcknowledge ::= SEQUENCE`, with an extension marker.
@@ -60664,10 +60454,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for AMFConfigurationUpdateAcknowledge<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60675,11 +60465,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for AMFConfigurationUpdateAcknowledge<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `AMFConfigurationUpdateFailure ::= SEQUENCE`, with an extension marker.
@@ -60701,10 +60495,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for AMFConfigurationUpdateFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60712,11 +60506,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for AMFConfigurationUpdateFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `AMFStatusIndication ::= SEQUENCE`, with an extension marker.
@@ -60738,10 +60536,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for AMFStatusIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60749,11 +60547,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for AMFStatusIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `Aerial-UE-FlightInformationOngoingReporting-failed ::= ENUMERATED`, with an extension marker.
@@ -60806,10 +60608,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionModificationFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60817,11 +60619,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionModificationFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionModificationRequest ::= SEQUENCE`, with an extension marker.
@@ -60843,10 +60649,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionModificationRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60854,11 +60660,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionModificationRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionModificationResponse ::= SEQUENCE`, with an extension marker.
@@ -60880,10 +60690,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionModificationResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60891,11 +60701,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionModificationResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionReleaseRequest ::= SEQUENCE`, with an extension marker.
@@ -60917,10 +60731,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionReleaseRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60928,11 +60742,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionReleaseRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionReleaseRequired ::= SEQUENCE`, with an extension marker.
@@ -60954,10 +60772,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionReleaseRequired<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -60965,11 +60783,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionReleaseRequired<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionReleaseResponse ::= SEQUENCE`, with an extension marker.
@@ -60991,10 +60813,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionReleaseResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61002,11 +60824,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionReleaseResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionSetupFailure ::= SEQUENCE`, with an extension marker.
@@ -61028,10 +60854,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionSetupFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61039,11 +60865,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionSetupFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionSetupRequest ::= SEQUENCE`, with an extension marker.
@@ -61065,10 +60895,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionSetupRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61076,11 +60906,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionSetupRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionSetupResponse ::= SEQUENCE`, with an extension marker.
@@ -61102,10 +60936,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionSetupResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61113,11 +60947,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionSetupResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionTransportFailure ::= SEQUENCE`, with an extension marker.
@@ -61139,10 +60977,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionTransportFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61150,11 +60988,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionTransportFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionTransportRequest ::= SEQUENCE`, with an extension marker.
@@ -61176,10 +61018,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionTransportRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61187,11 +61029,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionTransportRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `BroadcastSessionTransportResponse ::= SEQUENCE`, with an extension marker.
@@ -61213,10 +61059,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for BroadcastSessionTransportResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61224,11 +61070,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for BroadcastSessionTransportResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `CellTrafficTrace ::= SEQUENCE`, with an extension marker.
@@ -61250,10 +61100,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for CellTrafficTrace<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61261,11 +61111,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for CellTrafficTrace<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `CommandFailure ::= SEQUENCE`, with an extension marker.
@@ -61287,10 +61141,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for CommandFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61298,11 +61152,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for CommandFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `CommandRequest ::= SEQUENCE`, with an extension marker.
@@ -61324,10 +61182,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for CommandRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61335,11 +61193,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for CommandRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `CommandResponse ::= SEQUENCE`, with an extension marker.
@@ -61361,10 +61223,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for CommandResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61372,11 +61234,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for CommandResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `ConnectionEstablishmentIndication ::= SEQUENCE`, with an extension marker.
@@ -61398,10 +61264,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for ConnectionEstablishmentIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61409,11 +61275,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for ConnectionEstablishmentIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DeactivateTrace ::= SEQUENCE`, with an extension marker.
@@ -61435,10 +61305,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DeactivateTrace<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61446,11 +61316,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DeactivateTrace<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DistributionReleaseRequest ::= SEQUENCE`, with an extension marker.
@@ -61472,10 +61346,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DistributionReleaseRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61483,11 +61357,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DistributionReleaseRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DistributionReleaseResponse ::= SEQUENCE`, with an extension marker.
@@ -61509,10 +61387,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DistributionReleaseResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61520,11 +61398,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DistributionReleaseResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DistributionSetupFailure ::= SEQUENCE`, with an extension marker.
@@ -61546,10 +61428,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DistributionSetupFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61557,11 +61439,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DistributionSetupFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DistributionSetupRequest ::= SEQUENCE`, with an extension marker.
@@ -61583,10 +61469,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DistributionSetupRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61594,11 +61480,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DistributionSetupRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DistributionSetupResponse ::= SEQUENCE`, with an extension marker.
@@ -61620,10 +61510,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DistributionSetupResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61631,11 +61521,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DistributionSetupResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DownlinkNASTransport ::= SEQUENCE`, with an extension marker.
@@ -61657,10 +61551,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DownlinkNASTransport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61668,11 +61562,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DownlinkNASTransport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DownlinkNonUEAssociatedNRPPaTransport ::= SEQUENCE`, with an extension marker.
@@ -61694,10 +61592,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DownlinkNonUEAssociatedNRPPaTransport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61705,11 +61603,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DownlinkNonUEAssociatedNRPPaTransport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DownlinkRANConfigurationTransfer ::= SEQUENCE`, with an extension marker.
@@ -61731,10 +61633,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DownlinkRANConfigurationTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61742,11 +61644,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DownlinkRANConfigurationTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DownlinkRANEarlyStatusTransfer ::= SEQUENCE`, with an extension marker.
@@ -61768,10 +61674,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DownlinkRANEarlyStatusTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61779,11 +61685,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DownlinkRANEarlyStatusTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DownlinkRANStatusTransfer ::= SEQUENCE`, with an extension marker.
@@ -61805,10 +61715,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DownlinkRANStatusTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61816,11 +61726,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DownlinkRANStatusTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DownlinkRIMInformationTransfer ::= SEQUENCE`, with an extension marker.
@@ -61842,10 +61756,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DownlinkRIMInformationTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61853,11 +61767,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DownlinkRIMInformationTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `DownlinkUEAssociatedNRPPaTransport ::= SEQUENCE`, with an extension marker.
@@ -61879,10 +61797,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for DownlinkUEAssociatedNRPPaTransport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61890,11 +61808,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for DownlinkUEAssociatedNRPPaTransport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `ErrorIndication ::= SEQUENCE`, with an extension marker.
@@ -61916,10 +61838,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for ErrorIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61927,11 +61849,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for ErrorIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `HandoverCancel ::= SEQUENCE`, with an extension marker.
@@ -61953,10 +61879,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for HandoverCancel<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -61964,11 +61890,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for HandoverCancel<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `HandoverCancelAcknowledge ::= SEQUENCE`, with an extension marker.
@@ -61990,10 +61920,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for HandoverCancelAcknowledge<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62001,11 +61931,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for HandoverCancelAcknowledge<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `HandoverCommand ::= SEQUENCE`, with an extension marker.
@@ -62027,10 +61961,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for HandoverCommand<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62038,11 +61972,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for HandoverCommand<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `HandoverFailure ::= SEQUENCE`, with an extension marker.
@@ -62064,10 +62002,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for HandoverFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62075,11 +62013,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for HandoverFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `HandoverNotify ::= SEQUENCE`, with an extension marker.
@@ -62101,10 +62043,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for HandoverNotify<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62112,11 +62054,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for HandoverNotify<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `HandoverPreparationFailure ::= SEQUENCE`, with an extension marker.
@@ -62138,10 +62084,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for HandoverPreparationFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62149,11 +62095,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for HandoverPreparationFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `HandoverRequest ::= SEQUENCE`, with an extension marker.
@@ -62175,10 +62125,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for HandoverRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62186,11 +62136,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for HandoverRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `HandoverRequestAcknowledge ::= SEQUENCE`, with an extension marker.
@@ -62212,10 +62166,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for HandoverRequestAcknowledge<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62223,11 +62177,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for HandoverRequestAcknowledge<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `HandoverRequired ::= SEQUENCE`, with an extension marker.
@@ -62249,10 +62207,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for HandoverRequired<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62260,11 +62218,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for HandoverRequired<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `HandoverSuccess ::= SEQUENCE`, with an extension marker.
@@ -62286,10 +62248,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for HandoverSuccess<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62297,11 +62259,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for HandoverSuccess<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `InitialContextSetupFailure ::= SEQUENCE`, with an extension marker.
@@ -62323,10 +62289,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for InitialContextSetupFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62334,11 +62300,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for InitialContextSetupFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `InitialContextSetupRequest ::= SEQUENCE`, with an extension marker.
@@ -62360,10 +62330,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for InitialContextSetupRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62371,11 +62341,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for InitialContextSetupRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `InitialContextSetupResponse ::= SEQUENCE`, with an extension marker.
@@ -62397,10 +62371,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for InitialContextSetupResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62408,11 +62382,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for InitialContextSetupResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `InitialUEMessage ::= SEQUENCE`, with an extension marker.
@@ -62434,10 +62412,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for InitialUEMessage<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62445,11 +62423,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for InitialUEMessage<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `InventoryFailure ::= SEQUENCE`, with an extension marker.
@@ -62471,10 +62453,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for InventoryFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62482,11 +62464,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for InventoryFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `InventoryReport ::= SEQUENCE`, with an extension marker.
@@ -62508,10 +62494,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for InventoryReport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62519,11 +62505,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for InventoryReport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `InventoryRequest ::= SEQUENCE`, with an extension marker.
@@ -62545,10 +62535,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for InventoryRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62556,11 +62546,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for InventoryRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `InventoryResponse ::= SEQUENCE`, with an extension marker.
@@ -62582,10 +62576,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for InventoryResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62593,11 +62587,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for InventoryResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `LocationReport ::= SEQUENCE`, with an extension marker.
@@ -62619,10 +62617,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for LocationReport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62630,11 +62628,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for LocationReport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `LocationReportingControl ::= SEQUENCE`, with an extension marker.
@@ -62656,10 +62658,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for LocationReportingControl<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62667,11 +62669,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for LocationReportingControl<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `LocationReportingFailureIndication ::= SEQUENCE`, with an extension marker.
@@ -62693,10 +62699,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for LocationReportingFailureIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62704,11 +62710,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for LocationReportingFailureIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MTCommunicationHandlingFailure ::= SEQUENCE`, with an extension marker.
@@ -62730,10 +62740,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MTCommunicationHandlingFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62741,11 +62751,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MTCommunicationHandlingFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MTCommunicationHandlingRequest ::= SEQUENCE`, with an extension marker.
@@ -62767,10 +62781,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MTCommunicationHandlingRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62778,11 +62792,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MTCommunicationHandlingRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MTCommunicationHandlingResponse ::= SEQUENCE`, with an extension marker.
@@ -62804,10 +62822,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MTCommunicationHandlingResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62815,11 +62833,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MTCommunicationHandlingResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MulticastGroupPaging ::= SEQUENCE`, with an extension marker.
@@ -62841,10 +62863,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MulticastGroupPaging<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62852,11 +62874,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MulticastGroupPaging<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MulticastSessionActivationFailure ::= SEQUENCE`, with an extension marker.
@@ -62878,10 +62904,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MulticastSessionActivationFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62889,11 +62915,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MulticastSessionActivationFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MulticastSessionActivationRequest ::= SEQUENCE`, with an extension marker.
@@ -62915,10 +62945,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MulticastSessionActivationRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62926,11 +62956,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MulticastSessionActivationRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MulticastSessionActivationResponse ::= SEQUENCE`, with an extension marker.
@@ -62952,10 +62986,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MulticastSessionActivationResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -62963,11 +62997,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MulticastSessionActivationResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MulticastSessionDeactivationRequest ::= SEQUENCE`, with an extension marker.
@@ -62989,10 +63027,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MulticastSessionDeactivationRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63000,11 +63038,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MulticastSessionDeactivationRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MulticastSessionDeactivationResponse ::= SEQUENCE`, with an extension marker.
@@ -63026,10 +63068,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MulticastSessionDeactivationResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63037,11 +63079,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MulticastSessionDeactivationResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MulticastSessionUpdateFailure ::= SEQUENCE`, with an extension marker.
@@ -63063,10 +63109,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MulticastSessionUpdateFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63074,11 +63120,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MulticastSessionUpdateFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MulticastSessionUpdateRequest ::= SEQUENCE`, with an extension marker.
@@ -63100,10 +63150,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MulticastSessionUpdateRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63111,11 +63161,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MulticastSessionUpdateRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `MulticastSessionUpdateResponse ::= SEQUENCE`, with an extension marker.
@@ -63137,10 +63191,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for MulticastSessionUpdateResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63148,11 +63202,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for MulticastSessionUpdateResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `NASNonDeliveryIndication ::= SEQUENCE`, with an extension marker.
@@ -63174,10 +63232,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for NASNonDeliveryIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63185,11 +63243,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for NASNonDeliveryIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `NGRemovalFailure ::= SEQUENCE`, with an extension marker.
@@ -63211,10 +63273,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for NGRemovalFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63222,11 +63284,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for NGRemovalFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `NGRemovalRequest ::= SEQUENCE`, with an extension marker.
@@ -63248,10 +63314,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for NGRemovalRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63259,11 +63325,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for NGRemovalRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `NGRemovalResponse ::= SEQUENCE`, with an extension marker.
@@ -63285,10 +63355,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for NGRemovalResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63296,11 +63366,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for NGRemovalResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `NGReset ::= SEQUENCE`, with an extension marker.
@@ -63322,10 +63396,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for NGReset<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63333,11 +63407,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for NGReset<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `NGResetAcknowledge ::= SEQUENCE`, with an extension marker.
@@ -63359,10 +63437,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for NGResetAcknowledge<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63370,11 +63448,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for NGResetAcknowledge<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `NGSetupFailure ::= SEQUENCE`, with an extension marker.
@@ -63396,10 +63478,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for NGSetupFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63407,11 +63489,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for NGSetupFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `NGSetupRequest ::= SEQUENCE`, with an extension marker.
@@ -63433,10 +63519,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for NGSetupRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63444,11 +63530,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for NGSetupRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `NGSetupResponse ::= SEQUENCE`, with an extension marker.
@@ -63470,10 +63560,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for NGSetupResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63481,11 +63571,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for NGSetupResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `OverloadStart ::= SEQUENCE`, with an extension marker.
@@ -63507,10 +63601,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for OverloadStart<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63518,11 +63612,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for OverloadStart<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `OverloadStop ::= SEQUENCE`, with an extension marker.
@@ -63544,10 +63642,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for OverloadStop<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63555,11 +63653,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for OverloadStop<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceModifyConfirm ::= SEQUENCE`, with an extension marker.
@@ -63581,10 +63683,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyConfirm<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63592,11 +63694,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PDUSessionResourceModifyConfirm<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceModifyIndication ::= SEQUENCE`, with an extension marker.
@@ -63618,10 +63724,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63629,11 +63735,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PDUSessionResourceModifyIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceModifyRequest ::= SEQUENCE`, with an extension marker.
@@ -63655,10 +63765,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63666,11 +63776,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PDUSessionResourceModifyRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceModifyResponse ::= SEQUENCE`, with an extension marker.
@@ -63692,10 +63806,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63703,11 +63817,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PDUSessionResourceModifyResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceNotify ::= SEQUENCE`, with an extension marker.
@@ -63729,10 +63847,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PDUSessionResourceNotify<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63740,11 +63858,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PDUSessionResourceNotify<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceReleaseCommand ::= SEQUENCE`, with an extension marker.
@@ -63766,10 +63888,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PDUSessionResourceReleaseCommand<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63777,11 +63899,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PDUSessionResourceReleaseCommand<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceReleaseResponse ::= SEQUENCE`, with an extension marker.
@@ -63803,10 +63929,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PDUSessionResourceReleaseResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63814,11 +63940,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PDUSessionResourceReleaseResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceSetupRequest ::= SEQUENCE`, with an extension marker.
@@ -63840,10 +63970,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63851,11 +63981,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PDUSessionResourceSetupRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PDUSessionResourceSetupResponse ::= SEQUENCE`, with an extension marker.
@@ -63877,10 +64011,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63888,11 +64022,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PDUSessionResourceSetupResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PWSCancelRequest ::= SEQUENCE`, with an extension marker.
@@ -63914,10 +64052,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PWSCancelRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63925,11 +64063,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PWSCancelRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PWSCancelResponse ::= SEQUENCE`, with an extension marker.
@@ -63951,10 +64093,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PWSCancelResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63962,11 +64104,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PWSCancelResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PWSFailureIndication ::= SEQUENCE`, with an extension marker.
@@ -63988,10 +64134,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PWSFailureIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -63999,11 +64145,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PWSFailureIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PWSRestartIndication ::= SEQUENCE`, with an extension marker.
@@ -64025,10 +64175,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PWSRestartIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64036,11 +64186,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PWSRestartIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `Paging ::= SEQUENCE`, with an extension marker.
@@ -64062,10 +64216,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for Paging<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64073,11 +64227,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for Paging<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PathSwitchRequest ::= SEQUENCE`, with an extension marker.
@@ -64099,10 +64257,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PathSwitchRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64110,11 +64268,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PathSwitchRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PathSwitchRequestAcknowledge ::= SEQUENCE`, with an extension marker.
@@ -64136,10 +64298,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PathSwitchRequestAcknowledge<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64147,11 +64309,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PathSwitchRequestAcknowledge<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `PathSwitchRequestFailure ::= SEQUENCE`, with an extension marker.
@@ -64173,10 +64339,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PathSwitchRequestFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64184,11 +64350,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PathSwitchRequestFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `SEQUENCE ::= SEQUENCE`.
@@ -64298,10 +64468,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for PrivateMessage<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let private_ies =
                 PrivateMessagePrivateIEs::decode(reader).map_err(in_field("private_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { private_ies })
@@ -64309,7 +64479,7 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for PrivateMessage<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.private_ies
                 .encode(writer)
                 .map_err(in_field("private_ies"))?;
@@ -64335,10 +64505,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for RANCPRelocationIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64346,11 +64516,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for RANCPRelocationIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `RANConfigurationUpdate ::= SEQUENCE`, with an extension marker.
@@ -64372,10 +64546,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for RANConfigurationUpdate<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64383,11 +64557,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for RANConfigurationUpdate<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `RANConfigurationUpdateAcknowledge ::= SEQUENCE`, with an extension marker.
@@ -64409,10 +64587,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for RANConfigurationUpdateAcknowledge<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64420,11 +64598,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for RANConfigurationUpdateAcknowledge<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `RANConfigurationUpdateFailure ::= SEQUENCE`, with an extension marker.
@@ -64446,10 +64628,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for RANConfigurationUpdateFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64457,11 +64639,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for RANConfigurationUpdateFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `RANPagingRequest ::= SEQUENCE`, with an extension marker.
@@ -64483,10 +64669,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for RANPagingRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64494,11 +64680,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for RANPagingRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `RRCInactiveTransitionReport ::= SEQUENCE`, with an extension marker.
@@ -64520,10 +64710,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for RRCInactiveTransitionReport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64531,11 +64721,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for RRCInactiveTransitionReport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `RerouteNASRequest ::= SEQUENCE`, with an extension marker.
@@ -64557,10 +64751,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for RerouteNASRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64568,11 +64762,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for RerouteNASRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `RetrieveUEInformation ::= SEQUENCE`, with an extension marker.
@@ -64594,10 +64792,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for RetrieveUEInformation<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64605,11 +64803,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for RetrieveUEInformation<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `SecondaryRATDataUsageReport ::= SEQUENCE`, with an extension marker.
@@ -64631,10 +64833,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for SecondaryRATDataUsageReport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64642,11 +64844,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for SecondaryRATDataUsageReport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `TimingSynchronisationStatusFailure ::= SEQUENCE`, with an extension marker.
@@ -64668,10 +64874,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for TimingSynchronisationStatusFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64679,11 +64885,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for TimingSynchronisationStatusFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `TimingSynchronisationStatusReport ::= SEQUENCE`, with an extension marker.
@@ -64705,10 +64915,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for TimingSynchronisationStatusReport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64716,11 +64926,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for TimingSynchronisationStatusReport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `TimingSynchronisationStatusRequest ::= SEQUENCE`, with an extension marker.
@@ -64742,10 +64956,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for TimingSynchronisationStatusRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64753,11 +64967,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for TimingSynchronisationStatusRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `TimingSynchronisationStatusResponse ::= SEQUENCE`, with an extension marker.
@@ -64779,10 +64997,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for TimingSynchronisationStatusResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64790,11 +65008,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for TimingSynchronisationStatusResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `TraceFailureIndication ::= SEQUENCE`, with an extension marker.
@@ -64816,10 +65038,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for TraceFailureIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64827,11 +65049,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for TraceFailureIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `TraceStart ::= SEQUENCE`, with an extension marker.
@@ -64853,10 +65079,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for TraceStart<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64864,11 +65090,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for TraceStart<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextModificationFailure ::= SEQUENCE`, with an extension marker.
@@ -64890,10 +65120,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextModificationFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64901,11 +65131,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextModificationFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextModificationRequest ::= SEQUENCE`, with an extension marker.
@@ -64927,10 +65161,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextModificationRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64938,11 +65172,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextModificationRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextModificationResponse ::= SEQUENCE`, with an extension marker.
@@ -64964,10 +65202,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextModificationResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -64975,11 +65213,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextModificationResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextReleaseCommand ::= SEQUENCE`, with an extension marker.
@@ -65001,10 +65243,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextReleaseCommand<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65012,11 +65254,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextReleaseCommand<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextReleaseComplete ::= SEQUENCE`, with an extension marker.
@@ -65038,10 +65284,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextReleaseComplete<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65049,11 +65295,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextReleaseComplete<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextReleaseRequest ::= SEQUENCE`, with an extension marker.
@@ -65075,10 +65325,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextReleaseRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65086,11 +65336,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextReleaseRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextResumeFailure ::= SEQUENCE`, with an extension marker.
@@ -65112,10 +65366,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextResumeFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65123,11 +65377,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextResumeFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextResumeRequest ::= SEQUENCE`, with an extension marker.
@@ -65149,10 +65407,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextResumeRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65160,11 +65418,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextResumeRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextResumeResponse ::= SEQUENCE`, with an extension marker.
@@ -65186,10 +65448,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextResumeResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65197,11 +65459,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextResumeResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextSuspendFailure ::= SEQUENCE`, with an extension marker.
@@ -65223,10 +65489,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextSuspendFailure<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65234,11 +65500,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextSuspendFailure<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextSuspendRequest ::= SEQUENCE`, with an extension marker.
@@ -65260,10 +65530,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextSuspendRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65271,11 +65541,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextSuspendRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEContextSuspendResponse ::= SEQUENCE`, with an extension marker.
@@ -65297,10 +65571,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEContextSuspendResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65308,11 +65582,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEContextSuspendResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UEInformationTransfer ::= SEQUENCE`, with an extension marker.
@@ -65334,10 +65612,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UEInformationTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65345,11 +65623,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UEInformationTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UERadioCapabilityCheckRequest ::= SEQUENCE`, with an extension marker.
@@ -65371,10 +65653,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UERadioCapabilityCheckRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65382,11 +65664,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UERadioCapabilityCheckRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UERadioCapabilityCheckResponse ::= SEQUENCE`, with an extension marker.
@@ -65408,10 +65694,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UERadioCapabilityCheckResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65419,11 +65705,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UERadioCapabilityCheckResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UERadioCapabilityIDMappingRequest ::= SEQUENCE`, with an extension marker.
@@ -65445,10 +65735,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UERadioCapabilityIDMappingRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65456,11 +65746,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UERadioCapabilityIDMappingRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UERadioCapabilityIDMappingResponse ::= SEQUENCE`, with an extension marker.
@@ -65482,10 +65776,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UERadioCapabilityIDMappingResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65493,11 +65787,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UERadioCapabilityIDMappingResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UERadioCapabilityInfoIndication ::= SEQUENCE`, with an extension marker.
@@ -65519,10 +65817,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UERadioCapabilityInfoIndication<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65530,11 +65828,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UERadioCapabilityInfoIndication<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UETNLABindingReleaseRequest ::= SEQUENCE`, with an extension marker.
@@ -65556,10 +65858,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UETNLABindingReleaseRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65567,11 +65869,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UETNLABindingReleaseRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UplinkNASTransport ::= SEQUENCE`, with an extension marker.
@@ -65593,10 +65899,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UplinkNASTransport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65604,11 +65910,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UplinkNASTransport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UplinkNonUEAssociatedNRPPaTransport ::= SEQUENCE`, with an extension marker.
@@ -65630,10 +65940,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UplinkNonUEAssociatedNRPPaTransport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65641,11 +65951,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UplinkNonUEAssociatedNRPPaTransport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UplinkRANConfigurationTransfer ::= SEQUENCE`, with an extension marker.
@@ -65667,10 +65981,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UplinkRANConfigurationTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65678,11 +65992,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UplinkRANConfigurationTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UplinkRANEarlyStatusTransfer ::= SEQUENCE`, with an extension marker.
@@ -65704,10 +66022,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UplinkRANEarlyStatusTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65715,11 +66033,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UplinkRANEarlyStatusTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UplinkRANStatusTransfer ::= SEQUENCE`, with an extension marker.
@@ -65741,10 +66063,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UplinkRANStatusTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65752,11 +66074,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UplinkRANStatusTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UplinkRIMInformationTransfer ::= SEQUENCE`, with an extension marker.
@@ -65778,10 +66104,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UplinkRIMInformationTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65789,11 +66115,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UplinkRIMInformationTransfer<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `UplinkUEAssociatedNRPPaTransport ::= SEQUENCE`, with an extension marker.
@@ -65815,10 +66145,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for UplinkUEAssociatedNRPPaTransport<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65826,11 +66156,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for UplinkUEAssociatedNRPPaTransport<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `WriteReplaceWarningRequest ::= SEQUENCE`, with an extension marker.
@@ -65852,10 +66186,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for WriteReplaceWarningRequest<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65863,11 +66197,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for WriteReplaceWarningRequest<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
     /// `WriteReplaceWarningResponse ::= SEQUENCE`, with an extension marker.
@@ -65889,10 +66227,10 @@ pub mod ngap_pdu_contents {
     }
     impl<'a> Decode<'a> for WriteReplaceWarningResponse<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
-            let extended = reader.bit()?;
+            let present = reader.bits(1)?;
             let protocol_ies =
                 ProtocolIEContainer::decode(reader).map_err(in_field("protocol_ies"))?;
-            if extended {
+            if present & 1 != 0 {
                 reader.skip_additions()?;
             }
             Ok(Self { protocol_ies })
@@ -65900,11 +66238,15 @@ pub mod ngap_pdu_contents {
     }
     impl Encode for WriteReplaceWarningResponse<'_> {
         fn encode(&self, writer: &mut Writer<'_>) -> Result<(), Error> {
-            writer.bit(false);
+            writer.bits(0, 1);
             self.protocol_ies
                 .encode(writer)
                 .map_err(in_field("protocol_ies"))?;
             Ok(())
+        }
+        #[inline]
+        fn room(&self) -> usize {
+            self.protocol_ies.room()
         }
     }
 }

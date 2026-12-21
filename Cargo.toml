@@ -80,7 +80,7 @@ doc-scrape-examples = false
 # oxirush-s1ap of the same change, whose handover containers the tests read, until the
 # releases that have them.
 [patch.crates-io]
-oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "b573d1d8b1348c31826be8d38295a8863f793ed5" }
+oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "8ea702e1e8b855f420699cef68cf73f6a6f83b6f" }
 oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "25c07d4b27d1cc88da3ae8cc1b1e28f416c5f34a" }
 oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "b17129cf016ed11ac5980cb8eb35d710b35ff655" }
 

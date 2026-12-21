@@ -20,7 +20,7 @@ doctest = false
 doc = false
 
 [dependencies]
-rasn = { version = "0.30.0", default-features = false, features = ["bytes"] }
+rasn = { version = "=0.30.0", default-features = false, features = ["bytes"] }
 
 # Not a member of a workspace that the crate may be in.
 [workspace]

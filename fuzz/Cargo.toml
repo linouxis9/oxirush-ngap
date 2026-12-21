@@ -35,7 +35,7 @@ members = ["."]
 # oxirush-utils the revision of the manifest of the crate, until its release.
 [patch.crates-io]
 oxirush-aper = { path = "../../oxirush-aper" }
-oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "301024bb7993ba3d6502f2e43fec6d753cfd6c9f" }
+oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "25c07d4b27d1cc88da3ae8cc1b1e28f416c5f34a" }
 
 [[bin]]
 name = "decode"

@@ -42,7 +42,7 @@ rustdoc-args = ["--cfg", "docsrs"]
 # One version exactly: the crate builds on the module `inspect` of oxirush-aper, which is
 # hidden and changes with the two protocol crates, which are released with it in step.
 oxirush-aper = "=0.4.0"
-oxirush-utils = "0.5"
+oxirush-utils = "0.6"
 
 [dev-dependencies]
 # The checks of the tables that the generator writes, which tests/tables.rs runs.
@@ -72,17 +72,17 @@ required-features = ["inspect"]
 doc-scrape-examples = false
 
 # oxirush-aper at the revision of build/revisions, whose kind of a PDU gives the initiating
-# message that an outcome answers, whose feature inspect takes oxirush-utils 0.5, makes the
+# message that an outcome answers, whose feature inspect takes oxirush-utils 0.6, makes the
 # tree of a PDU with one IE decoded and takes a path read once, and whose reader takes the
 # encodings of extension additions that X.691 gives another form and the octets after a
 # complete encoding, of the same generator, walker and table of the types as the release;
-# oxirush-utils at the revision that has `tree::Path`, which `select_at` and `set_at`
-# take; and oxirush-s1ap of the same change, whose handover containers the tests read,
-# until the releases that have them.
+# oxirush-utils at a revision of 0.6.0, which every crate of the build takes; and
+# oxirush-s1ap of the same change, whose handover containers the tests read, until the
+# releases that have them.
 [patch.crates-io]
-oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "36840f5c7bf3b29846fc5e76d0d317ad457a20a6" }
-oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "301024bb7993ba3d6502f2e43fec6d753cfd6c9f" }
-oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "ebe8e9e745de514bab31341c2f2917dcde14b2be" }
+oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "4feef8500e0948fc1baf70f7d82a7aab99241091" }
+oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "25c07d4b27d1cc88da3ae8cc1b1e28f416c5f34a" }
+oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "b17129cf016ed11ac5980cb8eb35d710b35ff655" }
 
 # A test build has no debug information, as in CI: with it, a test build of the crate
 # took a quarter more time and three times the disk. A panic still names its line.

@@ -41,14 +41,16 @@ rustfmt --edition 2024 src/ngap.rs src/registry.rs src/inspect_registry.rs \
 ```
 
 `rasn-compiler` finds rustfmt through `CARGO`. Commit the five files after
-regenerating them, and do not edit them by hand. They were last regenerated
-on 2026-10-24, with the generator of that revision and the rustfmt of Rust
-1.88: they came out as they are committed, octet for octet. The `Reproduce`
-workflow does it again from the archive of 3GPP when the generator, the
-bindings or the vectors change, and on demand: it extracts the modules, runs
-the generator and compares what it writes with the committed files, then
-has pycrate write [the vectors](#the-vectors) and the crate write the values
-of pycrate.
+regenerating them, and do not edit them by hand. They were last regenerated on
+2026-12-21, with the generator of the revision that build/revisions names and
+the rustfmt of Rust 1.88: they came out as they are committed, octet for
+octet.
+
+The `Reproduce` workflow does it again from the archive of 3GPP when the
+generator, the bindings or the vectors change, and on demand: it extracts the
+modules, runs the generator and compares what it writes with the committed
+files, then has pycrate write [the vectors](#the-vectors) and the crate write
+the values of pycrate.
 
 ### What oxirush-ngap and oxirush-s1ap share
 

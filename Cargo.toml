@@ -41,12 +41,15 @@ rustdoc-args = ["--cfg", "docsrs"]
 [dependencies]
 # One version exactly: the crate builds on the module `inspect` of oxirush-aper, which is
 # hidden and changes with the two protocol crates, which are released with it in step.
-oxirush-aper = "=0.5.0"
-oxirush-utils = "0.6"
+# Until the release it comes from Git, at the revision of build/revisions, which is here
+# and not in a [patch]: Cargo reads a [patch] only in the workspace that it builds.
+oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "7eca2c5462fc7420e5b4115eb5182be24d343727" }
+# From Git too, until the release of 0.6.0.
+oxirush-utils = { version = "0.6", git = "https://github.com/linouxis9/oxirush-utils", rev = "27d9527eef6a486a600e595d1dbe307e7a7aab97" }
 
 [dev-dependencies]
 # The checks of the tables that the generator writes, which tests/tables.rs runs.
-oxirush-aper = { version = "=0.5.0", features = ["__checks"] }
+oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "7eca2c5462fc7420e5b4115eb5182be24d343727", features = ["__checks"] }
 hex = "0.4"
 # JSON as text.
 serde_json = "1.0.154"
@@ -71,14 +74,9 @@ name = "ngap_inspect"
 required-features = ["inspect"]
 doc-scrape-examples = false
 
-# oxirush-aper at the revision of build/revisions, whose kind of a PDU gives the initiating
-# message that an outcome answers, whose feature inspect takes oxirush-utils 0.6, makes the
-# tree of a PDU with one IE decoded and takes a path read once, and whose reader takes the
-# encodings of extension additions that X.691 gives another form and the octets after a
-# complete encoding, of the same generator, walker and table of the types as the release;
-# oxirush-utils at a revision of 0.6.0, which every crate of the build takes; and
-# oxirush-s1ap of the same change, whose handover containers the tests read, until the
-# releases that have them.
+# For oxirush-s1ap above, a dependency of the tests alone: it takes oxirush-aper and
+# oxirush-utils from crates.io, which does not have these versions yet, so it gets the
+# revisions of [dependencies] here. The tests then have one oxirush-aper.
 [patch.crates-io]
 oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "7eca2c5462fc7420e5b4115eb5182be24d343727" }
 oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "27d9527eef6a486a600e595d1dbe307e7a7aab97" }

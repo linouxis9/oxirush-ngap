@@ -84,9 +84,11 @@ crate takes when `build/revisions` records it.
 the bindings, and whose `protocols/` and workflows the jobs take: the five
 workflows call those of that commit, and the jobs and the Reproduce workflow
 check it out beside the repository, where the manifests of `benches/`,
-`fuzz/` and `rasn/` take it. `python3 ../oxirush-aper/protocols/build/pin.py
---check`, which CI runs, fails when a workflow names another commit. The
-crates themselves come from crates.io.
+`fuzz/` and `rasn/` take it.
+
+`python3 ../oxirush-aper/protocols/build/pin.py --check`, which CI runs, fails
+when a workflow or `Cargo.toml` names another commit. `Cargo.toml` names one
+until the release, and then the version of crates.io.
 
 To move to another revision, write it in `build/revisions`, check
 oxirush-aper out at it beside this repository, run

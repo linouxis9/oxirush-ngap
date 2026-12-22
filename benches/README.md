@@ -9,7 +9,8 @@ the protocol is in `src/` and `compare/` here.
 The README sums up the comparison with the other implementations of NGAP,
 and [The six PDUs](#the-six-pdus) has its figures. Every figure here was taken
 on one machine, an Intel Xeon E5-2680 v4 (Broadwell, 2.4 GHz; a KVM guest bound to
-NUMA node 0; Linux 7.0, Rust 1.100.0), on 2026-11-15, at e09770b.
+NUMA node 0; Linux 7.0, Rust 1.100.0), on 2026-11-15, at e09770b, the code of
+version 0.8.0: the next version is not measured yet.
 
 ## The six PDUs
 

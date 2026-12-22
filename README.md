@@ -44,9 +44,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Installation
 
+Version 0.9 is not released yet. Until then, take it from Git:
+
 ```toml
 [dependencies]
-oxirush-ngap = { version = "0.8", features = ["inspect"] }
+oxirush-ngap = { git = "https://github.com/linouxis9/oxirush-ngap", features = ["inspect"] }
 hex = "0.4" # for the examples of this page
 ```
 
@@ -537,10 +539,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | pycrate 0.8.1 | 510–1,300× slower | 520–1,400× slower |
 
 Medians of ten rounds in turns on one core of an Intel Xeon E5-2680 v4 (a
-KVM guest, Linux 7.0, Rust 1.100.0), at e09770b on 2026-11-15. A cell of
-another codec says how much slower it is than this crate on the six PDUs:
-the medians differ by more than 10 % and the ten times of the two overlap
-for none.
+KVM guest, Linux 7.0, Rust 1.100.0), on 2026-11-15. This crate was at
+version 0.8.0; the next version is not measured yet.
+
+A cell of another codec says how much slower it is than this crate on the six
+PDUs. The medians differ by more than 10 %, and the ten times of another codec
+never overlap those of this crate.
 [`benches/README.md`](benches/README.md) has each PDU, the readers and the
 checks, the method and the command.
 

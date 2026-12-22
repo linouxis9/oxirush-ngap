@@ -32,13 +32,13 @@
 //! // What is no MCC, and an AMF Set ID that does not fit in its 10 bits
 //! println!("{}", plmn("20", "93").unwrap_err());
 //! println!("{}", guami(network, 1, 1024, 0).unwrap_err());
-//! # assert_eq!(printed, r##"`mcc` has 2 digits, and must have 3
+//! # assert_eq!(printed, r##"invalid mcc: expected 3 digits, found 2
 //! # the AMF Set ID 1024 does not fit in 10 bits
 //! # "##);
 //! ```
 //!
 //! ```text
-//! `mcc` has 2 digits, and must have 3
+//! invalid mcc: expected 3 digits, found 2
 //! the AMF Set ID 1024 does not fit in 10 bits
 //! ```
 //!

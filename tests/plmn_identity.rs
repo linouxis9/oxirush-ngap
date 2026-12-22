@@ -265,9 +265,9 @@ fn digits_that_could_be_a_plmn_identity_or_its_octets_are_refused() {
         assert_eq!(
             guami(digits).unwrap_err().to_string(),
             format!(
-                "this is not a value of GUAMI: {digits} is read in two ways, as the PLMN \
+                "invalid GUAMI: {digits} is read in two ways, as the PLMN \
                  identity {mcc}-{mnc} and as the octets 0x{digits}, which are {other}: write \
-                 \"{mcc}-{mnc}\" or \"0x{digits}\", at pLMNIdentity"
+                 \"{mcc}-{mnc}\" or \"0x{digits}\" at /pLMNIdentity"
             )
         );
     }
@@ -288,13 +288,13 @@ fn digits_that_could_be_a_plmn_identity_or_its_octets_are_refused() {
     assert_eq!(tac(tree!(1)).unwrap(), tree!(1));
     assert_eq!(tac(tree!("0x000001")).unwrap(), tree!(1));
     assert_eq!(tac(tree!("00000a")).unwrap(), tree!(10));
-    let at = "at userLocationInformationNR/tAI/tAC";
+    let at = "at /userLocationInformationNR/tAI/tAC";
     assert_eq!(
         tac(tree!("123456")).unwrap_err().to_string(),
         format!(
-            "this is not a value of UserLocationInformation: \"123456\" is read in two ways, as \
+            "invalid UserLocationInformation: \"123456\" is read in two ways, as \
              the number 123456 and as the octets 0x123456, which are the number 1193046: write \
-             the number without quotes, 123456 or 1193046, {at}"
+             the number without quotes, 123456 or 1193046 {at}"
         )
     );
     assert!(
@@ -306,8 +306,8 @@ fn digits_that_could_be_a_plmn_identity_or_its_octets_are_refused() {
     assert_eq!(
         tac(tree!("1")).unwrap_err().to_string(),
         format!(
-            "this is not a value of UserLocationInformation: \"1\" is a number in quotes: write \
-             1 without quotes, {at}"
+            "invalid UserLocationInformation: \"1\" is a number in quotes: write \
+             1 without quotes {at}"
         )
     );
 }

@@ -454,7 +454,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(
         error.to_string(),
         "\"radioNetwrok\" is not a member of Cause, which has radioNetwork, transport, nas, \
-         protocol, misc, choice-Extensions, at /ngap/Cause/radioNetwrok",
+         protocol, misc, choice-Extensions at /ngap/Cause/radioNetwrok",
     );
     assert_eq!(tree, before);
     Ok(())

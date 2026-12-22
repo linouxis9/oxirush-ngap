@@ -258,7 +258,7 @@ fn a_path_is_the_names_of_the_tree_and_value_after_an_ie_is_refused() {
         ),
     ] {
         let mut tree = NGAPPDU::decode(&fixture(name)).unwrap().to_tree();
-        let joined = format!("a path is the tree's names joined: write `{written}`, at {path}");
+        let joined = format!("a path is the tree's names joined: write `{written}` at {path}");
         let error = inspect::select(&tree, &path).unwrap_err();
         assert_eq!(error.kind(), oxirush_ngap::ErrorKind::Path, "{path}");
         assert_eq!(error.to_string(), joined);
@@ -644,10 +644,7 @@ fn the_additional_information_of_qos_flows_has_the_type_of_what_it_extends() {
         responded("downlinkTLContainer"),
     ] {
         let refused = NGAPPDU::from_tree(&wrong).unwrap_err().to_string();
-        assert!(
-            refused.contains("is not a member that its type has"),
-            "{refused}"
-        );
+        assert!(refused.contains("unknown member"), "{refused}");
     }
     for (message, extensions, has, has_not) in [
         (

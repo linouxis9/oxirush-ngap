@@ -77,4 +77,4 @@ debug = true
 # oxirush-utils the revision of the manifest of the crate, until its release.
 [patch.crates-io]
 oxirush-aper = { path = "../../oxirush-aper" }
-oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "25c07d4b27d1cc88da3ae8cc1b1e28f416c5f34a" }
+oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "27d9527eef6a486a600e595d1dbe307e7a7aab97" }

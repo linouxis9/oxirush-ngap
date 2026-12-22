@@ -1,6 +1,6 @@
 [package]
 name = "oxirush-ngap"
-version = "0.8.0"
+version = "0.9.0"
 edition = "2024"
 description = "5G NGAP (3GPP TS 38.413, Release 19) in Rust, generated from the ASN.1: aligned PER, IEs read and built by name, message checks with their causes and JSON trees. No unsafe code."
 license = "Apache-2.0"
@@ -41,18 +41,18 @@ rustdoc-args = ["--cfg", "docsrs"]
 [dependencies]
 # One version exactly: the crate builds on the module `inspect` of oxirush-aper, which is
 # hidden and changes with the two protocol crates, which are released with it in step.
-oxirush-aper = "=0.4.0"
+oxirush-aper = "=0.5.0"
 oxirush-utils = "0.6"
 
 [dev-dependencies]
 # The checks of the tables that the generator writes, which tests/tables.rs runs.
-oxirush-aper = { version = "=0.4.0", features = ["__checks"] }
+oxirush-aper = { version = "=0.5.0", features = ["__checks"] }
 hex = "0.4"
 # JSON as text.
 serde_json = "1.0.154"
 # The other protocol of the family, whose tables the tests of the handover containers
 # between 5GS and EPS register.
-oxirush-s1ap = { version = "0.6", features = ["inspect"] }
+oxirush-s1ap = { version = "0.7", features = ["inspect"] }
 
 [[example]]
 name = "ngap_build_pdu"
@@ -80,9 +80,9 @@ doc-scrape-examples = false
 # oxirush-s1ap of the same change, whose handover containers the tests read, until the
 # releases that have them.
 [patch.crates-io]
-oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "8ea702e1e8b855f420699cef68cf73f6a6f83b6f" }
-oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "25c07d4b27d1cc88da3ae8cc1b1e28f416c5f34a" }
-oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "b17129cf016ed11ac5980cb8eb35d710b35ff655" }
+oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "7eca2c5462fc7420e5b4115eb5182be24d343727" }
+oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "27d9527eef6a486a600e595d1dbe307e7a7aab97" }
+oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "c03264d64731548a9e6d8f5b1e0d727f3ecb7f9e" }
 
 # A test build has no debug information, as in CI: with it, a test build of the crate
 # took a quarter more time and three times the disk. A panic still names its line.

@@ -2,7 +2,7 @@
 
 All notable changes to `oxirush-ngap` are recorded here.
 
-## Unreleased
+## 0.9.0 - unreleased
 
 ### Added
 
@@ -38,8 +38,10 @@ All notable changes to `oxirush-ngap` are recorded here.
 
   `encode` allocates once for a message, where it allocated four or five times, and
   `check_structure` allocates nothing for a message without a deviation.
-- Built on oxirush-utils 0.6: the trees and the paths of the module `inspect` are those
-  of oxirush-utils 0.6.0, whose trees and paths are those of 0.3.
+- **Breaking:** built on oxirush-utils 0.6: the trees and paths of the module `inspect`,
+  and the identities, are the types of that version. The text of a refused value is
+  shorter, and says what was expected and what was found:
+  `invalid Cause: expected a name, found 0 at /nas`.
 - A value whose extension additions are in a form that X.691 does not give them, and
   that says the value, is read, as oxirush-aper reads it: a bitmap of 64 additions or
   fewer with its length in the form of more, an extension bit with no addition present,

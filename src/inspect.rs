@@ -95,7 +95,7 @@
 //! for (path, value) in inspect::paths(&tree) {
 //!     println!("{path} = {value}");
 //! }
-//! # assert_eq!(printed, r##"this IE is AMF-UE-NGAP-ID, not RAN-UE-NGAP-ID: "RAN-UE-NGAP-ID" is not a member of this value, which has none, at /ngap/2/RAN-UE-NGAP-ID
+//! # assert_eq!(printed, r##"this IE is AMF-UE-NGAP-ID, not RAN-UE-NGAP-ID: "RAN-UE-NGAP-ID" is not a member of this value, which has none at /ngap/2/RAN-UE-NGAP-ID
 //! # /ngap/0 = 1
 //! # /ngap/RAN-UE-NGAP-ID = 7
 //! # /ngap/2 = 3
@@ -103,7 +103,7 @@
 //! ```
 //!
 //! ```text
-//! this IE is AMF-UE-NGAP-ID, not RAN-UE-NGAP-ID: "RAN-UE-NGAP-ID" is not a member of this value, which has none, at /ngap/2/RAN-UE-NGAP-ID
+//! this IE is AMF-UE-NGAP-ID, not RAN-UE-NGAP-ID: "RAN-UE-NGAP-ID" is not a member of this value, which has none at /ngap/2/RAN-UE-NGAP-ID
 //! /ngap/0 = 1
 //! /ngap/RAN-UE-NGAP-ID = 7
 //! /ngap/2 = 3
@@ -282,16 +282,16 @@
 //! for wrong in ["/ngap/Cause/radioNetwrok", "/ngap/RAN-UE-NGAP-ID/value", "/ngap/GUAMI"] {
 //!     println!("{}", check(wrong).unwrap_err());
 //! }
-//! # assert_eq!(printed, r##""radioNetwrok" is not a member of Cause, which has radioNetwork, transport, nas, protocol, misc, choice-Extensions, at /ngap/Cause/radioNetwrok
-//! # a path is the tree's names joined: write `/ngap/RAN-UE-NGAP-ID`, at /ngap/RAN-UE-NGAP-ID/value
-//! # "GUAMI" is not an IE of UEContextReleaseRequest, which has AMF-UE-NGAP-ID, RAN-UE-NGAP-ID, PDUSessionResourceListCxtRelReq, Cause, GW-Context-Release-Indication, at /ngap/GUAMI
+//! # assert_eq!(printed, r##""radioNetwrok" is not a member of Cause, which has radioNetwork, transport, nas, protocol, misc, choice-Extensions at /ngap/Cause/radioNetwrok
+//! # a path is the tree's names joined: write `/ngap/RAN-UE-NGAP-ID` at /ngap/RAN-UE-NGAP-ID/value
+//! # "GUAMI" is not an IE of UEContextReleaseRequest, which has AMF-UE-NGAP-ID, RAN-UE-NGAP-ID, PDUSessionResourceListCxtRelReq, Cause, GW-Context-Release-Indication at /ngap/GUAMI
 //! # "##);
 //! ```
 //!
 //! ```text
-//! "radioNetwrok" is not a member of Cause, which has radioNetwork, transport, nas, protocol, misc, choice-Extensions, at /ngap/Cause/radioNetwrok
-//! a path is the tree's names joined: write `/ngap/RAN-UE-NGAP-ID`, at /ngap/RAN-UE-NGAP-ID/value
-//! "GUAMI" is not an IE of UEContextReleaseRequest, which has AMF-UE-NGAP-ID, RAN-UE-NGAP-ID, PDUSessionResourceListCxtRelReq, Cause, GW-Context-Release-Indication, at /ngap/GUAMI
+//! "radioNetwrok" is not a member of Cause, which has radioNetwork, transport, nas, protocol, misc, choice-Extensions at /ngap/Cause/radioNetwrok
+//! a path is the tree's names joined: write `/ngap/RAN-UE-NGAP-ID` at /ngap/RAN-UE-NGAP-ID/value
+//! "GUAMI" is not an IE of UEContextReleaseRequest, which has AMF-UE-NGAP-ID, RAN-UE-NGAP-ID, PDUSessionResourceListCxtRelReq, Cause, GW-Context-Release-Indication at /ngap/GUAMI
 //! ```
 //!
 //! [`Ngap::object_set`](crate::Ngap::object_set) gives what the ASN.1 says of each

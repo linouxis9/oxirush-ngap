@@ -19,6 +19,6 @@ jobs:
   # the package alone, the crate in a larger workspace, the benchmarks, the fuzz
   # targets, the format, and the files that the tools write.
   ci:
-    uses: linouxis9/oxirush-aper/.github/workflows/protocol.yml@c8e188daf9f2a464b7ea4505f2d976d91a32619f
+    uses: linouxis9/oxirush-aper/.github/workflows/protocol.yml@5bd0653f85ae50fc719142905a8706b146f602c9
     with:
       protocol: ngap

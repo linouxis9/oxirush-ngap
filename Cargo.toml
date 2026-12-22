@@ -43,13 +43,13 @@ rustdoc-args = ["--cfg", "docsrs"]
 # hidden and changes with the two protocol crates, which are released with it in step.
 # Until the release it comes from Git, at the revision of build/revisions, which is here
 # and not in a [patch]: Cargo reads a [patch] only in the workspace that it builds.
-oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "c8e188daf9f2a464b7ea4505f2d976d91a32619f" }
+oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "5bd0653f85ae50fc719142905a8706b146f602c9" }
 # From Git too, until the release of 0.6.0.
 oxirush-utils = { version = "0.6", git = "https://github.com/linouxis9/oxirush-utils", rev = "27d9527eef6a486a600e595d1dbe307e7a7aab97" }
 
 [dev-dependencies]
 # The checks of the tables that the generator writes, which tests/tables.rs runs.
-oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "c8e188daf9f2a464b7ea4505f2d976d91a32619f", features = ["__checks"] }
+oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "5bd0653f85ae50fc719142905a8706b146f602c9", features = ["__checks"] }
 hex = "0.4"
 # JSON as text.
 serde_json = "1.0.154"
@@ -78,7 +78,7 @@ doc-scrape-examples = false
 # oxirush-utils from crates.io, which does not have these versions yet, so it gets the
 # revisions of [dependencies] here. The tests then have one oxirush-aper.
 [patch.crates-io]
-oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "c8e188daf9f2a464b7ea4505f2d976d91a32619f" }
+oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "5bd0653f85ae50fc719142905a8706b146f602c9" }
 oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "27d9527eef6a486a600e595d1dbe307e7a7aab97" }
 oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "c03264d64731548a9e6d8f5b1e0d727f3ecb7f9e" }
 

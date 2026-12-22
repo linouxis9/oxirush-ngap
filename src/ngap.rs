@@ -923,7 +923,8 @@ pub mod ngap_containers {
     };
     impl core::fmt::Debug for ProtocolIEField<'_> {
         fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-            let holds_key = crate::registry::KEY_IES.contains(&self.id.0);
+            let holds_key = crate::registry::KEY_IES.contains(&self.id.0)
+                || oxirush_aper::protocol::holds_ie_of_key::<crate::Ngap>(&self.value);
             let mut shown = formatter.debug_struct("ProtocolIEField");
             shown.field("id", &self.id);
             shown.field("criticality", &self.criticality);
@@ -1038,7 +1039,8 @@ pub mod ngap_containers {
     }
     impl core::fmt::Debug for ProtocolExtensionField<'_> {
         fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-            let holds_key = crate::registry::KEY_IES.contains(&self.id.0);
+            let holds_key = crate::registry::KEY_IES.contains(&self.id.0)
+                || oxirush_aper::protocol::holds_ie_of_key::<crate::Ngap>(&self.extension_value);
             let mut shown = formatter.debug_struct("ProtocolExtensionField");
             shown.field("id", &self.id);
             shown.field("criticality", &self.criticality);
@@ -66268,10 +66270,11 @@ pub mod ngap_pdu_descriptions {
     };
     impl core::fmt::Debug for InitiatingMessage<'_> {
         fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-            let holds_key = oxirush_aper::protocol::holds_key::<crate::Ngap>(
-                oxirush_aper::Direction::Initiating,
-                self.procedure_code.0,
-            );
+            let holds_key =
+                oxirush_aper::protocol::holds_key::<crate::Ngap>(
+                    oxirush_aper::Direction::Initiating,
+                    self.procedure_code.0,
+                ) || oxirush_aper::protocol::holds_ie_of_key::<crate::Ngap>(&self.value);
             let mut shown = formatter.debug_struct("InitiatingMessage");
             shown.field("procedure_code", &self.procedure_code);
             shown.field("criticality", &self.criticality);
@@ -66403,10 +66406,11 @@ pub mod ngap_pdu_descriptions {
     }
     impl core::fmt::Debug for SuccessfulOutcome<'_> {
         fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-            let holds_key = oxirush_aper::protocol::holds_key::<crate::Ngap>(
-                oxirush_aper::Direction::Successful,
-                self.procedure_code.0,
-            );
+            let holds_key =
+                oxirush_aper::protocol::holds_key::<crate::Ngap>(
+                    oxirush_aper::Direction::Successful,
+                    self.procedure_code.0,
+                ) || oxirush_aper::protocol::holds_ie_of_key::<crate::Ngap>(&self.value);
             let mut shown = formatter.debug_struct("SuccessfulOutcome");
             shown.field("procedure_code", &self.procedure_code);
             shown.field("criticality", &self.criticality);
@@ -66468,10 +66472,11 @@ pub mod ngap_pdu_descriptions {
     }
     impl core::fmt::Debug for UnsuccessfulOutcome<'_> {
         fn fmt(&self, formatter: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-            let holds_key = oxirush_aper::protocol::holds_key::<crate::Ngap>(
-                oxirush_aper::Direction::Unsuccessful,
-                self.procedure_code.0,
-            );
+            let holds_key =
+                oxirush_aper::protocol::holds_key::<crate::Ngap>(
+                    oxirush_aper::Direction::Unsuccessful,
+                    self.procedure_code.0,
+                ) || oxirush_aper::protocol::holds_ie_of_key::<crate::Ngap>(&self.value);
             let mut shown = formatter.debug_struct("UnsuccessfulOutcome");
             shown.field("procedure_code", &self.procedure_code);
             shown.field("criticality", &self.criticality);

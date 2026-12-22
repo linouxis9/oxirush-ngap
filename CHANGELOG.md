@@ -4,6 +4,13 @@ All notable changes to `oxirush-ngap` are recorded here.
 
 ## 0.9.0 - unreleased
 
+### Security
+
+- No error and no `Debug` prints a key, K_gNB or NH. In 0.5.0 to 0.8.0, `Debug` of a PDU prints
+  a key in a message that should not have one, and the error of a tree prints the start of a key
+  with a wrong digit. Before 0.5.0, `Debug` prints every key. If one of these versions wrote to
+  a log, look for keys in that log.
+
 ### Added
 
 - `select_at()` and `set_at()` of `NGAPPDU`, with the `inspect` feature: `select` and

@@ -87,9 +87,7 @@ pub fn handover_required(amf_ue_id: u64, ran_ue_id: u32) -> Result<NGAPPDU<'stat
 
 pub fn tunnel(address: Ipv4Addr, teid: u32) -> UPTransportLayerInformation<'static> {
     UPTransportLayerInformation::gTPTunnel(GTPTunnel {
-        transport_layer_address: TransportLayerAddress(oxirush_ngap::BitString::from(
-            address.octets(),
-        )),
+        transport_layer_address: TransportLayerAddress::from(address),
         gtp_teid: GTPTEID(teid.to_be_bytes()),
         ie_extensions: None,
     })

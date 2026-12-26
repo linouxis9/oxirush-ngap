@@ -221,3 +221,72 @@ fn an_extension_in_another_form_than_its_clause_is_read_and_noted() {
     let value = decode::<ULCPSecurityInformation>(&[0x80, 0x02, 0x00, 0x02, 0x01, 0x00]).unwrap();
     assert_eq!(encode(&value).unwrap(), [0x00, 0x02, 0x00]);
 }
+
+/// A later value of an extensible type is legal PER. A missing root index is not.
+#[test]
+fn time_to_wait_distinguishes_a_later_value_from_a_transfer_syntax_error() {
+    use oxirush_ngap::{Deviation, aper::check::answer, build_ngap, ngap::*};
+
+    let mut pdu = build_ngap!(
+        NGSetupFailure,
+        Cause(Cause::misc(CauseMisc::unspecified)),
+        TimeToWait(TimeToWait::v60s),
+    )
+    .unwrap();
+    let mut ies = pdu.protocol_ies().unwrap().into_owned();
+    assert_eq!(&*ies.0[1].value, [0x50]);
+    assert!(pdu.check().unwrap().is_empty());
+    ies.0[1].value = vec![0x60].into();
+    pdu.set_protocol_ies(ies.clone()).unwrap();
+    let deviations = pdu.check().unwrap();
+    assert!(matches!(
+        deviations.as_slice(),
+        [Deviation::UndecodableIe { id: 107, .. }]
+    ));
+    assert_eq!(
+        answer(&deviations),
+        Some((CauseProtocol::transfer_syntax_error, true))
+    );
+    ies.0[1].value = vec![0x80].into();
+    pdu.set_protocol_ies(ies).unwrap();
+    let deviations = pdu.check().unwrap();
+    assert!(matches!(
+        deviations.as_slice(),
+        [Deviation::OutsideRoot { id: 107, .. }]
+    ));
+    assert_eq!(answer(&deviations), None);
+}
+
+/// TS 38.413, 10.3: a receiver does not comprehend a value that a later version adds after
+/// the extension marker, and acts on it by the criticality of the IE. The Cause of a UE
+/// CONTEXT RELEASE REQUEST has the criticality `ignore`.
+#[test]
+fn a_later_cause_follows_the_criticality_of_its_ie() {
+    use oxirush_ngap::{Deviation, build_ngap, ie, ngap::*};
+    let mut pdu = build_ngap!(
+        UEContextReleaseRequest,
+        AMF_UE_NGAP_ID(42u64),
+        RAN_UE_NGAP_ID(7u32),
+        Cause(Cause::misc(CauseMisc::unspecified)),
+    )
+    .unwrap();
+    let mut ies = pdu.protocol_ies().unwrap().into_owned();
+    // Three bits for the alternative radioNetwork, the extension bit of its values, and 20,
+    // the first number that this version does not have
+    ies.0[2].value = vec![0b0001_0010, 0b1000_0000].into();
+    pdu.set_protocol_ies(ies).unwrap();
+
+    let deviations = pdu.check().unwrap();
+    let [deviation @ Deviation::OutsideRoot { .. }] = &deviations[..] else {
+        panic!("{deviations:?}");
+    };
+    assert_eq!(
+        deviation.to_string(),
+        "Cause (IE 15), at position 2, has a value of a later version of its type: the type \
+         has no index 20 after its extension marker",
+    );
+    assert_eq!((deviation.cause(), deviation.rejects()), (None, false));
+    let error = pdu.ie::<ie::Cause>().unwrap().unwrap_err();
+    assert!(error.is_of_later_version());
+    assert_eq!(Deviation::of(&error).as_ref(), Some(deviation));
+}

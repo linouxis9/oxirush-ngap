@@ -460,6 +460,40 @@ fn the_identifiers_of_the_registry_are_the_constants_of_the_bindings() {
     assert!(procedures > 50, "{procedures}");
 }
 
+/// `open` cannot decode the container without the tables of S1AP. It leaves the octets
+/// under its name, and `from_tree` writes them.
+#[test]
+fn unregistered_handover_containers_preserve_both_raw_forms() {
+    use oxirush_aper::{inspect::message_in_one_pass, protocol::Pdu};
+
+    let ie = "SourceToTarget-TransparentContainer";
+    let name = "SourceeNB-ToTargeteNB-TransparentContainer";
+    let pdu = NGAPPDU::from_tree(
+        &oxirush_ngap::tree!({"message": "HandoverRequired", "ies": [
+            {(ie): "0102"},
+        ]}),
+    )
+    .unwrap();
+    let mut tree = pdu.to_tree();
+    inspect::open(&mut tree, &format!("/ngap/{ie}/{name}")).unwrap();
+    assert_eq!(tree["ies"][0][ie][name], oxirush_ngap::tree!("0102"));
+    // The two forms of the octets. The message is written in one pass, and a debug build
+    // compares it with what the view of the tree writes.
+    for octets in [
+        oxirush_ngap::tree!("0102"),
+        oxirush_ngap::tree!({"octets": "0102"}),
+    ] {
+        tree["ies"][0][ie][name] = octets;
+        let message = message_in_one_pass(inspect::__tables(), &tree);
+        assert_eq!(
+            message.as_deref(),
+            Some(Pdu::value(&pdu).as_ref()),
+            "{tree}"
+        );
+        assert_eq!(NGAPPDU::from_tree(&tree).unwrap(), pdu, "{tree}");
+    }
+}
+
 /// The handover container of S1AP that the IE may carry is written by the name of
 /// its type once the program registers the tables of oxirush-s1ap: before, the name is
 /// refused with the call that registers them. No test of this file registers them.
@@ -578,7 +612,7 @@ fn the_additional_information_of_qos_flows_has_the_type_of_what_it_extends() {
                 "pDUSessionResourceReleaseCommandTransfer": {
                     "cause": {"nas": "normal-release"},
                     "iE-Extensions": [
-                        {"QosFlowAdditionalInfoList": flows(container), "criticality": "ignore"},
+                        {"QosFlowAdditionalInfoList": flows(container)},
                     ],
                 },
             }]},
@@ -612,7 +646,7 @@ fn the_additional_information_of_qos_flows_has_the_type_of_what_it_extends() {
             {"PDUSessionResourceReleasedListRelRes": [{
                 "pDUSessionID": 5,
                 "pDUSessionResourceReleaseResponseTransfer": {"iE-Extensions": [
-                    {"QosFlowAdditionalInfoList": flows(container), "criticality": "ignore"},
+                    {"QosFlowAdditionalInfoList": flows(container)},
                 ]},
             }]},
         ]})
@@ -832,4 +866,48 @@ fn select_at_and_set_at_read_and_write_what_the_tree_of_the_pdu_does() {
             }
         }
     }
+}
+
+/// Editing one field must preserve unrelated IE values and their order, even when
+/// the message has repeated IDs or an unknown open type split into PER fragments.
+#[test]
+fn editing_a_cause_preserves_fragmented_and_noncanonical_ies() {
+    let wire = hex::decode("002a4015000003000a0002002a005500020007000f40020500").unwrap();
+    let mut pdu = NGAPPDU::decode(&wire).unwrap();
+    let mut ies = pdu.protocol_ies().unwrap().into_owned();
+    let canonical = ies.0[1].clone();
+    // The value still reads as 7, but its padding bit is set.
+    ies.0[1].value = vec![0x01, 7].into();
+    ies.0.insert(
+        2,
+        ProtocolIEField {
+            id: ProtocolIEID(65000),
+            criticality: Criticality::Ignore,
+            value: vec![0xcc; 16_384].into(),
+        },
+    );
+    ies.0.insert(3, canonical);
+    pdu.set_protocol_ies(ies).unwrap();
+
+    let wire = pdu.encode().unwrap();
+    let mut received = NGAPPDU::decode(&wire).unwrap();
+    let ids = tree::Path::new("/ngap/RAN-UE-NGAP-ID").unwrap();
+    let selected = received.select_at(&ids).unwrap();
+    assert_eq!(selected.len(), 2);
+    assert_eq!(
+        selected,
+        select(&received.to_tree(), "/ngap/RAN-UE-NGAP-ID")
+    );
+
+    let before = received.protocol_ies().unwrap().into_owned();
+    let cause = tree::Path::new("/ngap/Cause/radioNetwork").unwrap();
+    received.set_at(&cause, tree!("unspecified")).unwrap();
+    let after = received.protocol_ies().unwrap();
+    assert_eq!(after.0.len(), 5);
+    assert_eq!(before.0[..4], after.0[..4]);
+    assert_eq!(received.select_at(&cause).unwrap(), [tree!("unspecified")]);
+    let edited = received.encode().unwrap();
+    // The final IE is the two-octet Cause.
+    assert_ne!(before.0[4].value, after.0[4].value);
+    assert!(wire[..wire.len() - 2] == edited[..edited.len() - 2]);
 }

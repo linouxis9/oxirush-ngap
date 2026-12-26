@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use oxirush_ngap::ngap::NGAPPDU;
-use oxirush_ngap::{Deviation, Fault};
+use oxirush_ngap::{Deviation, ErrorKind, Fault};
 use serde_json::{Value, json};
 
 /// What the crate reads of `octets`, as one line of JSON.
@@ -60,10 +60,13 @@ fn reading(octets: &[u8]) -> Value {
                 .collect();
             entry["ies"] = json!(ies);
         }
-        // A PRIVATE MESSAGE has a container of private IEs, which the
-        // comparison does not read
+        // A PRIVATE MESSAGE has private IEs. Every other container must decode.
+        Err(error) if error.kind() == ErrorKind::WrongMessage => {
+            entry["private"] = json!(true);
+            return entry;
+        }
         Err(error) => {
-            entry["container"] = json!(error.to_string());
+            entry["error"] = json!(error.to_string());
             return entry;
         }
     }
@@ -89,6 +92,15 @@ fn reading(octets: &[u8]) -> Value {
         Err(error) => entry["error"] = json!(error.to_string()),
     }
     entry
+}
+
+#[test]
+fn a_malformed_ie_container_is_a_decode_error() {
+    // An ERROR INDICATION with an empty open type.
+    let entry = reading(&[0x00, 0x09, 0x40, 0x00]);
+    assert_eq!(entry["message"], "ErrorIndication");
+    assert!(entry["error"].is_string());
+    assert!(entry.get("private").is_none());
 }
 
 /// The output of `command`, which must succeed.

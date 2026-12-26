@@ -31,6 +31,15 @@ class Compare(unittest.TestCase):
             self.assertNotIn('deadcafe', text)
             self.assertNotIn('feedface', text)
 
+    def test_matching_refusals_are_not_a_peer_difference(self):
+        message = dict(octets='01', pdu=0, procedure=9, message='ErrorIndication',
+                       ies=[dict(id=85, value='0007')])
+        ours = dict(octets='02', message='UEContextReleaseRequest', error='invalid container')
+        theirs = dict(octets='02', accepted=False, error='invalid container')
+        result = self.compare([(message, dict(message, accepted=True)), (ours, theirs)])
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(self.report)[1]['outcome'], 'both-refuse')
+
     def test_requires_an_ie_comparison(self):
         message = dict(octets='00', pdu=0, procedure=9, message='ErrorIndication', ies=[])
         result = self.compare([(message, dict(message, accepted=True))])

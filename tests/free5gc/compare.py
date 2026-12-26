@@ -14,6 +14,7 @@ import os
 import re
 import sys
 
+
 def differences(ours, theirs):
     """Return the differences for one PDU and the number of IE values compared."""
     why = ours.get('error')
@@ -29,7 +30,7 @@ def differences(ours, theirs):
         return [('message', f'message: crate {ours["message"]} ({ours["pdu"]}, {ours["procedure"]}), free5GC {theirs["type"]} ({theirs["pdu"]}, {theirs["procedure"]})')], 0
     found = []
     name = ours['message']
-    if 'container' in ours:
+    if ours.get('private'):
         # A message of no container of protocol IEs: its type and procedure code alone
         return found, 0
     mine = collections.defaultdict(list)
@@ -104,14 +105,16 @@ def main():
         found, values = differences(ours, theirs)
         compared_values += values
         if not theirs['accepted'] and panicked(theirs['error']):
-            counts['free5gc-panic'] += 1
+            outcome = 'free5gc-panic'
         elif 'error' in ours and not theirs['accepted']:
-            counts['both-refuse'] += 1
+            outcome = 'both-refuse'
         elif not found:
-            counts['agree'] += 1
+            outcome = 'agree'
         else:
-            counts[found[0][0] if found[0][0].endswith('refuses') else 'differs'] += 1
-        entry = {'position': position, 'message': ours.get('message'), 'differences': []}
+            outcome = found[0][0] if found[0][0].endswith('refuses') else 'differs'
+        counts[outcome] += 1
+        entry = {'position': position, 'message': ours.get('message'),
+                 'outcome': outcome, 'differences': []}
         for kind, text in found:
             row = known.explain(kind, text)
             # The output can be uploaded by CI. Do not retain raw IE values or peer errors.

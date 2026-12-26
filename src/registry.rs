@@ -91,7 +91,7 @@ oxirush_aper::__procedures! {
     86 AIOTSessionReleaseRequest reject { InitiatingMessage AIOTSessionReleaseRequest "AIOTSessionReleaseRequest" [467 reject mandatory, 466 reject mandatory, 465 reject mandatory]; }
 }
 oxirush_aper::__ies! {
-    protocol Ngap "NGAP";
+    protocol Ngap "NGAP", bindings ngap;
     0 "AllowedNSSAI" crate::ngap::AllowedNSSAI => AllowedNSSAI;
     1 "AMFName" crate::ngap::AMFName<'a> => AMFName;
     2 "AMFOverloadResponse" crate::ngap::OverloadResponse => AMFOverloadResponse;
@@ -234,7 +234,7 @@ oxirush_aper::__ies! {
     141 "WarningAreaCoordinates" crate::ngap::WarningAreaCoordinates<'a> => WarningAreaCoordinates;
     142 "PDUSessionResourceSecondaryRATUsageList" crate::ngap::PDUSessionResourceSecondaryRATUsageList<'a> => PDUSessionResourceSecondaryRATUsageList;
     143 "HandoverFlag" crate::ngap::HandoverFlag => HandoverFlag;
-    144 "SecondaryRATUsageInformation" crate::ngap::SecondaryRATUsageInformation<'a>;
+    144 "SecondaryRATUsageInformation" crate::ngap::SecondaryRATUsageInformation;
     145 "PDUSessionResourceReleaseResponseTransfer" oxirush_aper::Octets<'a>, crate::ngap::PDUSessionResourceReleaseResponseTransfer;
     146 "RedirectionVoiceFallback" crate::ngap::RedirectionVoiceFallback => RedirectionVoiceFallback;
     147 "UERetentionInformation" crate::ngap::UERetentionInformation => UERetentionInformation;
@@ -357,8 +357,8 @@ oxirush_aper::__ies! {
     264 "UERadioCapabilityID" crate::ngap::UERadioCapabilityID<'a> => UERadioCapabilityID;
     265 "UERadioCapability-EUTRA-Format" crate::ngap::UERadioCapability<'a> => UERadioCapability_EUTRA_Format;
     266 "DAPSRequestInfo" crate::ngap::DAPSRequestInfo;
-    267 "DAPSResponseInfoList" crate::ngap::DAPSResponseInfoList<'a>;
-    268 "EarlyStatusTransfer-TransparentContainer" crate::ngap::EarlyStatusTransferTransparentContainer<'a> => EarlyStatusTransfer_TransparentContainer;
+    267 "DAPSResponseInfoList" crate::ngap::DAPSResponseInfoList;
+    268 "EarlyStatusTransfer-TransparentContainer" crate::ngap::EarlyStatusTransferTransparentContainer => EarlyStatusTransfer_TransparentContainer;
     269 "NotifySourceNGRANNode" crate::ngap::NotifySourceNGRANNode => NotifySourceNGRANNode;
     270 "ExtendedSliceSupportList" crate::ngap::ExtendedSliceSupportList;
     271 "ExtendedTAISliceSupportList" crate::ngap::ExtendedSliceSupportList;
@@ -475,7 +475,7 @@ oxirush_aper::__ies! {
     388 "RAN-TSSRequestType" crate::ngap::RANTSSRequestType => RAN_TSSRequestType;
     389 "RAN-TSSScope" crate::ngap::RANTSSScope => RAN_TSSScope;
     390 "ClockQualityReportingControlInfo" crate::ngap::ClockQualityReportingControlInfo<'a>;
-    391 "RANfeedbacktype" crate::ngap::RANfeedbacktype<'a>;
+    391 "RANfeedbacktype" crate::ngap::RANfeedbacktype;
     392 "QoSFlowTSCList" crate::ngap::QoSFlowTSCList;
     393 "TSCTrafficCharacteristicsFeedback" crate::ngap::TSCTrafficCharacteristicsFeedback;
     394 "DownlinkTLContainer" crate::ngap::TLContainer<'a> => DownlinkTLContainer;
@@ -505,12 +505,12 @@ oxirush_aper::__ies! {
     418 "BroadcastTransportRequestTransfer" oxirush_aper::Octets<'a>, crate::ngap::BroadcastTransportRequestTransfer<'a> => BroadcastTransportRequestTransfer;
     419 "BroadcastTransportResponseTransfer" oxirush_aper::Octets<'a>, crate::ngap::BroadcastTransportResponseTransfer => BroadcastTransportResponseTransfer;
     420 "TimeBasedHandoverInformation" crate::ngap::TimeBasedHandoverInformation;
-    421 ignore "DLDiscarding" crate::ngap::DLDiscarding<'a> => DLDiscarding;
+    421 ignore "DLDiscarding" crate::ngap::DLDiscarding => DLDiscarding;
     422 "PDUsetQoSParameters" crate::ngap::PDUsetQoSParameters;
     423 "PDUSetbasedHandlingIndicator" crate::ngap::PDUSetbasedHandlingIndicator;
     424 "N6JitterInformation" crate::ngap::N6JitterInformation;
     425 "ECNMarkingorCongestionInformationReportingRequest" crate::ngap::ECNMarkingorCongestionInformationReportingRequest;
-    426 "ECNMarkingorCongestionInformationReportingStatus" crate::ngap::ECNMarkingorCongestionInformationReportingStatus<'a>;
+    426 "ECNMarkingorCongestionInformationReportingStatus" crate::ngap::ECNMarkingorCongestionInformationReportingStatus;
     427 "ERedCapIndication" crate::ngap::ERedCapIndication => ERedCapIndication;
     428 "XrDeviceWith2Rx" crate::ngap::XrDeviceWith2Rx => XrDeviceWith2Rx;
     429 "UserPlaneErrorIndicator" crate::ngap::UserPlaneErrorIndicator;

@@ -205,7 +205,6 @@ oxirush_aper::__extension_sets! {
     "HandoverResourceAllocationUnsuccessfulTransfer" [];
     "ImmediateMDTNr" [];
     "InfoOnRecommendedCellsAndRANNodesForPaging" [];
-    "IntendedServiceAreaCoordinates" [];
     "InterSystemFailureIndication" [];
     "InterSystemHOReport" [];
     "IntersystemCellActivationReply" [];
@@ -248,8 +247,10 @@ oxirush_aper::__extension_sets! {
     "MBSDistributionSetupUnsuccessfulTransfer" [];
     "MBSMappingandDataForwardingRequestItem" [];
     "MBSQoSFlowsToBeSetupItem" [];
-    "MBSServiceAreaInformationItem" [449 ignore optional];
+    "MBSServiceAreaInformation" [449 ignore optional];
+    "MBSServiceAreaInformationItem" [];
     "MBSSessionFailedtoSetupItem" [];
+    "MBSSessionID" [];
     "MBSSessionReleaseResponseTransfer" [];
     "MBSSessionSetupOrModFailureTransfer" [];
     "MBSSessionSetupOrModResponseTransfer" [];
@@ -433,7 +434,7 @@ oxirush_aper::__extension_sets! {
     "SensorMeasurementConfiguration" [];
     "ServedGUAMIItem" [176 ignore optional, 442 ignore optional];
     "ServiceAreaInformationItem" [];
-    "SgNBUEX2APID" [];
+    "SharedNGUMulticastTNLInformation" [];
     "SliceMDTItem" [];
     "SliceOverloadItem" [];
     "SliceSupportItem" [];

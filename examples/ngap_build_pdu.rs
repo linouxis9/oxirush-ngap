@@ -1,218 +1,131 @@
-//! Build NGAP PDUs using `build_ngap!` and `Ie::field`.
+//! Build and check NGAP messages and construct a standalone IE.
 //!
-//! The examples cover simple and complex context setup, UE release, handover
-//! outcomes, failure handling, and standalone IE construction. The macro
-//! invocations hide numeric IDs and open-type encoding; the commented
-//! construction at the end shows the equivalent generated types.
+//! The request builders in `common` also encode the transfers inside each message.
+//! See `ngap_decode_manually` for an example without macros.
 
-use oxirush_ngap::helpers::*;
+mod common;
+
+use std::net::Ipv4Addr;
+
+use common::tunnel;
 use oxirush_ngap::ngap::*;
-use oxirush_ngap::{Error, Ie, build_ngap, ie};
+use oxirush_ngap::{Error, Ie, build_ngap, encode, ie};
 
 fn main() -> Result<(), Error> {
-    // ── 1. Simple: InitialContextSetupResponse ─────────────────────────────
-
     let amf_ue_id: u64 = 1;
     let ran_ue_id: u32 = 0;
 
-    // The message, after the criticality of the PDU where it is not that of
-    // its procedure, then each IE with its criticality.
-    let pdu = build_ngap!(REJECT InitialContextSetupResponse,
-        IGNORE AMF_UE_NGAP_ID(amf_ue_id),
-        IGNORE RAN_UE_NGAP_ID(ran_ue_id),
-        IGNORE PDUSessionResourceSetupListCxtRes(session_setup_response_list()),
+    // The macro uses the criticalities from TS 38.413.
+    let pdu = build_ngap!(
+        InitialContextSetupResponse,
+        AMF_UE_NGAP_ID(amf_ue_id),
+        RAN_UE_NGAP_ID(ran_ue_id),
+        PDUSessionResourceSetupListCxtRes(session_setup_response_list()?),
     )?;
 
-    println!("=== 1. InitialContextSetupResponse ===");
     print_and_encode(&pdu)?;
 
-    // ── 2. UEContextReleaseRequest with Cause ──────────────────────────────
-
-    let pdu = build_ngap!(IGNORE UEContextReleaseRequest,
-        REJECT AMF_UE_NGAP_ID(amf_ue_id),
-        REJECT RAN_UE_NGAP_ID(ran_ue_id),
-        IGNORE Cause(Cause::radioNetwork(CauseRadioNetwork::user_inactivity)),
+    let pdu = build_ngap!(
+        UEContextReleaseRequest,
+        AMF_UE_NGAP_ID(amf_ue_id),
+        RAN_UE_NGAP_ID(ran_ue_id),
+        Cause(CauseRadioNetwork::user_inactivity),
     )?;
 
-    println!("\n=== 2. UEContextReleaseRequest ===");
     print_and_encode(&pdu)?;
 
-    // ── 3. Complex: InitialContextSetupRequest with PDU session + security ─
-    //
-    // NGAP carries the optional 5GS NAS PDU inside a PDU-session item. This
-    // demonstrates that nested payload, fixed-size security key, GUAMI, NSSAI,
-    // and UE security capabilities.
+    // The two requests use the same session and QoS flow.
+    print_and_encode(&common::context_request(amf_ue_id, ran_ue_id)?)?;
+    print_and_encode(&common::handover_required(amf_ue_id, ran_ue_id)?)?;
 
-    let network = plmn("208", "93")?;
-    let sessions = session_setup_request_list(vec![0x7e, 0x00, 0x42]);
-    let bit_rate = UEAggregateMaximumBitRate {
-        ue_aggregate_maximum_bit_rate_dl: BitRate(1_000_000_000),
-        ue_aggregate_maximum_bit_rate_ul: BitRate(500_000_000),
+    // The target gNB supplies the RRC container. These bytes are a placeholder.
+    let to_source = TargetNGRANNodeToSourceNGRANNodeTransparentContainer {
+        rrc_container: RRCContainer::from(vec![0xaa, 0xbb]),
         ie_extensions: None,
     };
-    let allowed_slice = AllowedNSSAIItem {
-        s_nssai: s_nssai(1, Some([0x00, 0x00, 0x01])),
-        ie_extensions: None,
-    };
-
-    let pdu = build_ngap!(REJECT InitialContextSetupRequest,
-        // The UE, on each side of the interface
-        REJECT AMF_UE_NGAP_ID(amf_ue_id),
-        REJECT RAN_UE_NGAP_ID(ran_ue_id),
-
-        // Its bit rate, its AMF, its sessions and its slices
-        REJECT UEAggregateMaximumBitRate(bit_rate),
-        REJECT GUAMI(guami(network, 1, 1, 0)?),
-        REJECT PDUSessionResourceSetupListCxtReq(sessions),
-        REJECT AllowedNSSAI(AllowedNSSAI(vec![allowed_slice])),
-
-        // Its security capabilities and its key
-        REJECT UESecurityCapabilities(ue_security_capabilities(&[0xf0, 0xf0])),
-        REJECT SecurityKey([0; 32]),
+    let pdu = build_ngap!(
+        HandoverRequestAcknowledge,
+        AMF_UE_NGAP_ID(amf_ue_id),
+        RAN_UE_NGAP_ID(ran_ue_id),
+        PDUSessionResourceAdmittedList(admitted_sessions()?),
+        TargetToSource_TransparentContainer(encode(&to_source)?),
     )?;
 
-    println!("\n=== 3. InitialContextSetupRequest (complex) ===");
     print_and_encode(&pdu)?;
 
-    // ── 4. Handover: procedure name differs from message name ──────────────
-    //
-    // HandoverPreparation procedure → HandoverRequired message. The target gNB
-    // and PDU-session resource list are mandatory NGAP IEs.
+    let pdu = build_ngap!(NGSetupFailure, Cause(CauseMisc::unknown_PLMN_or_SNPN),)?;
 
-    let target_gnb = GlobalRANNodeID::globalGNB_ID(global_gnb_id(network, 0x123456, 24)?);
-    let target_area = tai(network, [0x00, 0x00, 0x01]);
-    let target = TargetID::targetRANNodeID(TargetRANNodeID {
-        global_ran_node_id: target_gnb,
-        selected_tai: target_area,
-        ie_extensions: None,
-    });
-    let cause = Cause::radioNetwork(CauseRadioNetwork::handover_desirable_for_radio_reason);
-
-    let pdu = build_ngap!(REJECT HandoverRequired,
-        REJECT AMF_UE_NGAP_ID(amf_ue_id),
-        REJECT RAN_UE_NGAP_ID(ran_ue_id),
-
-        // The kind of handover, its cause and its target
-        REJECT HandoverType(HandoverType::intra5gs),
-        IGNORE Cause(cause),
-        REJECT TargetID(target),
-
-        // The sessions and the container that go to the target
-        REJECT PDUSessionResourceListHORqd(handover_required_sessions()),
-        REJECT SourceToTarget_TransparentContainer(vec![0x00, 0x01, 0x02]),
-    )?;
-
-    println!("\n=== 4. HandoverRequired (procedure=HandoverPreparation) ===");
     print_and_encode(&pdu)?;
 
-    // ── 5. SuccessfulOutcome + UnsuccessfulOutcome ─────────────────────────
-
-    let pdu = build_ngap!(REJECT HandoverRequestAcknowledge,
-        IGNORE AMF_UE_NGAP_ID(amf_ue_id),
-        IGNORE RAN_UE_NGAP_ID(ran_ue_id),
-
-        IGNORE PDUSessionResourceAdmittedList(admitted_sessions()),
-        REJECT TargetToSource_TransparentContainer(vec![0xAA, 0xBB]),
-    )?;
-
-    println!("\n=== 5. HandoverRequestAcknowledge (SuccessfulOutcome) ===");
-    print_and_encode(&pdu)?;
-
-    let pdu = build_ngap!(REJECT NGSetupFailure,
-        IGNORE Cause(Cause::misc(CauseMisc::unknown_PLMN_or_SNPN)),
-    )?;
-
-    println!("\n=== 5. NGSetupFailure (UnsuccessfulOutcome) ===");
-    print_and_encode(&pdu)?;
-
-    // ── 6. Ie::field for an IE built apart ──────────────────
-
+    // Construct one IE independently of the message.
     let cause_ie = ie::Cause::field(
         Criticality::Ignore,
         Cause::radioNetwork(CauseRadioNetwork::user_inactivity),
     )?;
 
-    println!("\n=== 6. Single IE (via Ie::field) ===");
     println!(
         "IE ID: {}, Criticality: {:?}",
         cause_ie.id.0, cause_ie.criticality
     );
 
-    // ── Equivalent hand-written code (for comparison) ──────────────────────
-    // Without macros, the same InitialContextSetupResponse (example 1) is:
-    //
-    //   let response = InitialContextSetupResponse {
-    //       protocol_ies: ProtocolIEContainer(vec![
-    //           ProtocolIEField {
-    //               id: ProtocolIEID(10),
-    //               criticality: Criticality::Ignore,
-    //               value: oxirush_ngap::encode(&AMFUENGAPID(1))?,
-    //           },
-    //           ProtocolIEField {
-    //               id: ProtocolIEID(85),
-    //               criticality: Criticality::Ignore,
-    //               value: oxirush_ngap::encode(&RANUENGAPID(0))?,
-    //           },
-    //           ProtocolIEField {
-    //               id: ProtocolIEID(75),
-    //               criticality: Criticality::Ignore,
-    //               value: oxirush_ngap::encode(&session_setup_response_list())?,
-    //           },
-    //       ]),
-    //   };
-    //   let pdu = NGAPPDU::successfulOutcome(SuccessfulOutcome {
-    //       procedure_code: ProcedureCode(14),
-    //       criticality: Criticality::Reject,
-    //       value: oxirush_ngap::encode(&response)?,
-    //   });
     Ok(())
 }
 
-fn session_setup_response_list() -> PDUSessionResourceSetupListCxtRes<'static> {
-    PDUSessionResourceSetupListCxtRes(vec![PDUSessionResourceSetupItemCxtRes {
-        pdu_session_id: PDUSessionID(1),
-        pdu_session_resource_setup_response_transfer: vec![0x01].into(),
+// Each response item carries an encoded transfer.
+fn session_setup_response_list() -> Result<PDUSessionResourceSetupListCxtRes<'static>, Error> {
+    let flow = AssociatedQosFlowItem {
+        qos_flow_identifier: QosFlowIdentifier(1),
+        qos_flow_mapping_indication: None,
         ie_extensions: None,
-    }])
+    };
+    let transfer = PDUSessionResourceSetupResponseTransfer {
+        dl_qos_flow_per_tnl_information: QosFlowPerTNLInformation {
+            up_transport_layer_information: tunnel(Ipv4Addr::new(10, 0, 0, 2), 2),
+            associated_qos_flow_list: AssociatedQosFlowList(vec![flow]),
+            ie_extensions: None,
+        },
+        additional_dl_qos_flow_per_tnl_information: None,
+        security_result: None,
+        qos_flow_failed_to_setup_list: None,
+        ie_extensions: None,
+    };
+    let item = PDUSessionResourceSetupItemCxtRes {
+        pdu_session_id: PDUSessionID(1),
+        pdu_session_resource_setup_response_transfer: encode(&transfer)?.into(),
+        ie_extensions: None,
+    };
+    Ok(PDUSessionResourceSetupListCxtRes(vec![item]))
 }
 
-fn session_setup_request_list(nas: Vec<u8>) -> PDUSessionResourceSetupListCxtReq<'static> {
-    PDUSessionResourceSetupListCxtReq(vec![PDUSessionResourceSetupItemCxtReq {
-        pdu_session_id: PDUSessionID(1),
-        nas_pdu: Some(NASPDU::from(nas)),
-        s_nssai: s_nssai(1, Some([0x00, 0x00, 0x01])),
-        pdu_session_resource_setup_request_transfer: vec![0x01].into(),
+fn admitted_sessions() -> Result<PDUSessionResourceAdmittedList<'static>, Error> {
+    let flow = QosFlowItemWithDataForwarding {
+        qos_flow_identifier: QosFlowIdentifier(1),
+        data_forwarding_accepted: None,
         ie_extensions: None,
-    }])
-}
-
-fn handover_required_sessions() -> PDUSessionResourceListHORqd<'static> {
-    PDUSessionResourceListHORqd(vec![PDUSessionResourceItemHORqd {
-        pdu_session_id: PDUSessionID(1),
-        handover_required_transfer: vec![0x01].into(),
+    };
+    let transfer = HandoverRequestAcknowledgeTransfer {
+        dl_ngu_up_tnl_information: tunnel(Ipv4Addr::new(10, 0, 0, 3), 3),
+        dl_forwarding_up_tnl_information: None,
+        security_result: None,
+        qos_flow_setup_response_list: QosFlowListWithDataForwarding(vec![flow]),
+        qos_flow_failed_to_setup_list: None,
+        data_forwarding_response_drb_list: None,
         ie_extensions: None,
-    }])
-}
-
-fn admitted_sessions() -> PDUSessionResourceAdmittedList<'static> {
-    PDUSessionResourceAdmittedList(vec![PDUSessionResourceAdmittedItem {
+    };
+    let item = PDUSessionResourceAdmittedItem {
         pdu_session_id: PDUSessionID(1),
-        handover_request_acknowledge_transfer: vec![0x01].into(),
+        handover_request_acknowledge_transfer: encode(&transfer)?.into(),
         ie_extensions: None,
-    }])
+    };
+    Ok(PDUSessionResourceAdmittedList(vec![item]))
 }
 
 fn print_and_encode(pdu: &NGAPPDU<'_>) -> Result<(), Error> {
-    // Display example: "NGSetupRequest (procedure 21, initiating message)".
-    println!("{pdu}");
-    println!(
-        "  message: {:?}  direction: {}  code: {}",
-        pdu.kind(),
-        pdu.direction(),
-        pdu.procedure_code()
-    );
-
     let bytes = pdu.encode()?;
-    println!("  APER ({} bytes): {}", bytes.len(), hex::encode(&bytes));
+    let decoded = NGAPPDU::decode(&bytes)?;
+    assert_eq!(decoded.kind(), pdu.kind());
+    assert!(decoded.check()?.is_empty());
+    // Encoded PDUs can contain keys. Print only the message summary and its length.
+    println!("{decoded}, {} bytes", bytes.len());
     Ok(())
 }

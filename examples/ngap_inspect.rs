@@ -1,5 +1,5 @@
-//! Decode an NGAP PDU, print its values with their paths, edit one IE, add two and encode
-//! it again.
+//! Decodes a PDU, prints each value with its path, edits one IE, adds two and encodes the
+//! PDU again.
 //!
 //! ```sh
 //! cargo run --example ngap_inspect --features inspect
@@ -16,8 +16,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let pdu = NGAPPDU::decode(&wire)?;
     let mut tree = pdu.to_tree();
 
-    // The message by the name that ASN.1 gives it, then each value with the path that
-    // selects it: `/ngap` stands for the IEs of the message, and an IE goes by its name.
+    // The name of the message, then each value with its path.
     let set = Ngap::object_set(pdu.direction(), pdu.procedure_code());
     let name = set.expect("a message of the specification").name;
     println!("{name}");
@@ -32,26 +31,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!(inspect::select(&tree, &tac)?, [&tree!(0x60b72f)]);
     assert_eq!(inspect::select(&tree, &plmn)?, [&tree!("208-93")]);
 
-    // Edit an IE through its value. The other IEs are encoded to the octets received.
+    // Edit an IE. The other IEs keep their octets.
     inspect::set(&mut tree, &tac, tree!(7))?;
     inspect::set(&mut tree, &plmn, tree!("001-01"))?;
 
-    // Add an IE at the end, by its name: its value has the type of the IE, here a
-    // PrintableString. The message does not assign it a criticality.
-    let name = tree!({"RANNodeName": "gnb-1", "criticality": "ignore"});
-    inspect::insert(&mut tree, "/ngap/-", name)?;
+    // The NG Setup object set places the node name before the tracking areas.
+    let name = tree!({"RANNodeName": "gnb-1"});
+    inspect::insert(&mut tree, "/ngap/SupportedTAList", name)?;
 
-    // Add given octets as an IE, before the paging DRX.
+    // Add an unknown IE as octets, before the paging DRX.
     let unknown = tree!({"60000": {"octets": "C0FFEE"}, "criticality": "ignore"});
     inspect::insert(&mut tree, "/ngap/DefaultPagingDRX", unknown)?;
 
-    // Encode the tree again.
+    // Encode the tree.
     let edited = NGAPPDU::from_tree(&tree)?;
-    println!("{}", hex::encode_upper(edited.encode()?));
+    let octets = edited.encode()?;
+    let received = NGAPPDU::decode(&octets)?;
+    let deviations = received.check()?;
+    assert_eq!(deviations.len(), 1);
+    assert_eq!(
+        deviations[0].ie(),
+        Some((60000, oxirush_ngap::Criticality::Ignore))
+    );
+    assert!(!deviations[0].rejects());
+    println!("Edited {received}, {} bytes", octets.len());
 
-    // The IE that was not edited is the octets that were received.
-    let (before, after) = (pdu.protocol_ies()?, edited.protocol_ies()?);
-    assert_eq!(before.0[0].value, after.0[0].value);
+    // An IE that was not edited has the same octets.
+    let (before, after) = (pdu.protocol_ies()?, received.protocol_ies()?);
+    assert_eq!(before.0[0], after.0[0]);
+    assert_eq!(before.0[2], after.0[4]);
+    assert_eq!(&*after.0[3].value, [0xc0, 0xff, 0xee]);
 
     Ok(())
 }

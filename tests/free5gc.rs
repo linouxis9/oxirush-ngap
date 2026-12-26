@@ -15,28 +15,21 @@
    limitations under the License.
 */
 
-//! The PDUs of a corpus as the NGAP library of free5GC reads them and as this crate reads
-//! them, compared IE by IE.
+//! Compare the NGAP message and its IE values with free5GC ngap v1.2.0.
 //!
-//! The crate's reading of each PDU is its type, its procedure code, its IEs in the order
-//! of the PDU with the octets of each value, and what `check()` finds (of a PDU whose
-//! message has no container of protocol IEs, its type and procedure code); the program of
-//! `tests/free5gc/` writes what free5GC's library reads of the same octets, and
-//! `tests/free5gc/compare.py` compares the two: whether each reads the PDU, its message,
-//! and the value of each IE, by its id. A difference that `tests/free5gc/known.tsv` does not
-//! explain fails the test. The library is that of free5GC v4.3.0's AMF, at the version of
-//! `tests/free5gc/go.mod`, which `go` fetches.
+//! The test requires Go and Python 3. Use `NGAP_FREE5GC_CORPUS` to select a
+//! tab-separated corpus with a hexadecimal PDU in the last column. The default
+//! corpus is `tests/wireshark/corpus.tsv`.
 //!
-//! The test needs `go` and `python3`, and runs with `--ignored`:
-//! `NGAP_FREE5GC_CORPUS=<rows> NGAP_FREE5GC_OUTPUT=<directory> cargo test --test free5gc
-//! -- --ignored`, a PDU a row with its octets in the last column; without
-//! `NGAP_FREE5GC_CORPUS`, the PDUs are those of `tests/wireshark/corpus.tsv`.
+//! `NGAP_FREE5GC_OUTPUT` selects the report directory. Each unexplained
+//! difference fails the test. The summary counts caught Go panics separately.
 
-use std::fmt::Write as _;
+use std::io::{BufWriter, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 use oxirush_ngap::ngap::NGAPPDU;
+use oxirush_ngap::{Deviation, Fault};
 use serde_json::{Value, json};
 
 /// What the crate reads of `octets`, as one line of JSON.
@@ -76,11 +69,22 @@ fn reading(octets: &[u8]) -> Value {
     }
     match pdu.check() {
         Ok(deviations) => {
-            let found: Vec<Value> = deviations
-                .iter()
-                .map(|deviation| json!({"kind": format!("{deviation:?}").split([' ', '{', '(']).next().unwrap_or(""), "text": deviation.to_string()}))
-                .collect();
-            entry["check"] = json!(found);
+            let mut trailing = Vec::new();
+            for deviation in deviations {
+                match &deviation {
+                    Deviation::UndecodableIe { .. } => {
+                        entry["error"] = json!(deviation.to_string());
+                        break;
+                    }
+                    Deviation::NotCanonical {
+                        ie: Some((id, _, _)),
+                        fault: Fault::TrailingOctets,
+                        ..
+                    } => trailing.push(*id),
+                    _ => {}
+                }
+            }
+            entry["trailing"] = json!(trailing);
         }
         Err(error) => entry["error"] = json!(error.to_string()),
     }
@@ -113,19 +117,6 @@ fn free5gc_reads_the_pdus_as_the_crate_does() {
     );
     std::fs::create_dir_all(&out).expect("the output directory");
 
-    let rows = std::fs::read_to_string(&corpus).expect("the corpus");
-    let mut lines = String::new();
-    for row in rows
-        .lines()
-        .filter(|row| !row.is_empty() && !row.starts_with('#'))
-    {
-        let octets = row.split('\t').next_back().expect("a column");
-        let octets = hex::decode(octets).unwrap_or_else(|error| panic!("{row}: {error}"));
-        writeln!(lines, "{}", reading(&octets)).expect("a line");
-    }
-    let readings = out.join("crate.jsonl");
-    std::fs::write(&readings, lines).expect("the crate's readings");
-
     // The library at the version of go.mod, the ids of its fields, and what it reads
     let module: Value = serde_json::from_slice(&output(
         Command::new("go")
@@ -148,23 +139,34 @@ fn free5gc_reads_the_pdus_as_the_crate_does() {
             .arg(&corpus)
             .current_dir(&here),
     );
-    let theirs = out.join("free5gc.jsonl");
-    std::fs::write(&theirs, free5gc).expect("free5GC's readings");
+    let peer = std::str::from_utf8(&free5gc).expect("free5GC JSON lines");
+    let corpus = std::fs::read_to_string(&corpus).expect("the corpus");
+    let rows = corpus
+        .lines()
+        .filter(|row| !row.is_empty() && !row.starts_with('#'));
+    assert_eq!(rows.clone().count(), peer.lines().count(), "PDU count");
 
-    let status = Command::new("python3")
+    // Send the values directly to the comparator. They can include private data.
+    let mut compare = Command::new("python3")
         .arg("-I")
         .arg(here.join("compare.py"))
-        .arg("--crate")
-        .arg(&readings)
-        .arg("--free5gc")
-        .arg(&theirs)
         .arg("--known")
         .arg(here.join("known.tsv"))
         .arg("--output")
         .arg(&out)
-        .stdin(Stdio::null())
-        .status()
+        .stdin(Stdio::piped())
+        .spawn()
         .expect("python3 runs");
+    {
+        let mut input = BufWriter::new(compare.stdin.take().unwrap());
+        for (row, theirs) in rows.zip(peer.lines()) {
+            let value = row.split('\t').next_back().unwrap();
+            let octets = hex::decode(value).expect("a hexadecimal NGAP PDU");
+            writeln!(input, "[{},{theirs}]", reading(&octets)).expect("write the two readings");
+        }
+        input.flush().expect("send all comparisons");
+    }
+    let status = compare.wait().expect("wait for the comparison");
     assert!(
         status.success(),
         "free5GC and the crate differ: {}",

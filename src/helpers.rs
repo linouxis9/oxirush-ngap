@@ -211,12 +211,18 @@ pub fn global_gnb_id(
     })
 }
 
-/// Build an E-UTRA Cell Global Identifier from an ng-eNB ID and the cell that the rest
-/// of the 28 bits of the E-UTRA Cell Identity hold: the ng-eNB ID is its leftmost bits,
-/// 20, 18 or 21 as its alternative has them (TS 38.413 clauses 9.3.1.8 and 9.3.1.9).
+/// Builds an E-UTRA Cell Global Identifier from an ng-eNB ID and a cell number.
 ///
-/// An error of the kind `Argument` for a cell that does not fit in the bits after the
-/// ng-eNB ID, and for an ng-eNB ID of an extension.
+/// The ng-eNB ID occupies the leftmost bits of the 28-bit cell identity.
+/// A macro ng-eNB ID has 20 bits, a short macro ID 18 and a long macro ID 21
+/// (TS 38.413 §§9.3.1.8–9).
+///
+/// # Errors
+///
+/// Returns [`ErrorKind::Argument`] if the ng-eNB ID has the wrong width or is
+/// an extension, or if the cell number exceeds the remaining bits.
+///
+/// # Examples
 ///
 /// ```
 /// use oxirush_ngap::helpers::{eutra_cgi, plmn};
@@ -237,10 +243,10 @@ pub fn eutra_cgi(
     ng_enb_id: &NgENBID,
     cell_id: u16,
 ) -> Result<EUTRACGI, Error> {
-    let id = match ng_enb_id {
-        NgENBID::macroNgENB_ID(id)
-        | NgENBID::shortMacroNgENB_ID(id)
-        | NgENBID::longMacroNgENB_ID(id) => id,
+    let (id, name, bits) = match ng_enb_id {
+        NgENBID::macroNgENB_ID(id) => (id, "macroNgENB-ID", 20),
+        NgENBID::shortMacroNgENB_ID(id) => (id, "shortMacroNgENB-ID", 18),
+        NgENBID::longMacroNgENB_ID(id) => (id, "longMacroNgENB-ID", 21),
         NgENBID::choice_Extensions(_) => {
             return Err(Error::new(
                 ErrorKind::Argument,
@@ -248,7 +254,12 @@ pub fn eutra_cgi(
             ));
         }
     };
-    let bits = id.len() as u32;
+    if id.len() != bits as usize {
+        return Err(Error::new(
+            ErrorKind::Argument,
+            format!("invalid {name}: expected {bits} bits, found {}", id.len()),
+        ));
+    }
     let cell_id = fits("the cell of the ng-eNB", cell_id.into(), 28 - bits)?;
     let eci = (id.value() << (28 - bits)) | cell_id;
     Ok(EUTRACGI {

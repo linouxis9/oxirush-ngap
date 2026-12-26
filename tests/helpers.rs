@@ -111,6 +111,10 @@ fn each_ng_enb_id_has_its_bits_and_the_cell_the_rest() {
         (NgENBID::shortMacroNgENB_ID, 18),
         (NgENBID::longMacroNgENB_ID, 21),
     ] {
+        for width in (0..=64).filter(|width| *width != bits) {
+            let error = eutra_cgi(network, &ng_enb(Bits::low(1, width)), 0).unwrap_err();
+            assert_eq!(error.kind(), ErrorKind::Argument, "{width} bits");
+        }
         let id = ng_enb(Bits::new(1, bits).unwrap());
         let cell = (1u16 << (28 - bits)) - 1;
         let cgi = eutra_cgi(network, &id, cell).unwrap();
@@ -127,6 +131,11 @@ fn each_ng_enb_id_has_its_bits_and_the_cell_the_rest() {
             )
         );
     }
+    let id = NgENBID::macroNgENB_ID(Bits::new(1, 22).unwrap());
+    assert_eq!(
+        eutra_cgi(network, &id, 7).unwrap_err().to_string(),
+        "invalid macroNgENB-ID: expected 20 bits, found 22"
+    );
 }
 
 #[test]

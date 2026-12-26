@@ -11,6 +11,11 @@ All notable changes to `oxirush-ngap` are recorded here.
   with a wrong digit. Before 0.5.0, `Debug` prints every key. If one of these versions wrote to
   a log, look for keys in that log.
 
+### Fixed
+
+- `helpers::eutra_cgi` rejects ng-eNB IDs with the wrong bit length.
+  They could produce an incorrect cell identity or panic in debug builds.
+
 ### Added
 
 - `select_at()` and `set_at()` of `NGAPPDU`, with the `inspect` feature: `select` and

@@ -1,52 +1,23 @@
-//! Convenience helpers for building common NGAP types.
+//! Build network and cell identities, slice identifiers and UE security capabilities.
 //!
-//! These helpers cover PLMN/TBCD encoding, NR identifiers, security bit
-//! strings, and common AMF/gNB identities used by NGAP consumers, and the
-//! seconds of a Time to Wait ([`TimeToWait::seconds`]).
-//!
-//! None of them panics. One that takes a number for a field of a fixed size
-//! gives an [`Error`] of the kind `Argument` for a number that does not fit,
-//! and cuts none short.
+//! Use the same PLMN and gNB ID for the global node identity and the cells it serves.
+//! In this example the three-digit MNC is 410 and the tracking area code is 42.
 //!
 //! ```
-//! # use std::fmt::Write as _;
-//! # let mut printed = String::new();
-//! # macro_rules! println { ($($argument:tt)*) => { writeln!(printed, $($argument)*).unwrap() } }
-//! use oxirush_ngap::helpers::*;
-//! use oxirush_ngap::{Bits, ngap::NgENBID};
+//! use oxirush_ngap::helpers::{global_gnb_id, nr_cgi, plmn, tai};
 //!
-//! // A PLMN from its MCC and its MNC, and what is identified within it
-//! let network = plmn("208", "93").unwrap();
-//! let amf = guami(network, 1, 1, 0).unwrap(); // region, set, pointer
-//! let tracking_area = tai(network, [0x00, 0x00, 0x01]); // TAC
-//! let cell = nr_cgi(network, 0x123456, 24, 1).unwrap(); // gNB of 24 bits, cell
-//! let gnb = global_gnb_id(network, 0x123456, 24).unwrap();
-//! let ng_enb = NgENBID::macroNgENB_ID(Bits::new(0x12345, 20).unwrap());
-//! let lte_cell = eutra_cgi(network, &ng_enb, 7).unwrap(); // ng-eNB, cell
-//!
-//! // A bit string from octets, and the algorithms of a UE: the value of its
-//! // NAS UE security capability IE
-//! let algorithm_mask = oxirush_ngap::BitString::from([0xe0]);
-//! let capabilities = ue_security_capabilities(&[0xf0, 0xf0]);
-//!
-//! // What is no MCC, and an AMF Set ID that does not fit in its 10 bits
-//! println!("{}", plmn("20", "93").unwrap_err());
-//! println!("{}", guami(network, 1, 1024, 0).unwrap_err());
-//! # assert_eq!(printed, r##"invalid mcc: expected 3 digits, found 2
-//! # the AMF Set ID 1024 does not fit in 10 bits
-//! # "##);
+//! let network = plmn("310", "410")?;
+//! let node = global_gnb_id(network, 0x123456, 24)?;
+//! let cell = nr_cgi(network, 0x123456, 24, 1)?;
+//! let area = tai(network, [0, 0, 42]);
+//! assert_eq!(node.plmn_identity, cell.plmn_identity);
+//! assert_eq!(area.tac.0, [0, 0, 42]);
+//! # Ok::<(), oxirush_ngap::Error>(())
 //! ```
 //!
-//! ```text
-//! invalid mcc: expected 3 digits, found 2
-//! the AMF Set ID 1024 does not fit in 10 bits
-//! ```
-//!
-//! A PLMN identity has its digits in the order of TS 38.413 clause 9.3.3.5:
-//! `plmn("310", "410")` is the octets `13 40 01`, where a NAS message has
-//! `13 00 14`. The `Plmn` of [`identity`](crate::identity) reads the MCC and the
-//! MNC of a PLMN identity. A gNB ID has the length that it is given, 22 to 32 bits
-//! (clause 9.3.1.6), and an ng-eNB ID that of its alternative (clause 9.3.1.8).
+//! When the MNC has three digits, NGAP and NAS place those digits differently.
+//! The PLMN 310-410 encodes as `13 40 01` in NGAP (TS 38.413 §9.3.3.5) and
+//! `13 00 14` in NAS.
 
 use oxirush_aper::{BitString, Bits};
 use oxirush_utils::identity::Plmn;
@@ -54,24 +25,25 @@ use oxirush_utils::identity::Plmn;
 use crate::ngap::*;
 use crate::{Error, ErrorKind};
 
-/// `value`, which is `what`, when it fits in `bits` bits.
 fn fits(what: &str, value: u64, bits: u32) -> Result<u64, Error> {
-    match bits >= 64 || value >> bits == 0 {
-        true => Ok(value),
-        false => Err(Error::new(
+    if value >> bits != 0 {
+        return Err(Error::new(
             ErrorKind::Argument,
             format!("{what} {value} does not fit in {bits} bits"),
-        )),
+        ));
     }
+    Ok(value)
 }
 
-/// The PLMN identity of an MCC and an MNC, in the order of TS 38.413 clause 9.3.3.5:
-/// `plmn("310", "410")` is `13 40 01`, and `plmn("208", "93")` is `02 f8 39`. The
-/// `Plmn` of oxirush-utils converts to and from a `PLMNIdentity`, and reads its MCC and
-/// its MNC.
+/// Creates the identity of a network (PLMN) from its MCC and its MNC.
 ///
-/// An error of the kind `Argument` unless `mcc` is three decimal digits and `mnc` two
-/// or three.
+/// To get the MCC and the MNC back, use [`Plmn`].
+///
+/// # Errors
+///
+/// Returns [`ErrorKind::Argument`] if `mcc` does not have 3 decimal digits, or `mnc` does not have 2 or 3.
+///
+/// # Examples
 ///
 /// ```
 /// use oxirush_ngap::helpers::plmn;
@@ -89,10 +61,15 @@ pub fn plmn(mcc: &str, mnc: &str) -> Result<PLMNIdentity, Error> {
     Ok(PLMNIdentity::from(plmn))
 }
 
-/// Build a Globally Unique AMF Identifier.
+/// Creates the identity of an AMF (GUAMI).
 ///
-/// An error of the kind `Argument` for an AMF Set ID that does not fit in 10 bits and
-/// for an AMF Pointer that does not fit in 6 (TS 38.413 clauses 9.3.3.12 and 9.3.3.19).
+/// `region_id` has 8 bits, `set_id` has 10, and `pointer` has 6.
+///
+/// # Errors
+///
+/// Returns [`ErrorKind::Argument`] if `set_id` or `pointer` does not fit.
+///
+/// # Examples
 ///
 /// ```
 /// use oxirush_ngap::helpers::{guami, plmn};
@@ -125,7 +102,9 @@ pub fn guami(
     })
 }
 
-/// Build a 5G Tracking Area Identity: a PLMN and the three octets of a TAC.
+/// Creates the identity of a tracking area (TAI) from its PLMN and its code (TAC).
+///
+/// # Examples
 ///
 /// ```
 /// use oxirush_ngap::helpers::{plmn, tai};
@@ -144,35 +123,38 @@ pub fn tai(plmn_identity: PLMNIdentity, tac: [u8; 3]) -> TAI {
     }
 }
 
-/// The length of a gNB ID: 22 to 32 bits (TS 38.413 clause 9.3.1.6).
-fn of_a_gnb_id(length: u32) -> Result<u32, Error> {
-    match (22..=32).contains(&length) {
-        true => Ok(length),
-        false => Err(Error::new(
+fn checked_gnb_id(id: u32, length: u32) -> Result<u64, Error> {
+    if !(22..=32).contains(&length) {
+        return Err(Error::new(
             ErrorKind::Argument,
-            format!("a gNB ID has 22 to 32 bits, and {length} are given"),
-        )),
+            format!("invalid gNB ID: expected 22 to 32 bits, found {length}"),
+        ));
     }
+    fits("the gNB ID", id.into(), length)
 }
 
-/// Build an NR Cell Global Identifier from a gNB ID of `gnb_length` bits, 22 to 32, and
-/// the cell that the rest of the 36 bits of the NR Cell Identity hold: the gNB ID is
-/// its leftmost bits (TS 38.413 clauses 9.3.1.6 and 9.3.1.7), and a gNB ID of 24 bits
-/// leaves 12 for the cell.
+/// Creates the identity of an NR cell from its gNB and its number.
 ///
-/// An error of the kind `Argument` for a length outside 22 to 32, for a gNB ID that does
-/// not fit in it, and for a cell that does not fit in the bits after it.
+/// The gNB ID occupies the leftmost 22 to 32 bits of the 36-bit NR cell identity.
+/// With `gnb_length` set to 24, the cell number has 12 bits.
+///
+/// # Errors
+///
+/// Returns [`ErrorKind::Argument`] if the gNB ID has an invalid length or either
+/// number exceeds its assigned width.
+///
+/// # Examples
 ///
 /// ```
 /// use oxirush_ngap::helpers::{nr_cgi, plmn};
 ///
-/// // Cell 1 of the gNB 0x123456, whose ID has 24 bits: 12 bits are left for the cell
+/// // Cell 1 of the gNB 0x123456
 /// let cell = nr_cgi(plmn("208", "93")?, 0x123456, 24, 1)?;
 /// assert_eq!(cell.nr_cell_identity.0.value(), 0x1234_5600_1);
 ///
-/// // A cell of 13 bits beside a gNB ID of 24
+/// // A cell number of 13 bits
 /// let error = nr_cgi(plmn("208", "93")?, 0x123456, 24, 0x1000).unwrap_err();
-/// assert_eq!(error.to_string(), "the cell of the gNB 4096 does not fit in 12 bits");
+/// assert_eq!(error.to_string(), "the cell number 4096 does not fit in 12 bits");
 /// # Ok::<(), oxirush_ngap::Error>(())
 /// ```
 pub fn nr_cgi(
@@ -181,10 +163,9 @@ pub fn nr_cgi(
     gnb_length: u32,
     cell_id: u16,
 ) -> Result<NRCGI, Error> {
-    let length = of_a_gnb_id(gnb_length)?;
-    let gnb_id = fits("the gNB ID", gnb_id.into(), length)?;
-    let cell_id = fits("the cell of the gNB", cell_id.into(), 36 - length)?;
-    let nci = (gnb_id << (36 - length)) | cell_id;
+    let gnb_id = checked_gnb_id(gnb_id, gnb_length)?;
+    let cell_id = fits("the cell number", cell_id.into(), 36 - gnb_length)?;
+    let nci = (gnb_id << (36 - gnb_length)) | cell_id;
     Ok(NRCGI {
         plmn_identity,
         nr_cell_identity: NRCellIdentity(Bits::low(nci, 36)),
@@ -192,30 +173,37 @@ pub fn nr_cgi(
     })
 }
 
-/// Build a `GlobalGNBID` for a gNB ID of `gnb_length` bits, 22 to 32 (TS 38.413 clause
-/// 9.3.1.6).
+/// Creates the identity of a gNB from its PLMN and its number.
 ///
-/// An error of the kind `Argument` for a length outside 22 to 32, and for a gNB ID that
-/// does not fit in it.
+/// `gnb_length` is the length of the gNB ID in bits, from 22 to 32.
+///
+/// # Errors
+///
+/// Returns [`ErrorKind::Argument`] if `gnb_length` is not from 22 to 32, or `gnb_id` does not fit in
+/// `gnb_length` bits.
 pub fn global_gnb_id(
     plmn_identity: PLMNIdentity,
     gnb_id: u32,
     gnb_length: u32,
 ) -> Result<GlobalGNBID, Error> {
-    let length = of_a_gnb_id(gnb_length)?;
-    let gnb_id = fits("the gNB ID", gnb_id.into(), length)?;
+    let gnb_id = checked_gnb_id(gnb_id, gnb_length)?;
     Ok(GlobalGNBID {
         plmn_identity,
-        gnb_id: GNBID::gNB_ID(Bits::low(gnb_id, length as usize)),
+        gnb_id: GNBID::gNB_ID(Bits::low(gnb_id, gnb_length as usize)),
         ie_extensions: None,
     })
 }
 
-/// Builds an E-UTRA Cell Global Identifier from an ng-eNB ID and a cell number.
+/// Creates the identity of an LTE cell from its ng-eNB and its number.
 ///
-/// The ng-eNB ID occupies the leftmost bits of the 28-bit cell identity.
-/// A macro ng-eNB ID has 20 bits, a short macro ID 18 and a long macro ID 21
-/// (TS 38.413 §§9.3.1.8–9).
+/// The ng-eNB ID occupies the leftmost bits of the 28-bit cell identity
+/// (TS 38.413 §§9.3.1.8–9). The cell number occupies the remaining bits.
+///
+/// | ng-eNB ID | Its length | Bits for the cell number |
+/// |---|---|---|
+/// | Macro | 20 | 8 |
+/// | Short macro | 18 | 10 |
+/// | Long macro | 21 | 7 |
 ///
 /// # Errors
 ///
@@ -228,14 +216,14 @@ pub fn global_gnb_id(
 /// use oxirush_ngap::helpers::{eutra_cgi, plmn};
 /// use oxirush_ngap::{Bits, ngap::NgENBID};
 ///
-/// // Cell 7 of the macro ng-eNB 0x12345, of 20 bits: 8 bits are left for the cell
+/// // Cell 7 of the macro ng-eNB 0x12345
 /// let ng_enb = NgENBID::macroNgENB_ID(Bits::new(0x12345, 20)?);
 /// let cell = eutra_cgi(plmn("208", "93")?, &ng_enb, 7)?;
 /// assert_eq!(cell.eutra_cell_identity.0.value(), 0x1234_507);
 ///
-/// // A cell of 9 bits beside a macro ng-eNB ID
+/// // A cell number of 9 bits
 /// let error = eutra_cgi(plmn("208", "93")?, &ng_enb, 0x100).unwrap_err();
-/// assert_eq!(error.to_string(), "the cell of the ng-eNB 256 does not fit in 8 bits");
+/// assert_eq!(error.to_string(), "the cell number 256 does not fit in 8 bits");
 /// # Ok::<(), oxirush_ngap::Error>(())
 /// ```
 pub fn eutra_cgi(
@@ -260,7 +248,7 @@ pub fn eutra_cgi(
             format!("invalid {name}: expected {bits} bits, found {}", id.len()),
         ));
     }
-    let cell_id = fits("the cell of the ng-eNB", cell_id.into(), 28 - bits)?;
+    let cell_id = fits("the cell number", cell_id.into(), 28 - bits)?;
     let eci = (id.value() << (28 - bits)) | cell_id;
     Ok(EUTRACGI {
         plmn_identity,
@@ -269,13 +257,17 @@ pub fn eutra_cgi(
     })
 }
 
-/// Build Single Network Slice Selection Assistance Information: a Slice/Service Type,
-/// and a Slice Differentiator when it has one (TS 38.413 clause 9.3.1.24).
+/// Creates the identity of a network slice (S-NSSAI).
+///
+/// `sst` is its type, such as 1 for mobile broadband. `sd` tells slices of the same type
+/// apart.
+///
+/// # Examples
 ///
 /// ```
 /// use oxirush_ngap::helpers::s_nssai;
 ///
-/// // The slice of SST 1, of the Slice Differentiator 0000ff, and the one without
+/// // With a differentiator, and without
 /// let slice = s_nssai(1, Some([0x00, 0x00, 0xff]));
 /// assert_eq!((slice.sst.0, slice.sd.map(|sd| sd.0)), ([1], Some([0x00, 0x00, 0xff])));
 /// assert_eq!(s_nssai(1, None).sd, None);
@@ -288,25 +280,33 @@ pub fn s_nssai(sst: u8, sd: Option<[u8; 3]>) -> SNSSAI {
     }
 }
 
-/// Build the UE Security Capabilities of a UE from the value of its NAS UE
-/// security capability IE (TS 24.501 §9.11.3.54): the octets of its 5GS
-/// encryption and integrity algorithms, then those of its EPS ones, which a
-/// UE that supports E-UTRA includes.
+/// Creates the security capabilities of a UE from its NAS message.
 ///
-/// A NAS octet leads with algorithm 0, 5G-EA0 or EEA0, which an NGAP bitmap
-/// leaves out: bits 7 to 1 of the octet are the first to seventh bits of the
-/// bitmap, which starts at 128-NEA1, 128-NIA1, 128-EEA1 or 128-EIA1, and
-/// the AMF sends the capabilities as the UE gave them (TS 38.413
-/// §9.3.1.86). An octet that the value does not have gives a bitmap of no
-/// algorithm. Each bitmap has sixteen bits.
+/// `nas` is the value of the NAS IE "UE security capability" (TS 24.501 §9.11.3.54),
+/// without its type and length. The first four octets each describe algorithms 0 to 7.
+///
+/// | Octet | Algorithms |
+/// |---|---|
+/// | 1 | 5G encryption (NEA) |
+/// | 2 | 5G integrity (NIA) |
+/// | 3 | EPS encryption (EEA) |
+/// | 4 | EPS integrity (EIA) |
+///
+/// Validate the NAS IE length before calling this function. Each missing octet
+/// produces a zero bitmap. The helper ignores octets beyond the fourth.
+///
+/// Each NGAP bitmap has 16 bits. The first bit represents algorithm 1.
+/// Algorithm 0 has no bit in NGAP (TS 38.413 §9.3.1.86).
+///
+/// # Examples
 ///
 /// ```
 /// use oxirush_ngap::helpers::ue_security_capabilities;
 ///
-/// // 5G-EA0 to 128-NEA3, 5G-IA0 to 128-NIA3, and EEA0 to 128-EEA3, EIA0 to 128-EIA3
-/// let capabilities = ue_security_capabilities(&[0xf0, 0xf0, 0xf0, 0xf0]);
+/// let capabilities = ue_security_capabilities(&[0xf0, 0x20, 0x80, 0x40]);
 /// assert_eq!(capabilities.nr_encryption_algorithms.0.as_octets(), [0xe0, 0x00]);
-/// assert_eq!(capabilities.eutra_integrity_protection_algorithms.0.as_octets(), [0xe0, 0x00]);
+/// assert_eq!(capabilities.nr_integrity_protection_algorithms.0.as_octets(), [0x40, 0x00]);
+/// assert_eq!(capabilities.eutra_integrity_protection_algorithms.0.as_octets(), [0x80, 0x00]);
 /// ```
 pub fn ue_security_capabilities(nas: &[u8]) -> UESecurityCapabilities<'static> {
     let bitmap = |octet: usize| BitString::from([nas.get(octet).copied().unwrap_or(0) << 1, 0]);
@@ -320,9 +320,12 @@ pub fn ue_security_capabilities(nas: &[u8]) -> UESecurityCapabilities<'static> {
 }
 
 impl TimeToWait {
-    /// The time that the node is to wait at least before it starts the procedure again,
-    /// in seconds (TS 38.413 clause 9.3.1.56): that of an NG SETUP FAILURE, a RAN
-    /// CONFIGURATION UPDATE FAILURE or an AMF CONFIGURATION UPDATE FAILURE.
+    /// Returns the time in seconds.
+    ///
+    /// After a failure with this IE, wait at least this long before you send the request
+    /// again (TS 38.413 §9.3.1.56).
+    ///
+    /// # Examples
     ///
     /// ```
     /// use oxirush_ngap::ngap::TimeToWait;

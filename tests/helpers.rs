@@ -125,7 +125,7 @@ fn each_ng_enb_id_has_its_bits_and_the_cell_the_rest() {
         assert_eq!(
             eutra_cgi(network, &id, cell + 1).unwrap_err().to_string(),
             format!(
-                "the cell of the ng-eNB {} does not fit in {} bits",
+                "the cell number {} does not fit in {} bits",
                 cell + 1,
                 28 - bits
             )
@@ -220,17 +220,17 @@ fn a_number_that_does_not_fit_its_field_is_an_error_and_is_not_cut_short() {
     );
     assert_eq!(
         argument(nr_cgi(network(), 1, 24, 0x1000).unwrap_err()),
-        "the cell of the gNB 4096 does not fit in 12 bits"
+        "the cell number 4096 does not fit in 12 bits"
     );
     assert_eq!(
         argument(nr_cgi(network(), 1, 32, 0x10).unwrap_err()),
-        "the cell of the gNB 16 does not fit in 4 bits"
+        "the cell number 16 does not fit in 4 bits"
     );
     // A length that a gNB ID does not have.
     for length in [0, 21, 33] {
         assert_eq!(
             argument(global_gnb_id(network(), 1, length).unwrap_err()),
-            format!("a gNB ID has 22 to 32 bits, and {length} are given")
+            format!("invalid gNB ID: expected 22 to 32 bits, found {length}")
         );
         assert!(nr_cgi(network(), 1, length, 1).is_err());
     }

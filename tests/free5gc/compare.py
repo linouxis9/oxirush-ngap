@@ -10,7 +10,7 @@ its container of IEs and the value of each IE (check() finds no IE that does not
 or, of a message of no container of protocol IEs, its type;
 of a PDU that both read, the type of the PDU and the procedure code, and the value of each
 IE by its id, are compared. Each difference is matched with the rows of known.tsv; one that
-no row explains fails the run, as a run that compares nothing does. DIR has report.json,
+no row explains fails the run. At least one IE value must be compared. DIR has report.json,
 each PDU with its differences, and summary.txt.
 """
 import argparse
@@ -34,33 +34,37 @@ def refused(ours):
 
 
 def differences(ours, theirs):
-    """What the two read otherwise of one PDU, as (kind, text) pairs."""
+    """Return the differences for one PDU and the number of IE values compared."""
     why = refused(ours)
     if why is not None and not theirs['accepted']:
-        return []
+        return [], 0
     if why is not None:
-        return [('crate-refuses', f'the crate refuses it: {why}')]
+        return [('crate-refuses', f'the crate refuses it: {why}')], 0
     if not theirs['accepted']:
         if panicked(theirs['error']):
-            return []
-        return [('free5gc-refuses', f'{ours["message"]}: free5GC refuses it: {theirs["error"]}')]
+            return [], 0
+        return [('free5gc-refuses', f'{ours["message"]}: free5GC refuses it: {theirs["error"]}')], 0
     if (ours['pdu'], ours['procedure']) != (theirs['pdu'], theirs['procedure']):
-        return [('message', f'message: crate {ours["message"]} ({ours["pdu"]}, {ours["procedure"]}), free5GC {theirs["type"]} ({theirs["pdu"]}, {theirs["procedure"]})')]
+        return [('message', f'message: crate {ours["message"]} ({ours["pdu"]}, {ours["procedure"]}), free5GC {theirs["type"]} ({theirs["pdu"]}, {theirs["procedure"]})')], 0
     found = []
     name = ours['message']
     if 'container' in ours:
         # A message of no container of protocol IEs: its type and procedure code alone
-        return found
+        return found, 0
     mine = collections.defaultdict(list)
     for ie in ours.get('ies', []):
         mine[ie['id']].append(ie['value'])
     theirs_by_id = {ie['id']: ie for ie in theirs.get('ies', [])}
+    compared = 0
     for id_, values in mine.items():
         ie = theirs_by_id.get(id_)
         if ie is None:
             found.append(('ie', f'{name} IE {id_}: only the crate has it'))
-        elif ie.get('value') != values[0]:
-            value = ie.get('value')
+            continue
+        value = ie.get('value')
+        if value is not None:
+            compared += 1
+        if value != values[0]:
             last = ''
             if value and len(value) == len(values[0]) and value[:-2] == values[0][:-2]:
                 last = ' (in the last octet alone)'
@@ -70,7 +74,7 @@ def differences(ours, theirs):
     for id_, ie in theirs_by_id.items():
         if id_ not in mine:
             found.append(('ie', f'{name} IE {id_} ({ie["field"]}): only free5GC has it'))
-    return found
+    return found, compared
 
 
 def trails(ours, id_):
@@ -122,13 +126,17 @@ def main():
     explained = collections.Counter()
     unknown = collections.OrderedDict()
     report = []
+    compared_values = 0
     with open(args.crate, encoding='utf-8') as crate, open(args.free5gc, encoding='utf-8') as free5gc:
-        for line, other in zip(crate, free5gc, strict=True):
+        for position, (line, other) in enumerate(zip(crate, free5gc, strict=True), start=1):
             ours, theirs = json.loads(line), json.loads(other)
             if ours['octets'] != theirs['octets']:
-                sys.exit(f'the two files differ in their PDUs at {ours["octets"]}')
-            found = differences(ours, theirs)
-            if refused(ours) is not None and not theirs['accepted']:
+                sys.exit(f'the two files differ at PDU {position}')
+            found, values = differences(ours, theirs)
+            compared_values += values
+            if not theirs['accepted'] and panicked(theirs['error']):
+                counts['free5gc-panic'] += 1
+            elif refused(ours) is not None and not theirs['accepted']:
                 counts['both-refuse'] += 1
             elif not found:
                 counts['agree'] += 1
@@ -141,22 +149,22 @@ def main():
                 if row:
                     explained[f'{row[2]}: {row[3]}'] += 1
                 else:
-                    unknown.setdefault((kind, pattern(text)), (text, ours['octets']))
+                    unknown.setdefault((kind, pattern(text)), position)
             report.append(entry)
     compared = sum(counts.values())
-    lines = [f'free5GC ngap v1.2.0, {compared} PDUs compared']
-    for kind in ('agree', 'differs', 'both-refuse', 'crate-refuses', 'free5gc-refuses'):
+    lines = [f'free5GC ngap v1.2.0, PDUs compared: {compared}, IE values compared: {compared_values}']
+    for kind in ('agree', 'differs', 'both-refuse', 'crate-refuses', 'free5gc-refuses', 'free5gc-panic'):
         lines.append(f'{counts[kind]:7}  {kind}')
     lines.append('explained differences:')
     lines += [f'{n:7}  {what}' for what, n in explained.most_common()]
     lines.append(f'{len(unknown)} differences without a row of known.tsv')
-    lines += [f'  {kind}\t{text}\t(first: {octets})' for (kind, _), (text, octets) in unknown.items()]
+    lines += [f'  {kind}\t{text}\t(first PDU: {position})' for (kind, text), position in unknown.items()]
     summary = '\n'.join(lines) + '\n'
     with open(os.path.join(args.output, 'report.json'), 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=1)
     print(summary, end='')
-    if compared == 0:
-        sys.exit('nothing was compared')
+    if compared_values == 0:
+        sys.exit('no IE values were compared')
     with open(os.path.join(args.output, 'summary.txt'), 'w', encoding='utf-8') as f:
         f.write(summary)
     sys.exit(1 if unknown else 0)

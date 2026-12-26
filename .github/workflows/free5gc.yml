@@ -55,6 +55,8 @@ jobs:
           path: oxirush-ngap/fuzz/corpus/tree
           key: fuzz-corpus-ngap-tree-none
           restore-keys: fuzz-corpus-ngap-tree-
+      - name: Check comparison counts
+        run: python3 -I tests/free5gc/compare_test.py
       - name: The PDUs
         run: |
           mkdir -p fuzz/corpus/decode fuzz/corpus/tree

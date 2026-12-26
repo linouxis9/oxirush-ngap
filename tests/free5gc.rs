@@ -74,17 +74,19 @@ fn reading(octets: &[u8]) -> Value {
         Ok(deviations) => {
             let mut trailing = Vec::new();
             for deviation in deviations {
-                match &deviation {
-                    Deviation::UndecodableIe { .. } => {
-                        entry["error"] = json!(deviation.to_string());
-                        break;
-                    }
-                    Deviation::NotCanonical {
-                        ie: Some((id, _, _)),
-                        fault: Fault::TrailingOctets,
-                        ..
-                    } => trailing.push(*id),
-                    _ => {}
+                if matches!(deviation.inner(), Deviation::UndecodableIe { .. }) {
+                    entry["error"] = json!(deviation.to_string());
+                    break;
+                }
+                // Compare top-level IE values only. A nested IE with the same
+                // ID may have trailing octets of its own.
+                if let Deviation::NotCanonical {
+                    ie: Some((id, _, _)),
+                    fault: Fault::TrailingOctets,
+                    ..
+                } = deviation
+                {
+                    trailing.push(id);
                 }
             }
             entry["trailing"] = json!(trailing);

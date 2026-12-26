@@ -1,77 +1,19 @@
-//! Ergonomic macros for building, extracting, and mutating NGAP protocol IEs.
+//! Read, build and change messages by the names of their IEs.
 //!
-//! The bindings have the value of an IE as the octets of an open type: the object
-//! set of a message does not show in its type. The macros keep that inside: callers
-//! construct and receive concrete NGAP types, while values are APER-encoded into
-//! and decoded from the open type at the protocol boundary.
+//! | To | Use |
+//! |---|---|
+//! | Read IEs | [`extract_ngap_ies!`](crate::extract_ngap_ies) |
+//! | Build a message | [`build_ngap!`](crate::build_ngap) |
+//! | Build one IE | [`Ie::field`](crate::Ie::field) or [`Ie::field_of`](crate::Ie::field_of) |
+//! | Change one IE | `set_ie` or `put_ie` |
 //!
-//! # Builder macros
+//! # Names of the IEs
 //!
-//! ## `build_ngap!` — build a complete NGAP PDU
+//! The name of an IE is its ASN.1 name without `id-`, and with `_` for `-`. For example,
+//! `id-AMF-UE-NGAP-ID` is `AMF_UE_NGAP_ID`.
 //!
-//! IE IDs and procedure codes are those of `src/registry.rs`, the list generated
-//! from the ASN.1 object sets, which the `inspect` feature reads too. Values
-//! are converted with `.into()`, so primitive values such as `u32` can be passed
-//! directly for generated newtypes.
-//!
-//! ```
-//! use oxirush_ngap::{build_ngap, ngap::*};
-//!
-//! let pdu = build_ngap!(IGNORE UEContextReleaseRequest,
-//!     REJECT AMF_UE_NGAP_ID(1u64),
-//!     REJECT RAN_UE_NGAP_ID(7u32),
-//!     IGNORE Cause(Cause::radioNetwork(CauseRadioNetwork::user_inactivity)),
-//! )?;
-//! assert_eq!(pdu.kind(), NgapPduKind::UEContextReleaseRequest);
-//! # Ok::<(), oxirush_ngap::Error>(())
-//! ```
-//!
-//! The macro gives a `Result`. A value that does not encode, as an integer outside
-//! its constraint, is an [`Error`](crate::Error) of the kind `Encode`, and no panic.
-//!
-//! The arguments: the criticality of the PDU, `REJECT`, `IGNORE` or `NOTIFY`, or none,
-//! then the name of the type of the message, which gives the direction and the
-//! procedure code, then each IE as its criticality, or none, and its name with its
-//! value: `REJECT AMF_UE_NGAP_ID(1u64)`.
-//!
-//! A criticality that is left out is the one that the specification assigns: that of
-//! the procedure for the PDU, which is [`Message::CRITICALITY`](crate::Message) of its
-//! message, and that of the object set of the message for an IE. An IE that the set does
-//! not have has none, and is an error of the kind `Argument`.
-//!
-//! ```
-//! use oxirush_ngap::{Message, build_ngap, ngap::*};
-//!
-//! let pdu = build_ngap!(UEContextReleaseRequest,
-//!     AMF_UE_NGAP_ID(1u64),
-//!     RAN_UE_NGAP_ID(7u32),
-//!     Cause(Cause::radioNetwork(CauseRadioNetwork::user_inactivity)),
-//! )?;
-//! assert_eq!(pdu.criticality(), UEContextReleaseRequest::CRITICALITY);
-//! assert!(pdu.check()?.is_empty());
-//! # Ok::<(), oxirush_ngap::Error>(())
-//! ```
-//!
-//! ## One IE: `Ie::field` and `Ie::field_of`
-//!
-//! The marker type of an IE builds the entry of a container that holds it, for an IE
-//! that a message has on a condition or that is built apart: with a criticality, or
-//! with the one that the object set of a message or of a transfer assigns it.
-//!
-//! ```
-//! use oxirush_ngap::{Ie, ie, ngap::*};
-//!
-//! let ie = ie::AMF_UE_NGAP_ID::field(Criticality::Reject, 1u64)?;
-//! assert_eq!(ie.criticality, Criticality::Reject);
-//! let ie = ie::AMF_UE_NGAP_ID::field_of::<UEContextReleaseRequest>(1u64)?;
-//! assert_eq!(ie.criticality, Criticality::Reject);
-//! # Ok::<(), oxirush_ngap::Error>(())
-//! ```
-//!
-//! An IE name is its ASN.1 identifier without `id-` and with `_` for `-`. The
-//! name of a type is an alias only for the one IE of that type: the type of
-//! both id-SONConfigurationTransferDL and id-SONConfigurationTransferUL is
-//! addressed by the IE names.
+//! The name of its type can be different. For example, the type of the IE
+//! `SONConfigurationTransferDL` is `SONConfigurationTransfer`:
 //!
 //! ```
 //! use oxirush_ngap::{Ie, ie, ngap::*};
@@ -81,6 +23,8 @@
 //! }
 //! ```
 //!
+//! The name of the type does not compile here:
+//!
 //! ```compile_fail
 //! use oxirush_ngap::{Ie, ie, ngap::*};
 //!
@@ -89,129 +33,108 @@
 //! }
 //! ```
 //!
-//! # Extraction macro
+//! # Build one IE
 //!
-//! ## `extract_ngap_ies!` — extract IEs from a decoded NGAP message
-//!
-//! The macro iterates through `protocol_ies`, matches generated ASN.1 IE IDs,
-//! and APER-decodes each matching open type into its concrete generated type.
-//! A `req` field is the value, and an `opt` or a `lax` field an `Option` of it:
-//!
-//! | The IE | A `req` field | An `opt` field | A `lax` field |
-//! |--------|---------------|----------------|---------------|
-//! | is in the message | the value | `Some` of the value | `Some` of the value |
-//! | is not in the message | an error of the kind `MissingIe` | `None` | `None` |
-//! | is there and does not decode | an error of the kind `UndecodableIe` | the same error | `None` |
-//!
-//! Which kind a field is says what the receiver does without the IE:
-//!
-//! - `req`: it cannot go on. The IE is one that the message always has, or one that
-//!   the handling needs.
-//! - `opt`: it goes on without an IE that was not sent, and not with one that it
-//!   could not read.
-//! - `lax`: it goes on as if the IE had not been received, whether it was not sent
-//!   or was not read: the field takes the IE if it decodes.
-//!
-//! A `lax` field is for an IE that the receiver may ignore. TS 38.413 clause 10.3.4.2
-//! has a receiver ignore the content of an IE that it does not comprehend and that
-//! was received with the criticality `ignore`, and go on as if the IE had not been
-//! received. With `notify` it does the same and reports the IE, and with `reject`
-//! it rejects the procedure. The macro does not look at the criticality of an IE:
-//! the caller reads it in `protocol_ies`, and takes with `lax` what it may ignore.
-//!
-//! The error is that of the enclosing function, which returns a `Result` whose
-//! error is [`Error`](crate::Error) or has a `From` of it, as
-//! `Box<dyn std::error::Error>` does: the macro converts the error as `?`
-//! converts one. A call with `lax` fields alone has no error, and its function
-//! returns what it likes. Without `=> expression`, extraction uses `binding.0`,
-//! which unwraps the usual single-field generated newtype.
-//!
-//! What a field holds of octets is borrowed from the message: a NAS-PDU is a slice of
-//! the PDU, and is not copied. A value that outlives the message is made with
-//! `into_owned()`, or copied as the example below copies its NAS-PDU.
+//! `field` takes the criticality. `field_of` uses the criticality that the specification
+//! gives the IE in a message or a transfer:
 //!
 //! ```
-//! use oxirush_ngap::{Error, ErrorKind, Ie, extract_ngap_ies, ie, ngap::*};
+//! use oxirush_ngap::{Ie, ie, ngap::*};
 //!
-//! fn handle(msg: &UplinkNASTransport) -> Result<Vec<u8>, Error> {
-//!     extract_ngap_ies!(msg, UplinkNASTransport,
-//!         req amf_id: u64 = AMF_UE_NGAP_ID(id),
-//!         req nas_pdu: Vec<u8> = NAS_PDU(pdu) => pdu.0.to_vec(),
-//!         opt ran_id: u32 = RAN_UE_NGAP_ID(id),
-//!     );
-//!     let _ = (amf_id, ran_id);
-//!     Ok(nas_pdu)
-//! }
-//!
-//! let mut message = UplinkNASTransport { protocol_ies: ProtocolIEContainer(vec![
-//!     ie::AMF_UE_NGAP_ID::field(Criticality::Reject, 1u64)?,
-//!     ie::NAS_PDU::field(Criticality::Reject, vec![0x7e, 0x00])?,
-//! ]) };
-//! assert_eq!(handle(&message)?, [0x7e, 0x00]);
-//!
-//! // Without the NAS-PDU, which a field requires
-//! message.protocol_ies.0.pop();
-//! assert_eq!(handle(&message).unwrap_err().kind(), ErrorKind::MissingIe);
-//! # Ok::<(), Error>(())
+//! let ie = ie::AMF_UE_NGAP_ID::field(Criticality::Reject, 1)?;
+//! assert_eq!(ie.criticality, Criticality::Reject);
+//! let ie = ie::AMF_UE_NGAP_ID::field_of::<UEContextReleaseRequest>(1)?;
+//! assert_eq!(ie.criticality, Criticality::Reject);
+//! # Ok::<(), oxirush_ngap::Error>(())
 //! ```
 //!
-//! ## `set_ie` — change one IE of a message
+//! # Change one IE
 //!
-//! `set_ie::<T>(value)` of a message or of a transfer makes `value` the value of the IE
-//! `T`, in its place and with its criticality, and says whether the message has it. It
-//! gives an error for a value that does not encode (`Encode`).
+//! Messages and IE-based transfers provide `set_ie` and `put_ie`. PDUs provide `put_ie`.
 //!
-//! When a message has the same IE twice, `extract_ngap_ies!` reads the first and `set_ie`
-//! changes it. `check()` of the PDU reports the second as `Deviation::RepeatedIe`, and
-//! `ies::<T>()` of the message gives every one.
+//! | The message | `set_ie::<T>(value)` | `put_ie::<T>(value)` |
+//! |---|---|---|
+//! | has the IE | Changes the value, and returns `true` | Changes the value |
+//! | does not have the IE | Returns `false` | Adds the IE |
+//! | cannot have the IE, and does not have it | Returns `false` | Returns an error (`Argument`) |
+//!
+//! A changed IE keeps its criticality and its position. A new IE gets those of the
+//! specification. If the message has the IE twice, only the first one changes.
+//!
+//! Both return an error (`Encode`) if the value does not encode.
 //!
 //! ```
 //! use oxirush_ngap::{Ie, ie, ngap::*};
 //!
 //! let mut message = UplinkNASTransport { protocol_ies: ProtocolIEContainer(vec![
-//!     ie::AMF_UE_NGAP_ID::field(Criticality::Reject, 1u64)?,
+//!     ie::AMF_UE_NGAP_ID::field(Criticality::Reject, 1)?,
 //! ]) };
-//! assert_eq!(message.set_ie::<ie::AMF_UE_NGAP_ID>(42u64), Ok(true));
+//! assert_eq!(message.set_ie::<ie::AMF_UE_NGAP_ID>(42), Ok(true));
+//!
+//! // The message has no RAN UE NGAP ID
+//! assert_eq!(message.set_ie::<ie::RAN_UE_NGAP_ID>(7), Ok(false));
+//! message.put_ie::<ie::RAN_UE_NGAP_ID>(7)?;
+//! assert_eq!(message.protocol_ies.0.len(), 2);
 //! # Ok::<(), oxirush_ngap::Error>(())
 //! ```
 
-/// Extract typed NGAP protocol IEs into `req`, `opt` and `lax` fields, from a message or
-/// from a transfer of protocol IEs, as `PDUSessionResourceSetupRequestTransfer`.
+/// Reads IEs into variables, by name.
 ///
-/// | The IE | A `req` field | An `opt` field | A `lax` field |
-/// |--------|---------------|----------------|---------------|
-/// | is in the message | the value | `Some` of the value | `Some` of the value |
-/// | is not in the message | an error of the kind `MissingIe` | `None` | `None` |
-/// | is there and does not decode | an error of the kind `UndecodableIe` | the same error | `None` |
+/// ```text
+/// extract_ngap_ies!(source, Message,
+///     KEYWORD variable: Type = IE_NAME(value),
+///     KEYWORD variable: Type = IE_NAME(value) => expression,
+/// );
+/// ```
 ///
-/// The enclosing function returns the error, converted as `?` converts one. An `opt`
-/// field is `None` only when its IE is not in the message. A `lax` field takes the IE
-/// if it decodes, and is `None` otherwise: it is for an IE that the receiver may
-/// ignore, as TS 38.413 clause 10.3.4.2 has it ignore one that it does not comprehend
-/// and that was received with the criticality `ignore`. The macro does not look at
-/// the criticality, which the caller reads in `protocol_ies`. A call with `lax`
-/// fields alone has no error, and its function need not return a `Result`.
+/// `source` is a PDU, a message or an IE-based transfer. `Message` is the type of the message or
+/// the transfer. Each line reads one IE:
 ///
-/// A character string is checked when it is decoded: a name with a character that a
-/// PrintableString does not have, as `_` or `@`, does not decode, where a decoder
-/// that does not check its alphabet reads it. Such a name is an error for an `opt`
-/// field and `None` for a `lax` one.
+/// - Without `=>`, `Type` is the type of the IE. If that type wraps one value, the type
+///   of the value works too, such as `u64` for an identifier.
+/// - With `=>`, the variable is the result of the expression.
 ///
-/// A field has the type of the IE, or the type of the one value that the IE is a name
-/// for, as a number for an identifier. After `=>` comes an expression of the value of
-/// the IE, which the field is then.
+/// The keyword says what happens if the IE is missing or wrong:
 ///
-/// The IEs are read in one pass over the IEs of the message, which stops once each that
-/// a field asks for is found, and only those are decoded. A PDU is taken too,
-/// as the message that it holds, without `decode_value` first: the octets of its message
-/// are read where they are, and a PDU of another message is an error of the kind
-/// `WrongMessage` for a `req` and an `opt` field, as octets that are no container of
-/// protocol IEs are an error of the kind `Decode`; `lax` fields are then `None`.
+/// | Keyword | Variable | The IE is missing | The IE does not decode |
+/// |---|---|---|---|
+/// | `req` | `Type` | Error `MissingIe` | Error `UndecodableIe` |
+/// | `opt` | `Option<Type>` | `None` | Error `UndecodableIe` |
+/// | `lax` | `Option<Type>` | `None` | `None` |
 ///
-/// When the message has the IE twice, the field is the first one, which is the one
-/// that `set_ie` changes, and the second is not decoded. `check()` of the PDU
-/// reports it as `Deviation::RepeatedIe`, and `ies::<T>()` of the message gives every
-/// one.
+/// Use `lax` only if a missing or undecodable IE can produce the same result.
+/// The macro does not check criticality. Check the message first when acting
+/// as a receiver.
+///
+/// For an unrecognized IE, `ignore` allows the procedure to continue. With
+/// `notify`, also report the IE. With `reject`, reject the procedure
+/// (TS 38.413 §10.3.4.2). Transfer syntax errors follow §10.2.
+///
+/// The compiler checks that the specified IE belongs to the message. Use
+/// `pdu.ie::<T>()` to look for an IE outside the message definition.
+///
+/// Only the requested IEs are decoded. The macro reads the first occurrence
+/// of each IE. Use `ies::<T>()` to read all occurrences.
+///
+/// Values can borrow bytes from the source. Use `into_owned()` to keep them.
+///
+/// # Errors
+///
+/// The macro returns an error from the enclosing function, as `?` does. The function
+/// must return a `Result` whose error implements `From<Error>`.
+///
+/// A call with only `lax` fields propagates no errors. Check `kind()` first,
+/// since a different message leaves every field `None`.
+///
+/// - `MissingIe`: an IE with `req` is missing.
+/// - `UndecodableIe`: an IE with `req` or `opt` does not decode.
+/// - `WrongMessage`: the PDU has another message.
+/// - `Decode`: the list of IEs cannot be read, for example because the octets end too
+///   early.
+///
+/// [`Error::ie`](crate::Error::ie) identifies the affected IE, if any.
+///
+/// # Examples
 ///
 /// ```
 /// use oxirush_ngap::{Error, build_ngap, extract_ngap_ies, ngap::*};
@@ -219,27 +142,27 @@
 /// fn released(pdu: &NGAPPDU<'_>) -> Result<(u64, bool, Option<u32>), Error> {
 ///     let message: UEContextReleaseRequest = pdu.decode_value()?;
 ///     extract_ngap_ies!(message, UEContextReleaseRequest,
-///         // The one value that the IE is a name for
+///         // The number in the identifier
 ///         req amf: u64 = AMF_UE_NGAP_ID(id),
-///         // An expression of the value after `=>`, which the field is
+///         // The result of an expression
 ///         req inactive: bool = Cause(cause) =>
 ///             cause == Cause::radioNetwork(CauseRadioNetwork::user_inactivity),
-///         // An IE that the message may not have
+///         // An optional IE
 ///         opt sessions: u32 = PDUSessionResourceListCxtRelReq(list) => list.0.len() as u32,
 ///     );
 ///     Ok((amf, inactive, sessions))
 /// }
 ///
-/// let pdu = build_ngap!(IGNORE UEContextReleaseRequest,
-///     REJECT AMF_UE_NGAP_ID(1u64),
-///     REJECT RAN_UE_NGAP_ID(7u32),
-///     IGNORE Cause(Cause::radioNetwork(CauseRadioNetwork::user_inactivity)),
+/// let pdu = build_ngap!(UEContextReleaseRequest,
+///     AMF_UE_NGAP_ID(1),
+///     RAN_UE_NGAP_ID(7),
+///     Cause(CauseRadioNetwork::user_inactivity),
 /// )?;
 /// assert_eq!(released(&pdu)?, (1, true, None));
 /// # Ok::<(), Error>(())
 /// ```
 ///
-/// A `lax` field, on a message whose Cause decodes and on one whose Cause does not:
+/// A `lax` variable becomes `None` when the IE does not decode.
 ///
 /// ```
 /// # use std::fmt::Write as _;
@@ -247,7 +170,7 @@
 /// # macro_rules! println { ($($argument:tt)*) => { writeln!(printed, $($argument)*).unwrap() } }
 /// use oxirush_ngap::{extract_ngap_ies, ngap::*};
 ///
-/// // The cause of a request, when it has one that is read
+/// // Returns the cause, if the message has one that decodes
 /// fn cause(request: &UEContextReleaseRequest<'_>) -> Option<Cause> {
 ///     extract_ngap_ies!(request, UEContextReleaseRequest,
 ///         lax cause: Cause = Cause(value),
@@ -255,7 +178,7 @@
 ///     cause
 /// }
 ///
-/// // A UE CONTEXT RELEASE REQUEST, then the same with an octet of its Cause spoiled
+/// // A UE CONTEXT RELEASE REQUEST, then the same message with a wrong Cause
 /// for octets in [
 ///     "002a4015000003000a0002002a005500020007000f40020500",
 ///     "002a4015000003000a0002002a005500020007000f4002e500",
@@ -272,6 +195,46 @@
 /// Some(radioNetwork(user_inactivity))
 /// None
 /// ```
+///
+/// The following fragment demonstrates required and optional fields.
+///
+/// ```
+/// use oxirush_ngap::{Error, ErrorKind, Ie, extract_ngap_ies, ie, ngap::*};
+///
+/// fn handle(msg: &UplinkNASTransport) -> Result<Vec<u8>, Error> {
+///     extract_ngap_ies!(msg, UplinkNASTransport,
+///         req amf_id: u64 = AMF_UE_NGAP_ID(id),
+///         req nas_pdu: Vec<u8> = NAS_PDU(pdu) => pdu.0.to_vec(),
+///         opt ran_id: u32 = RAN_UE_NGAP_ID(id),
+///     );
+///     let _ = (amf_id, ran_id);
+///     Ok(nas_pdu)
+/// }
+///
+/// let mut message = UplinkNASTransport { protocol_ies: ProtocolIEContainer(vec![
+///     ie::AMF_UE_NGAP_ID::field(Criticality::Reject, 1)?,
+///     ie::NAS_PDU::field(Criticality::Reject, vec![0x7e, 0x00])?,
+/// ]) };
+/// assert_eq!(handle(&message)?, [0x7e, 0x00]);
+///
+/// // Without the NAS-PDU
+/// message.protocol_ies.0.pop();
+/// assert_eq!(handle(&message).unwrap_err().kind(), ErrorKind::MissingIe);
+/// # Ok::<(), Error>(())
+/// ```
+///
+/// A UE CONTEXT RELEASE REQUEST cannot contain a TimeToWait IE.
+///
+/// ```compile_fail
+/// use oxirush_ngap::{Error, extract_ngap_ies, ngap::*};
+///
+/// fn time_to_wait(pdu: &NGAPPDU<'_>) -> Result<Option<TimeToWait>, Error> {
+///     extract_ngap_ies!(pdu, UEContextReleaseRequest,
+///         opt wait: TimeToWait = TimeToWait(wait),
+///     );
+///     Ok(wait)
+/// }
+/// ```
 #[macro_export]
 macro_rules! extract_ngap_ies {
     ($($arguments:tt)*) => {
@@ -279,26 +242,93 @@ macro_rules! extract_ngap_ies {
     };
 }
 
-/// Build a complete `NGAPPDU` from a direction, procedure, message, and IEs.
+/// Builds a PDU from the names and the values of its IEs.
 ///
-/// Gives a `Result<NGAPPDU<'static>, Error>`: a value that does not encode into its open type,
-/// such as an integer outside its constraint, is an error of the kind `Encode`. A
-/// criticality that a call leaves out is the one that the specification assigns: that of
-/// the procedure for the PDU, and that of the object set of the message for an IE, which
-/// an IE that the set does not have has not: an error of the kind `Argument`.
+/// ```text
+/// build_ngap!(Message,
+///     IE_NAME(value),
+///     OPT IE_NAME(option),
+///     IGNORE IE_NAME(value),
+/// )
+/// ```
+///
+/// `Message` is the type of the message. It gives the PDU its procedure code and its
+/// direction. The macro returns a `Result<NGAPPDU<'static>, Error>`.
+///
+/// | Write | To |
+/// |---|---|
+/// | `Name(value)` | Add an IE with the criticality of the specification |
+/// | `OPT Name(option)` | Add an IE if the `Option` has a value |
+/// | `REJECT`, `IGNORE` or `NOTIFY` before an IE | Add the IE with this criticality |
+/// | `REJECT`, `IGNORE` or `NOTIFY` before the message | Give the PDU this criticality |
+///
+/// A value is converted with `into()`: write a number, a text, a `Vec` for a list, or the
+/// value of one alternative for a CHOICE.
+///
+/// The IEs are in the order of the call. An IE that the message cannot have does not
+/// compile without a criticality. If you write one, `check()` reports the IE.
+///
+/// # Errors
+///
+/// `Encode`: a value does not encode, such as an integer outside its constraint.
+///
+/// Extensible constraints can encode values outside the current root.
+/// `check()` reports these values.
+///
+/// # Examples
 ///
 /// ```
 /// use oxirush_ngap::{build_ngap, ngap::*};
 ///
-/// // The direction, the procedure and the message, then each IE: the criticalities
-/// // are those of the specification, or written before what they are of
 /// let pdu = build_ngap!(UEContextReleaseRequest,
-///     AMF_UE_NGAP_ID(42u64),
-///     RAN_UE_NGAP_ID(7u32),
-///     IGNORE Cause(Cause::radioNetwork(CauseRadioNetwork::user_inactivity)),
+///     AMF_UE_NGAP_ID(42),
+///     RAN_UE_NGAP_ID(7),
+///     Cause(CauseRadioNetwork::user_inactivity),
 /// )?;
+/// // The PDU and each IE have the criticality of the specification
+/// assert!(pdu.check()?.is_empty());
 /// assert_eq!(hex::encode(pdu.encode()?), "002a4015000003000a0002002a005500020007000f40020500");
 /// # Ok::<(), oxirush_ngap::Error>(())
+/// ```
+///
+/// With a criticality for the PDU and for each IE:
+///
+/// ```
+/// use oxirush_ngap::{build_ngap, ngap::*};
+///
+/// let pdu = build_ngap!(IGNORE UEContextReleaseRequest,
+///     REJECT AMF_UE_NGAP_ID(1),
+///     REJECT RAN_UE_NGAP_ID(7),
+///     IGNORE Cause(CauseRadioNetwork::user_inactivity),
+/// )?;
+/// assert_eq!(pdu.kind(), NgapPduKind::UEContextReleaseRequest);
+/// # Ok::<(), oxirush_ngap::Error>(())
+/// ```
+///
+/// An IE that is there only if the option has a value:
+///
+/// ```
+/// use oxirush_ngap::{Error, build_ngap, ie, ngap::*};
+///
+/// fn error_indication(ran_id: Option<u32>, cause: Cause) -> Result<NGAPPDU<'static>, Error> {
+///     build_ngap!(ErrorIndication,
+///         OPT RAN_UE_NGAP_ID(ran_id),
+///         Cause(cause),
+///     )
+/// }
+///
+/// let cause = Cause::misc(CauseMisc::unspecified);
+/// assert!(error_indication(None, cause.clone())?.ie::<ie::RAN_UE_NGAP_ID>().is_none());
+/// assert!(error_indication(Some(7), cause)?.ie::<ie::RAN_UE_NGAP_ID>().is_some());
+/// # Ok::<(), Error>(())
+/// ```
+///
+/// A UE CONTEXT RELEASE REQUEST cannot contain a TimeToWait IE.
+///
+/// ```compile_fail
+/// use oxirush_ngap::{build_ngap, ngap::*};
+///
+/// let pdu = build_ngap!(UEContextReleaseRequest, TimeToWait(TimeToWait::v10s));
 /// ```
 #[macro_export]
 macro_rules! build_ngap {

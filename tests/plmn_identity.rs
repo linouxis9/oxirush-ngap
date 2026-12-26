@@ -318,27 +318,30 @@ fn digits_that_could_be_a_plmn_identity_or_its_octets_are_refused() {
 #[test]
 #[ignore = "needs text2pcap and tshark of Wireshark"]
 fn tshark_reads_the_identities_of_the_paging() {
+    use std::io::Write;
+    use std::process::{Command, Stdio};
+
+    fn run(tool: &str, args: &[&str], input: &[u8]) -> Vec<u8> {
+        let mut child = Command::new(tool)
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap_or_else(|error| panic!("{tool}: {error}"));
+        child.stdin.take().unwrap().write_all(input).unwrap();
+        let output = child.wait_with_output().unwrap();
+        assert!(output.status.success(), "{tool}: {}", output.status);
+        output.stdout
+    }
+
     let tshark = |pdu: &str| -> String {
-        let directory = std::env::temp_dir().join(format!("plmn-identity-{}", std::process::id()));
-        std::fs::create_dir_all(&directory).unwrap();
-        let (text, capture) = (directory.join("pdu.txt"), directory.join("pdu.pcap"));
         let octets: Vec<&str> = (0..pdu.len() / 2)
             .map(|at| &pdu[2 * at..2 * at + 2])
             .collect();
-        std::fs::write(&text, format!("0000 {}\n", octets.join(" "))).unwrap();
-        let converted = std::process::Command::new("text2pcap")
-            .args(["-q", "-S", "38412,38412,60"])
-            .args([&text, &capture])
-            .status();
-        assert!(converted.expect("text2pcap runs").success());
-        let read = std::process::Command::new("tshark")
-            .arg("-r")
-            .arg(&capture)
-            .arg("-V")
-            .output();
-        let read = read.expect("tshark runs");
-        std::fs::remove_dir_all(&directory).unwrap();
-        String::from_utf8(read.stdout).unwrap()
+        let text = format!("0000 {}\n", octets.join(" "));
+        let args = ["-q", "-S", "38412,38412,60", "-", "-"];
+        let capture = run("text2pcap", &args, text.as_bytes());
+        String::from_utf8(run("tshark", &["-r", "-", "-V"], &capture)).unwrap()
     };
     assert_eq!(networks(&tshark(PAGING)), networks(TSHARK));
     let nas_order = PAGING.replace("134001", "130014");

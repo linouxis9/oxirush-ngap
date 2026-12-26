@@ -121,7 +121,7 @@ The ordinary tests decode the fixtures. These independent comparisons require ex
 - pycrate writes the values of its vectors as JSON and the crate encodes them.
 
   ```sh
-  venv/bin/python ../oxirush-aper/protocols/tests/fixtures/generate.py --values values.jsonl
+  venv/bin/python ../oxirush-aper/protocols/tests/fixtures/generate.py --check --values values.jsonl
   REFERENCE_VALUES=values.jsonl cargo test --features inspect --test vectors -- --ignored
   ```
 
@@ -129,6 +129,7 @@ The ordinary tests decode the fixtures. These independent comparisons require ex
 
   ```sh
   python3 ../oxirush-aper/protocols/tests/fixtures/dissect.py
+  cargo test --test plmn_identity tshark_reads_the_identities_of_the_paging -- --ignored --exact
   ```
 
 ## Compare NGAP fields with TShark

@@ -310,22 +310,26 @@ fn the_json_encoding_rules_are_read_as_their_octets() {
 fn a_pdu_written_from_the_values_of_the_reference_is_the_octets_of_the_reference() {
     let path = std::env::var("REFERENCE_VALUES").expect("REFERENCE_VALUES is a file");
     let values = std::fs::read_to_string(path).unwrap();
-    let wires: BTreeMap<_, _> = vectors(VECTORS).collect();
+    let mut wires: BTreeMap<_, _> = vectors(VECTORS).collect();
+    assert_eq!(wires.len(), 479, "distinct pycrate vectors");
     let mut failures = Vec::new();
     let mut count = 0;
     for line in values.lines() {
         let (name, values) = line.split_once('\t').unwrap();
+        let wire = wires
+            .remove(name)
+            .unwrap_or_else(|| panic!("duplicate or unknown pycrate vector: {name}"));
         let values: Value = serde_json::from_str(values).unwrap();
         count += 1;
         // The values are written in the JSON Encoding Rules, which a tree reads so.
         let tree = inspect::__tree_of_jer(&values).unwrap();
         match octets(&tree) {
-            Ok(written) if written == hex::encode(&wires[name]) => {}
+            Ok(written) if written == hex::encode(wire) => {}
             Ok(_) => failures.push(format!("{name}: other octets")),
             Err(error) => failures.push(format!("{name}: {error}")),
         }
     }
-    assert_eq!(count, wires.len());
+    assert!(wires.is_empty(), "{} missing pycrate values", wires.len());
     assert!(
         failures.is_empty(),
         "{} of {count}:\n{}",

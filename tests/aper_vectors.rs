@@ -348,3 +348,46 @@ fn complete_open_types_of_null_are_one_zero_octet() {
     // Fewer than eight unused bits retain the decoder's receive policy.
     assert!(oxirush_ngap::decode::<bool>(&[0xff]).unwrap());
 }
+
+/// A message, an IE and its NAS payload cross the PER fragment boundary
+/// at different offsets. Each contiguous value can borrow its own input.
+#[test]
+fn borrowed_nas_values_follow_their_own_fragment_boundaries() {
+    use oxirush_ngap::ie;
+
+    let mut checked = 0;
+    for row in include_str!("fixtures/vectors.tsv").lines() {
+        let mut fields = row.split('\t');
+        let Some(length) = fields
+            .next()
+            .unwrap()
+            .strip_prefix("DownlinkNASTransport/length-")
+        else {
+            continue;
+        };
+        let length = length.parse::<usize>().unwrap();
+        let wire = hex::decode(fields.next().unwrap()).unwrap();
+        let pdu = NGAPPDU::decode(&wire).unwrap();
+        let message = value(&pdu);
+        assert_eq!(message.is_borrowed(), message.len() < 16_384, "{length}");
+
+        let ies = pdu.protocol_ies().unwrap();
+        let field = &ies.0.iter().find(|ie| ie.id == ID_NAS_PDU).unwrap().value;
+        assert_eq!(field.is_borrowed(), field.len() < 16_384, "{length}");
+        let raw: NASPDU = oxirush_ngap::decode(field).unwrap();
+        assert_eq!(raw.0.len(), length);
+        assert_eq!(raw.0.is_borrowed(), length < 16_384, "{length}");
+
+        let selected = pdu.ie::<ie::NAS_PDU>().unwrap().unwrap();
+        assert_eq!(
+            selected.0.is_borrowed(),
+            field.is_borrowed() && raw.0.is_borrowed(),
+            "{length}"
+        );
+        let owned = selected.into_owned();
+        assert!(!owned.0.is_borrowed());
+        assert_eq!(owned, raw);
+        checked += 1;
+    }
+    assert_eq!(checked, 12);
+}

@@ -106,21 +106,28 @@ fn the_messages_of_the_fixtures_are_checked_against_their_object_sets() {
 
 /// The vectors with content have the IEs of the object sets as pycrate has them from
 /// the ASN.1: each IE that a set has, in the order of the set and with its criticality.
-/// The vectors that cover the extension of a constraint hold a value outside its root,
-/// which is their one deviation.
+/// Only values outside a constraint root may differ. Check the assigned
+/// extension values as well as the top-level IEs.
 #[test]
 fn the_vectors_with_content_are_checked_against_their_object_sets() {
     let (mut checked, mut outside) = (0, 0);
+    let mut extensions = Vec::new();
     for (name, wire) in vectors(include_str!("fixtures/vectors.tsv")) {
         let pdu = NGAPPDU::decode(&wire).unwrap();
+        // A value outside its root still has a valid outer container.
+        assert!(pdu.check_structure().unwrap().is_empty(), "{name}");
         let found = pdu
             .check()
             .unwrap_or_else(|error| panic!("{name}: {error}"));
         for deviation in &found {
-            assert!(
-                matches!(deviation, Deviation::OutsideRoot { .. }),
-                "{name}: {deviation}"
-            );
+            let Deviation::OutsideRoot { id, .. } = deviation.inner() else {
+                panic!("{name}: {deviation}");
+            };
+            match deviation {
+                Deviation::InExtensions { extended, .. } => extensions.push((name, *extended, *id)),
+                Deviation::OutsideRoot { .. } => outside += 1,
+                _ => panic!("{name}: {deviation}"),
+            }
             // An encoding that is strict refuses what the vector holds.
             assert!(
                 deviation
@@ -128,13 +135,54 @@ fn the_vectors_with_content_are_checked_against_their_object_sets() {
                     .contains("outside the root of its constraint")
             );
         }
-        outside += found.len();
         checked += 1;
     }
-    assert!(checked > 144, "{checked} vectors");
+    assert_eq!(checked, 479, "pycrate vectors");
+    assert_eq!(outside, 22, "top-level IEs outside a constraint root");
+    // Each assigned extension reports once, even when several of its
+    // fields extend a constraint. For instance, both name forms in
+    // ExtendedBackupAMFName (442) hold 151 characters.
+    let update = "AMFConfigurationUpdate/cover-0";
+    let handover = "HandoverRequest/cover-0";
+    let inactive = "CoreNetworkAssistanceInformationForInactive";
+    let transfer = "IntersystemSONInformationReport";
     assert_eq!(
-        outside, 22,
-        "the IEs of the vectors that are outside a root"
+        extensions,
+        [
+            (update, "ServedGUAMIItem", 442),
+            (update, "AMF-TNLAssociationToRemoveItem", 168),
+            (handover, inactive, 344),
+            (handover, inactive, 365),
+            (handover, inactive, 477),
+            (handover, "TraceActivation", 255),
+            (handover, "TraceActivation", 361),
+            (handover, "RATRestrictions-Item", 180),
+            (handover, "LocationReportingRequestType", 494),
+            ("InitialContextSetupRequest/cover-0", "TraceActivation", 255),
+            (
+                "InitialContextSetupRequest/cover-0",
+                "TimeSyncAssistanceInfo",
+                390
+            ),
+            ("NGSetupRequest/cover-0", "BroadcastPLMNItem", 353),
+            (
+                "UplinkRANConfigurationTransfer/cover-0",
+                "IntersystemSONInformation",
+                290
+            ),
+            (
+                "UplinkRANConfigurationTransfer/cover-2",
+                "SONInformation",
+                386
+            ),
+            (
+                "UplinkRANConfigurationTransfer/cover-3",
+                "IntersystemSONInformation",
+                291
+            ),
+            ("DownlinkRANConfigurationTransfer/cover-10", transfer, 293),
+            ("UplinkRANConfigurationTransfer/cover-13", transfer, 293),
+        ]
     );
 }
 

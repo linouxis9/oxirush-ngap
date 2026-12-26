@@ -18,6 +18,9 @@ All notable changes to `oxirush-ngap` are recorded here.
 
 ### Added
 
+- `answer()` at the crate root selects a cause and a rejection flag from all
+  deviations in a message.
+
 - `select_at()` and `set_at()` of `NGAPPDU`, with the `inspect` feature: `select` and
   `set` of a path read once (`tree::Path`) in the tree of the PDU, which decode the IE of
   the message that the path names alone, with what it holds inside a transfer. `set_at`

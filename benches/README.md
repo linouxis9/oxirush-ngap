@@ -1,27 +1,31 @@
-# Benchmarks of oxirush-ngap
+# NGAP benchmarks
 
-A package of its own, which the published crate does not have. Its programs
-are those of `protocols/benches/` of
-[oxirush-aper](https://github.com/linouxis9/oxirush-aper), in the checkout
-beside this repository, which oxirush-ngap and oxirush-s1ap share; what is of
-the protocol is in `src/` and `compare/` here.
+The codec comparison uses six PDUs from [compare/pdus.tsv](compare/pdus.tsv).
+The full decoder reads every IE as its Rust type. It leaves embedded transfers as octets
+and drops the values after each call. The envelope measurement stops before the IEs.
 
-The README sums up the comparison with the other implementations of NGAP,
-and [The six PDUs](#the-six-pdus) has its figures. Every figure here was taken
-on one machine, an Intel Xeon E5-2680 v4 (Broadwell, 2.4 GHz; a KVM guest bound to
-NUMA node 0; Linux 7.0, Rust 1.100.0), on 2026-11-15, at e09770b, the code of
-version 0.8.0: the next version is not measured yet.
+The tables show version 0.8.0 (`e09770b`), measured on 2026-11-15.
+The test ran on core 3 of an Intel Xeon E5-2680 v4 (Broadwell, 2.4 GHz).
+The KVM guest used NUMA node 0, Linux 7.0 and Rust 1.100.0.
+
+## Run the comparison
+
+Check out oxirush-aper beside this repository at the revision in `build/revisions`.
+From this repository's root, run the following command. The script downloads the other codecs.
+
+```sh
+python3 ../oxirush-aper/protocols/benches/compare/compare.py --core 3
+```
+
+The current harness uses rasn 0.30. To reproduce the historical comparison with rasn 0.29,
+use `e09770b` and the APER revision from that checkout.
 
 ## The six PDUs
 
-The comparison of the [README](../README.md#performance), on the six PDUs of
-`compare/pdus.tsv`, which each implementation decodes and encodes. The envelope
-alone is `NGAPPDU::decode`, which leaves the value of each IE in its octets;
-"this crate" decodes the PDU and then every IE of its message as its type, which
-is what the others do; and encoding writes the PDU from the typed values of its
-IEs, as `build_ngap!` does.
+The encoder starts from the decoded IE values. The harness compares the result with the
+input bytes before timing the encoder. The timing excludes message checks and transfer decoding.
 
-Decoding, ns per call:
+### Decoding in nanoseconds per call
 
 | PDU (octets) | this crate, the envelope alone | this crate | rasn 0.29 | hampi 0.7.2 | asn1c (Open5GS 2.8.0) | free5GC ngap 1.2.0 | pycrate 0.8.1 |
 |---|---|---|---|---|---|---|---|
@@ -32,18 +36,7 @@ Decoding, ns per call:
 | PDUSessionResourceSetupRequest (192) | 30 | 368 | 1,994 | 3,570 | 6,630 | 4,087 | 497,047 |
 | HandoverRequest (238) | 31 | 973 | 6,664 | 9,681 | 15,316 | 9,552 | 873,394 |
 
-How much slower each other implementation is than this crate, decoding:
-
-| PDU (octets) | rasn | hampi | asn1c | free5GC | pycrate |
-|---|---|---|---|---|---|
-| UEContextReleaseRequest (25) | 5.1× slower | 5.8× slower | 17× slower | 11× slower | 610× slower |
-| InitialUEMessage (70) | 7.0× slower | 10× slower | 18× slower | 12× slower | 720× slower |
-| InitialContextSetupRequest (212) | 6.8× slower | 9.4× slower | 15× slower | 9.6× slower | 900× slower |
-| NGSetupResponse (58) | 5.0× slower | 7.3× slower | 11× slower | 7.4× slower | 510× slower |
-| PDUSessionResourceSetupRequest (192) | 5.4× slower | 9.7× slower | 18× slower | 11× slower | 1,300× slower |
-| HandoverRequest (238) | 6.8× slower | 10× slower | 16× slower | 9.8× slower | 900× slower |
-
-Encoding, ns per call:
+### Encoding in nanoseconds per call
 
 | PDU (octets) | this crate | rasn 0.29 | hampi 0.7.2 | asn1c (Open5GS 2.8.0) | free5GC ngap 1.2.0 | pycrate 0.8.1 |
 |---|---|---|---|---|---|---|
@@ -54,23 +47,7 @@ Encoding, ns per call:
 | PDUSessionResourceSetupRequest (192) | 263 | 3,281 | 5,095 | 4,422 | 2,321 | 365,377 |
 | HandoverRequest (238) | 615 | 7,664 | 10,663 | 8,608 | 4,487 | 601,733 |
 
-How much slower each other implementation is than this crate, encoding:
-
-| PDU (octets) | rasn | hampi | asn1c | free5GC | pycrate |
-|---|---|---|---|---|---|
-| UEContextReleaseRequest (25) | 14× slower | 14× slower | 12× slower | 7.6× slower | 520× slower |
-| InitialUEMessage (70) | 15× slower | 18× slower | 15× slower | 8.2× slower | 650× slower |
-| InitialContextSetupRequest (212) | 12× slower | 16× slower | 13× slower | 6.9× slower | 970× slower |
-| NGSetupResponse (58) | 12× slower | 16× slower | 11× slower | 6.9× slower | 660× slower |
-| PDUSessionResourceSetupRequest (192) | 12× slower | 19× slower | 17× slower | 8.8× slower | 1,400× slower |
-| HandoverRequest (238) | 12× slower | 17× slower | 14× slower | 7.3× slower | 980× slower |
-
-The figures were taken at e09770b, by [the method of the
-comparison](#the-method-of-the-comparison).
-
-## Every figure of the comparison for HandoverRequest
-
-The programs, the machine and the method of [the six PDUs](#the-six-pdus), per call:
+## HandoverRequest counters
 
 |  | this crate | rasn 0.29 | hampi 0.7.2 | asn1c (Open5GS 2.8.0) | free5GC ngap 1.2.0 | pycrate 0.8.1 |
 |---|---|---|---|---|---|---|
@@ -86,51 +63,29 @@ The programs, the machine and the method of [the six PDUs](#the-six-pdus), per c
 | encode octets allocated | 497 | 2,171 | 2,315 | 4,504 | 1,184 |  |
 | most memory held, KiB | 4,364 | 5,256 | 4,086 | 6,392 | 9,566 | 36,828 |
 
-How much slower each other implementation is than this crate, and how many more
-cycles and instructions it takes:
+## How the comparison works
 
-|  | rasn | hampi | asn1c | free5GC | pycrate |
-|---|---|---|---|---|---|
-| decode ns | 6.8× slower | 10× slower | 16× slower | 9.8× slower | 900× slower |
-| decode cycles | 6.9× more | 9.9× more | 16× more | 12× more | 900× more |
-| decode instructions | 5.9× more | 10× more | 17× more | 14× more | 660× more |
-| encode ns | 12× slower | 17× slower | 14× slower | 7.3× slower | 980× slower |
-| encode cycles | 13× more | 17× more | 14× more | 9.3× more | 980× more |
-| encode instructions | 11× more | 20× more | 15× more | 9.6× more | 670× more |
+- Each time is the median of ten rounds. Each implementation runs in turn.
+- The script reports a ratio only if the ranges do not overlap and the medians differ by more than 10%.
+- `perf stat` estimates cycles and instructions by subtracting counters for N calls from
+  counters for 2N calls. Pass `--perf ""` to skip counters.
+- Rust uses a counting allocator. The C measurement counts allocation calls. Go uses
+  `runtime.MemStats`. No allocation count is available for Python.
+- Peak resident memory (`VmHWM`) includes the runtime.
 
-## The method of the comparison
+| Implementation | Version |
+|---|---|
+| rasn, hampi | 0.29.0 and 0.7.2, from crates.io |
+| asn1c | The generated code of Open5GS v2.8.0 |
+| free5GC ngap | v1.2.0, with Go 1.27.4 |
+| pycrate | 0.8.1, with Python 3.14 |
 
-Every operation of every implementation ran once a round, a call repeated for
-about 0.2 s, in turns, ten rounds: a time is the median of the ten, and a ratio
-of times is given otherwise than "about the same", which is when the medians are
-within 10 % or the ten times overlap (none is here). The cycles and the
-instructions, the median of the rounds, are those that `perf stat` counts for
-the calls alone: the difference between a run of twice the calls and one of the
-calls. The allocations and the octets that they ask for are counted by an
-allocator that counts in Rust, by `malloc`, `calloc` and `realloc` for asn1c, by
-`runtime.MemStats` for Go; pycrate's are not counted. The most memory held is
-the high-water mark of the resident memory of the program (`VmHWM`), its runtime
-included. The figures were taken at e09770b on an Intel Xeon E5-2680 v4
-(Broadwell, 2.4 GHz; a KVM guest bound to NUMA node 0; Linux 7.0, Rust 1.100.0,
-Go 1.27.4, Python 3.14), each program on core 3, on 2026-11-15, with the script,
-which fetches each implementation at a pinned version: hampi 0.7.2 and rasn
-0.29.0 from crates.io, Open5GS v2.8.0 from GitHub, the ngap package v1.2.0 of
-free5GC through its go.mod, pycrate 0.8.1 from PyPI, and the ASN.1 from the
-archive of 3GPP. From the root of the repository, with oxirush-aper beside it:
+## Reading the IEs
 
-```sh
-python3 ../oxirush-aper/protocols/benches/compare/compare.py --core 3 --perf "sudo -n perf"
-```
-
-## Reading the IEs, and checking a PDU
-
-Reading the IEs of a message and checking a PDU, per call, on the four
-messages that `benches/` writes: `decode_value()` and then the macro on the
-message, which decodes the container of the message first; the macro on the
-PDU (`extract_ngap_ies!(pdu, ...)`), which walks the octets of its message once and
-decodes the IEs that its fields ask for; and `ie::<T>()` of the PDU, which
-decodes one IE. In `benches/`, `cargo run --release --bin readers --features
-readers` measures them:
+Each column reports the median of ten runs on one core. The first pair of columns measures
+`decode_value()` followed by `extract_ngap_ies!` on the decoded message.
+Calling the macro on the PDU reads the selected IEs directly.
+Use `ie::<T>()` to read one IE.
 
 | Message | The first IE: `decode_value()`, then the macro | Allocations | The macro on the PDU | Allocations | `ie::<T>()` | Allocations | Every IE: `decode_value()`, then the macro | Allocations | The macro on the PDU | Allocations |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -139,9 +94,14 @@ readers` measures them:
 | A HANDOVER REQUIRED of a container of 4,000 octets | 176 ns | 1 | 56 ns | 0 | 46 ns | 0 | 598 ns | 2 | 474 ns | 1 |
 | A PAGING of 16 tracking areas | 191 ns | 1 | 102 ns | 0 | 110 ns | 0 | 991 ns | 2 | 924 ns | 1 |
 
-`check()`, which decodes the value of each IE, and `check_structure()`, which
-compares the container alone with the object set of its message, on the PDUs
-of the comparison (`cargo run --release --bin checks` in `benches/`):
+```sh
+cd benches && cargo run --release --bin readers --features readers
+```
+
+## Checking a PDU
+
+These medians cover ten runs. `check()` decodes the known IE values.
+`check_structure()` checks only the container.
 
 | PDU (octets) | `check()` | Allocations | `check_structure()` | Allocations | `check()` / `check_structure()` |
 |---|---|---|---|---|---|
@@ -152,11 +112,14 @@ of the comparison (`cargo run --release --bin checks` in `benches/`):
 | PDUSessionResourceSetupRequest (192) | 1,433 ns | 11 | 278 ns | 3 | 5.2x |
 | HandoverRequest (238) | 4,146 ns | 24 | 526 ns | 3 | 7.9x |
 
-Each program ran on one core, and each figure is the median of ten runs.
+```sh
+cd benches && cargo run --release --bin checks
+```
 
-A clean `cargo build -j 5` of the crate and its dependencies on Rust 1.88, on
-five cores of the same machine, the median of five builds, with the debug
-information of the default profile and without it:
+## Building the crate
+
+Each time is the median of five clean builds with `cargo build -j 5` and Rust 1.88.
+Each build includes dependencies. The last column disables debug information.
 
 | Build | Time | Peak memory | Peak memory, `CARGO_PROFILE_DEV_DEBUG=0` |
 |-------|------|-------------|------------------------------------------|
@@ -164,11 +127,23 @@ information of the default profile and without it:
 | `inspect` | 30 s | 1.61 GiB | 1.36 GiB |
 | `inspect`, `--release` | 57 s | 1.47 GiB | the same |
 
-On a message of 65,535 IEs of one name, 393 KB, `decode` takes 0.04 ms, `check`
-14.2 ms, `to_tree` 25 ms and 9.4 MB, `from_tree` 11.5 ms, `inspect::paths`
-27 ms, and an edit at a path 0.006 ms, on one core of the same machine, the
-median of ten runs. In `benches/`, `cargo bench --bench scale`
-measures them, and `cargo bench --bench codec` and `--bench allocations` the
-codec on the PDUs of the tests; from the root of the repository,
-`python3 ../oxirush-aper/protocols/benches/build_cost.py +1.88.0 --features inspect`
-measures a clean build.
+```sh
+python3 ../oxirush-aper/protocols/benches/build_cost.py +1.88.0 --features inspect
+```
+
+## A very large message
+
+This 393 KB message repeats one IE 65,535 times. Each time is the median of ten runs.
+
+| Operation | Time |
+|---|---|
+| `decode` | 0.04 ms |
+| `check` | 14.2 ms |
+| `to_tree` | 25 ms, with 9.4 MB of memory |
+| `from_tree` | 11.5 ms |
+| `inspect::paths` | 27 ms |
+| An edit at a path | 0.006 ms |
+
+```sh
+cd benches && cargo bench --bench scale
+```

@@ -40,7 +40,10 @@
 //!     Cause(CauseRadioNetwork::user_inactivity),
 //! )?;
 //! let mut tree = pdu.to_tree();
-//! assert_eq!(inspect::select(&tree, "/ngap/RAN-UE-NGAP-ID")?, [&tree!(7)]);
+//! let id = tree::Path::new("/ngap/RAN-UE-NGAP-ID").unwrap();
+//! assert_eq!(inspect::select(&tree, &id)?, [&tree!(7)]);
+//! inspect::set(&mut tree, &id, tree!(9))?;
+//! assert_eq!(inspect::select(&tree, &id)?, [&tree!(9)]);
 //!
 //! inspect::set(&mut tree, "/ngap/Cause", tree!({"nas": "normal-release"}))?;
 //! inspect::remove(&mut tree, "/ngap/AMF-UE-NGAP-ID")?;
@@ -50,7 +53,7 @@
 //! assert_eq!(
 //!     edited["ies"],
 //!     tree!([
-//!         {"RAN-UE-NGAP-ID": 7},
+//!         {"RAN-UE-NGAP-ID": 9},
 //!         {"Cause": {"nas": "normal-release"}},
 //!         {"RANNodeName": "gnb-1", "criticality": "ignore"},
 //!     ])

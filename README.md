@@ -64,6 +64,11 @@ aligned PER codec and `oxirush_ngap::identity` for PLMN identities. With
 `inspect`, `oxirush_ngap::tree` provides the same path and value types as the
 NGAP API.
 
+Parsed paths in `inspect` and the `tree::Tree` implementation require the
+matching `oxirush-aper` 0.5 checkout. If your application depends directly on
+a shared Git crate, use the same URL and revision as
+[`Cargo.toml`](Cargo.toml) so Cargo uses one copy of its types.
+
 ## Choose an API
 
 | Task | API |
@@ -519,9 +524,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ]);
 
     // Set a value, and pick another alternative of a CHOICE
-    let id = tree::Path::new("/ngap/RAN-UE-NGAP-ID")?;
-    inspect::set(&mut tree, &id, tree!(9))?;
-    assert_eq!(inspect::select(&tree, &id)?, [&tree!(9)]);
+    let id = "/ngap/RAN-UE-NGAP-ID";
+    inspect::set(&mut tree, id, tree!(9))?;
+    assert_eq!(inspect::select(&tree, id)?, [&tree!(9)]);
     inspect::set(&mut tree, "/ngap/Cause/nas", tree!("Normal Release"))?;
     let edited = tree!({"message": "UEContextReleaseRequest", "ies": [
         {"AMF-UE-NGAP-ID": 42},

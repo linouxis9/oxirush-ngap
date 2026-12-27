@@ -68,6 +68,9 @@ fn every_message_of_the_fixtures_is_its_octets_through_its_tree() {
         let written = NGAPPDU::from_tree(&shown).unwrap();
         assert_eq!(written.encode().unwrap(), wire, "{name}: {shown}");
         assert_eq!(written, pdu, "{name}");
+        let generic: NGAPPDU<'static> = tree::from_value(&shown).unwrap();
+        assert_eq!(tree::Tree::to_tree(&generic), shown, "{name}");
+        assert_eq!(generic.encode().unwrap(), wire, "{name}");
     }
 }
 
@@ -803,6 +806,65 @@ fn a_path_through_a_list_and_a_transfer_names_the_type_of_an_ie_of_the_transfer(
     assert_eq!(inspect::tree_at(&path, &octets), Ok(tree));
 }
 
+/// A parsed path can be reused across edits. A failed edit leaves the
+/// tree, including the order of its IEs, unchanged.
+#[test]
+fn parsed_paths_read_and_edit_a_message() {
+    let path = |name| tree::Path::new(name).unwrap();
+    let mut value = tree!({"message": "UEContextReleaseRequest", "ies": [
+        {"AMF-UE-NGAP-ID": 42}, {"RAN-UE-NGAP-ID": 7},
+        {"Cause": {"radioNetwork": "user-inactivity"}}
+    ]});
+    let ran = path("/ngap/RAN-UE-NGAP-ID");
+    let cause = path("/ngap/Cause");
+    let extra = tree!({"65000": {"octets": "ab"}, "criticality": "ignore"});
+    inspect::insert(&mut value, &cause, extra.clone()).unwrap();
+    assert_eq!(value["ies"][2], extra);
+    inspect::set(&mut value, &ran, tree!(8)).unwrap();
+    assert_eq!(inspect::select(&value, &ran).unwrap(), [&tree!(8)]);
+    let wire = NGAPPDU::from_tree(&value).unwrap().encode().unwrap();
+    let mut read = NGAPPDU::decode(&wire).unwrap().to_tree();
+    assert_eq!(read, value);
+    inspect::remove(&mut read, &ran).unwrap();
+    assert_eq!(read["ies"][1], extra);
+    let unchanged = read.clone();
+    assert!(inspect::remove(&mut read, &ran).is_err());
+    assert_eq!(read, unchanged);
+}
+
+/// A caller reading an NGAP message inside another tree keeps the location
+/// of the PDU and the same reason as the direct NGAP reader.
+#[test]
+fn the_shared_tree_reader_explains_invalid_pdus() {
+    for (value, kind) in [
+        (
+            tree!({"message":"UnknownMessage", "ies":[]}),
+            tree::ErrorKind::NoSuchMember,
+        ),
+        (
+            tree!({"message":"UEContextReleaseRequest", "ies":[{"RAN-UE-NGAP-ID":"invalid"}]}),
+            tree::ErrorKind::Value,
+        ),
+    ] {
+        let direct = NGAPPDU::from_tree(&value).unwrap_err();
+        let err = tree::from_value::<NGAPPDU<'static>>(&value).unwrap_err();
+        assert_eq!(
+            err.type_name(),
+            Some(<NGAPPDU as oxirush_ngap::AsnType>::NAME)
+        );
+        assert_eq!(err.kind(), kind);
+        assert_eq!(err.at(), "");
+        assert_eq!(err.reason(), direct.to_string());
+        let nested = tree::read(&value, "envelope", |v, reading| {
+            reading.within("pdu", v, <NGAPPDU<'static> as tree::Tree>::from_tree)
+        })
+        .unwrap_err();
+        assert_eq!(nested.at(), "/pdu");
+        assert_eq!(nested.kind(), kind);
+        assert_eq!(nested.reason(), direct.to_string());
+    }
+}
+
 /// `select_at`, which decodes the IE of the message that a path names alone, selects what
 /// `select` selects in the tree of the PDU, errors included; `set_at` writes the PDU that
 /// `set` on the tree of the PDU writes. For every path of every message of the fixtures,
@@ -844,6 +906,10 @@ fn select_at_and_set_at_read_and_write_what_the_tree_of_the_pdu_does() {
         );
         for text in &texts {
             let path = tree::Path::new(text).unwrap();
+            assert!(
+                inspect::select(&tree, &path) == inspect::select(&tree, text),
+                "{name} {text}"
+            );
             let whole = inspect::select(&tree, text)
                 .map(|values| values.into_iter().cloned().collect::<Vec<_>>());
             let (at, whole) = (format!("{:?}", pdu.select_at(&path)), format!("{whole:?}"));

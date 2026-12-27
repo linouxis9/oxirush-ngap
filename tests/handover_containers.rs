@@ -124,6 +124,7 @@ fn the_handover_command_to_eps_carries_the_container_of_the_target_enb() {
     assert_eq!(expected, tree!("00030a0b0c"));
 
     let rrc = format!("/ngap/{container}/{TARGET}/rRC-Container");
+    let rrc = tree::Path::new(&rrc).unwrap();
     let mut tree = command.to_tree();
     inspect::open(&mut tree, &rrc).unwrap();
     assert_eq!(inspect::select(&tree, &rrc).unwrap(), [&tree!("0a0b0c")]);

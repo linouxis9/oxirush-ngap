@@ -60,7 +60,9 @@ hex = "0.4"
 
 The optional `inspect` feature enables JSON trees and path-based edits. Omit
 `features` for the default typed API. Use `oxirush_ngap::aper` for the matching
-aligned PER codec.
+aligned PER codec and `oxirush_ngap::identity` for PLMN identities. With
+`inspect`, `oxirush_ngap::tree` provides the same path and value types as the
+NGAP API.
 
 ## Choose an API
 
@@ -487,7 +489,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 With `inspect`, call `to_tree()` to inspect several fields or edit multiple IEs.
 For repeated lookups of one named IE, parse a `tree::Path` once and use
-`select_at()`. An unchanged IE keeps its value octets, position and criticality.
+`select_at()`. The same path works with `inspect::select`, `set`, `insert`,
+`remove` and `open`. An unchanged IE keeps its value octets, position and criticality.
 
 A tree can contain keys and other private data. Keep it out of logs.
 
@@ -516,7 +519,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ]);
 
     // Set a value, and pick another alternative of a CHOICE
-    inspect::set(&mut tree, "/ngap/RAN-UE-NGAP-ID", tree!(9))?;
+    let id = tree::Path::new("/ngap/RAN-UE-NGAP-ID")?;
+    inspect::set(&mut tree, &id, tree!(9))?;
+    assert_eq!(inspect::select(&tree, &id)?, [&tree!(9)]);
     inspect::set(&mut tree, "/ngap/Cause/nas", tree!("Normal Release"))?;
     let edited = tree!({"message": "UEContextReleaseRequest", "ies": [
         {"AMF-UE-NGAP-ID": 42},
@@ -550,7 +555,8 @@ procedure code, direction and assigned criticalities. An unknown IE needs
 explicit criticality and a value in octets.
 
 The tree implements serde's `Serialize` and `Deserialize`. To read JSON text, use
-`text.parse::<tree::Value>()`.
+`text.parse::<tree::Value>()`. The PDU implements `tree::Tree`, so generic
+readers can use `tree::from_value::<NGAPPDU>(&value)` as well.
 
 ```rust
 use oxirush_ngap::{inspect, ngap::NGAPPDU, tree};

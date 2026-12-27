@@ -29,6 +29,9 @@ crates require an exact version of oxirush-aper.
 - `OPT Name(option)` in `build_ngap!` includes an IE only for `Some`.
 - `TransportLayerAddress` converts from IPv4, IPv6 or both.
   Use `ip_addresses()` to retrieve the addresses.
+- With `inspect`, `NGAPPDU` implements `tree::Tree`. The functions
+  `inspect::select`, `set`, `insert`, `remove` and `open` accept a parsed
+  `tree::Path` or a string.
 - `NGAPPDU::select_at()` and `set_at()` accept a parsed `tree::Path`.
   Naming an IE lets the decoder skip unrelated values. Enable `inspect`.
 - `NgapPduKind::initiating()` identifies the request associated with an outcome.

@@ -254,14 +254,88 @@ fn a_choice_extension_is_checked_against_its_set() -> Result<(), Error> {
     };
     let pdu = build_ngap!(ErrorIndication, Cause(Cause::choice_Extensions(field)))?;
     let deviations = checked(&pdu)?;
+    assert!(matches!(
+        deviations.first(),
+        Some(Deviation::UnknownChoice {
+            id: 15,
+            criticality: Ignore,
+            extension: UNKNOWN,
+            ..
+        })
+    ));
     assert_eq!(
-        told(&deviations),
+        told(&deviations[1..]),
         [
             "in the extensions of Cause (IE 15), at position 0: IE 65000, at position 0, is not an \
           IE of the extension set, nor of the protocol"
         ]
     );
-    assert!(deviations[0].rejects());
+    assert!(!deviations[0].rejects());
+    assert!(deviations[1].rejects());
+    Ok(())
+}
+
+/// A receiver cannot apply a reset whose only alternative it does not
+/// recognize. Report Reset Type and, where required, the extension itself
+/// (TS 38.413 §10.3.2 and §10.3.4.2).
+#[test]
+fn the_reset_scope_distinguishes_an_unknown_choice_from_a_missing_ie() -> Result<(), Error> {
+    let cause = || Cause::misc(CauseMisc::unspecified);
+    for criticality in [Ignore, Criticality::Notify, Reject] {
+        let field = ProtocolIEField {
+            id: ProtocolIEID(UNKNOWN),
+            criticality,
+            value: vec![0].into(),
+        };
+        let request = build_ngap!(
+            NGReset,
+            Cause(cause()),
+            ResetType(ResetType::choice_Extensions(field)),
+        )?;
+        let deviations = checked(&request)?;
+        assert!(matches!(
+            deviations.as_slice(),
+            [
+                Deviation::UnknownChoice {
+                    id: 88,
+                    criticality: Reject,
+                    extension: UNKNOWN,
+                    ..
+                },
+                Deviation::InExtensions { .. },
+            ]
+        ));
+        assert_eq!(
+            answer(&deviations),
+            Some((CauseProtocol::abstract_syntax_error_reject, true))
+        );
+        let report = request.criticality_diagnostics(&deviations);
+        let items = report.ies_criticality_diagnostics.unwrap().0;
+        assert!(
+            items
+                .iter()
+                .all(|item| item.type_of_error == TypeOfError::not_understood)
+        );
+        let mut ids: Vec<_> = items
+            .iter()
+            .map(|item| (item.ie_id.0, item.ie_criticality))
+            .collect();
+        ids.sort_by_key(|item| item.0);
+        let mut expected = vec![(88, Reject)];
+        if criticality != Ignore {
+            expected.push((UNKNOWN, criticality));
+        }
+        assert_eq!(ids, expected);
+    }
+    let missing = build_ngap!(NGReset, Cause(cause()))?;
+    let faults = missing.check()?;
+    assert!(matches!(
+        faults.as_slice(),
+        [Deviation::MissingIe { id: 88, .. }]
+    ));
+    assert_eq!(faults[0].type_of_error(), Some(TypeOfError::missing));
+    let full = build_ngap!(NGReset, Cause(cause()), ResetType(ResetAll::reset_all))?;
+    assert!(checked(&full)?.is_empty());
     Ok(())
 }
 

@@ -33,6 +33,8 @@ test = false
 # handover containers of the other protocol of the family, whose tables a program
 # registers with `paths::register()`.
 tree = ["oxirush-aper/tree", "oxirush-aper/std", "oxirush-utils/tree"]
+# The module `connection`, for Linux.
+sctp = ["dep:oxirush-sctp"]
 
 [package.metadata.docs.rs]
 all-features = true
@@ -46,6 +48,8 @@ rustdoc-args = ["--cfg", "docsrs"]
 oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "5bd0653f85ae50fc719142905a8706b146f602c9" }
 # From Git too, until the release of 0.6.0.
 oxirush-utils = { version = "0.6", git = "https://github.com/linouxis9/oxirush-utils", rev = "27d9527eef6a486a600e595d1dbe307e7a7aab97" }
+# From Git too, until the release of 0.3.0.
+oxirush-sctp = { version = "0.3", git = "https://github.com/linouxis9/oxirush-sctp", rev = "aa5a4737795bd088a34a250057ff6ef6313181ed", optional = true }
 
 [dev-dependencies]
 # The checks of the tables that the generator writes, which tests/tables.rs runs.
@@ -53,6 +57,9 @@ oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush
 hex = "0.4"
 # JSON as text.
 serde_json = "1.0.154"
+# The connections of tests/connection.rs, and the socket filter that loses an ABORT there.
+libc = "0.2.149"
+tokio = { version = "1.36", features = ["macros", "rt", "time"] }
 # The other protocol of the family, whose tables the tests of the handover containers
 # between 5GS and EPS register.
 oxirush-s1ap = { version = "0.7", features = ["tree"] }
@@ -70,9 +77,18 @@ name = "ngap_extract_ies"
 doc-scrape-examples = false
 
 [[example]]
+name = "setup"
+required-features = ["sctp"]
+doc-scrape-examples = false
+
+[[example]]
 name = "ngap_tree"
 required-features = ["tree"]
 doc-scrape-examples = false
+
+[[test]]
+name = "connection"
+required-features = ["sctp"]
 
 # For oxirush-s1ap above, a dependency of the tests alone: it takes oxirush-aper and
 # oxirush-utils from crates.io, which does not have these versions yet, so it gets the

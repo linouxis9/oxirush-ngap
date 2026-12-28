@@ -74,7 +74,8 @@
 //! | Decode the octets of a transfer or a handover container | [`decode`] and [`encode`] |
 //! | Check the IEs and choose the cause to answer | [`NGAPPDU::check`](ngap::NGAPPDU::check) and [`answer`] |
 //! | Detect octets after the message | [`NGAPPDU::decode_with_faults`](ngap::NGAPPDU::decode_with_faults) |
-//! | Send a PDU over SCTP | [`PPID`], [`PORT`] and [`NGAPPDU::stream`](ngap::NGAPPDU::stream) |
+//! | Connect to an AMF, or listen as one (feature `sctp`) | [`connection`] |
+//! | Send a PDU over an SCTP socket of your own | [`PPID`], [`PORT`] and [`NGAPPDU::stream`](ngap::NGAPPDU::stream) |
 //! | Find the UE of a PDU | [`NGAPPDU::ue_ids`](ngap::NGAPPDU::ue_ids) |
 //! | Read or edit a message as JSON (feature `tree`) | [`NGAPPDU::to_tree`](ngap::NGAPPDU::to_tree) and [`paths`] |
 //!
@@ -200,16 +201,21 @@
 //!
 //! # Related crates
 //!
-//! [oxirush-sctp](https://docs.rs/oxirush-sctp) transports NGAP messages.
+//! [oxirush-sctp](https://docs.rs/oxirush-sctp) has the SCTP sockets of [`connection`].
 //! [oxirush-nas](https://docs.rs/oxirush-nas) decodes NAS payloads.
 //! Use [oxirush-s1ap](https://docs.rs/oxirush-s1ap) for LTE signalling.
-// The links to the items of the feature `tree` are checked in a build with this feature.
-#![cfg_attr(not(feature = "tree"), allow(rustdoc::broken_intra_doc_links))]
+// The links to the items of a feature are checked in a build with the features.
+#![cfg_attr(
+    not(all(feature = "tree", feature = "sctp")),
+    allow(rustdoc::broken_intra_doc_links)
+)]
 #![forbid(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 extern crate alloc;
 
+#[cfg(feature = "sctp")]
+pub mod connection;
 pub mod helpers;
 pub mod macros;
 #[cfg(feature = "tree")]
@@ -293,6 +299,6 @@ pub use registry::ie;
 pub use transport::{PORT, PPID, Sender, UeIds};
 
 /// Compiles and runs the examples of the README.
-#[cfg(all(doctest, feature = "tree"))]
+#[cfg(all(doctest, feature = "tree", feature = "sctp"))]
 #[doc = include_str!("../README.md")]
 struct Readme;

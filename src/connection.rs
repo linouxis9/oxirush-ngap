@@ -70,6 +70,10 @@ use crate::{Error, PPID, Sender};
 ///
 /// Share it in an `Arc` to send from one task and receive in another.
 ///
+/// Keep calling [`recv`](Self::recv), also if you only send. After a restart of the peer, `recv`
+/// learns the new number of streams. Until then, a PDU can go on a stream that no longer exists, and
+/// is lost without an error.
+///
 /// If you drop it before you have received everything, messages that you sent can be lost. To wait
 /// for the end of the association, call `into_socket().close(timeout)`.
 #[derive(Debug)]

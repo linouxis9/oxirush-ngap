@@ -165,35 +165,23 @@
 /// A `lax` variable becomes `None` when the IE does not decode.
 ///
 /// ```
-/// # use std::fmt::Write as _;
-/// # let mut printed = String::new();
-/// # macro_rules! println { ($($argument:tt)*) => { writeln!(printed, $($argument)*).unwrap() } }
 /// use oxirush_ngap::{extract_ngap_ies, ngap::*};
 ///
 /// // Returns the cause, if the message has one that decodes
-/// fn cause(request: &UEContextReleaseRequest<'_>) -> Option<Cause> {
-///     extract_ngap_ies!(request, UEContextReleaseRequest,
+/// fn cause(pdu: &NGAPPDU<'_>) -> Result<Option<Cause>, oxirush_ngap::Error> {
+///     extract_ngap_ies!(pdu, UEContextReleaseRequest,
 ///         lax cause: Cause = Cause(value),
 ///     );
-///     cause
+///     Ok(cause)
 /// }
 ///
 /// // A UE CONTEXT RELEASE REQUEST, then the same message with a wrong Cause
-/// for octets in [
-///     "002a4015000003000a0002002a005500020007000f40020500",
-///     "002a4015000003000a0002002a005500020007000f4002e500",
-/// ] {
-///     let pdu = NGAPPDU::decode(&hex::decode(octets).unwrap()).unwrap().into_owned();
-///     println!("{:?}", cause(&pdu.decode_value().unwrap()));
-/// }
-/// # assert_eq!(printed, r##"Some(radioNetwork(user_inactivity))
-/// # None
-/// # "##);
-/// ```
-///
-/// ```text
-/// Some(radioNetwork(user_inactivity))
-/// None
+/// let good = hex::decode("002a4015000003000a0002002a005500020007000f40020500").unwrap();
+/// let wrong = hex::decode("002a4015000003000a0002002a005500020007000f4002e500").unwrap();
+/// let inactive = Cause::radioNetwork(CauseRadioNetwork::user_inactivity);
+/// assert_eq!(cause(&NGAPPDU::decode(&good)?)?, Some(inactive));
+/// assert_eq!(cause(&NGAPPDU::decode(&wrong)?)?, None);
+/// # Ok::<(), oxirush_ngap::Error>(())
 /// ```
 ///
 /// The following fragment demonstrates required and optional fields.

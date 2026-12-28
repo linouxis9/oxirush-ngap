@@ -1,4 +1,4 @@
-#![cfg(feature = "inspect")]
+#![cfg(feature = "tree")]
 //! The handover containers of S1AP in the messages of a handover from 5GS to EPS (TS
 //! 38.413 clauses 9.3.1.20 and 9.3.1.21, TS 23.502 clause 4.11.1.2.1): the source gNB
 //! sends the Source eNB to Target eNB Transparent Container of TS 36.413 in the HANDOVER
@@ -8,8 +8,8 @@
 //! and edits it: S1AP encodes it as it encodes the container of its own HANDOVER
 //! REQUEST.
 
-use oxirush_ngap::inspect::Value;
-use oxirush_ngap::{inspect, ngap::NGAPPDU, tree};
+use oxirush_ngap::paths::Value;
+use oxirush_ngap::{ngap::NGAPPDU, paths, tree};
 use oxirush_s1ap::s1ap::S1APPDU;
 
 const SOURCE: &str = "SourceeNB-ToTargeteNB-TransparentContainer";
@@ -51,7 +51,7 @@ fn octets(pdu: &NGAPPDU<'_>, ie: &str) -> Value {
 
 #[test]
 fn the_handover_required_to_eps_carries_the_container_of_the_source_enb() {
-    oxirush_s1ap::inspect::register();
+    oxirush_s1ap::paths::register();
     let required = NGAPPDU::from_tree(&tree!({"message": "HandoverRequired", "ies": [
         {"AMF-UE-NGAP-ID": 42},
         {"RAN-UE-NGAP-ID": 7},
@@ -72,21 +72,21 @@ fn the_handover_required_to_eps_carries_the_container_of_the_source_enb() {
     // Read: a path goes through the name of the type, into the members of S1AP
     let path = format!("/ngap/{container}/{SOURCE}");
     let size = format!("{path}/uE-HistoryInformation/0/e-UTRAN-Cell/cellType/cell-Size");
-    assert_eq!(inspect::check_path("HandoverRequired", &size), Ok(()));
-    let sizes = inspect::enumerated_at("HandoverRequired", &size).unwrap();
+    assert_eq!(paths::check_path("HandoverRequired", &size), Ok(()));
+    let sizes = paths::enumerated_at("HandoverRequired", &size).unwrap();
     assert_eq!(sizes, Some(&["verysmall", "small", "medium", "large"][..]));
     let mut tree = required.to_tree();
-    inspect::open(&mut tree, &size).unwrap();
-    assert_eq!(inspect::select(&tree, &size).unwrap(), [&tree!("small")]);
+    paths::open(&mut tree, &size).unwrap();
+    assert_eq!(paths::select(&tree, &size).unwrap(), [&tree!("small")]);
     let plmn = format!("{path}/targetCell-ID/pLMNidentity");
-    assert_eq!(inspect::select(&tree, &plmn).unwrap(), [&tree!("208-93")]);
-    for (path, value) in inspect::paths(&tree) {
-        assert_eq!(inspect::select(&tree, &path).unwrap(), [&value], "{path}");
+    assert_eq!(paths::select(&tree, &plmn).unwrap(), [&tree!("208-93")]);
+    for (path, value) in paths::paths(&tree) {
+        assert_eq!(paths::select(&tree, &path).unwrap(), [&value], "{path}");
     }
     assert_eq!(NGAPPDU::from_tree(&tree).unwrap(), required);
 
     // Edited by the type of S1AP
-    inspect::set(&mut tree, &size, tree!("large")).unwrap();
+    paths::set(&mut tree, &size, tree!("large")).unwrap();
     let edited = NGAPPDU::from_tree(&tree).unwrap();
     let mut large = source();
     large["uE-HistoryInformation"][0]["e-UTRAN-Cell"]["cellType"]["cell-Size"] = tree!("large");
@@ -97,13 +97,13 @@ fn the_handover_required_to_eps_carries_the_container_of_the_source_enb() {
         large,
     );
     assert_eq!(octets(&edited, container), expected);
-    inspect::set(&mut tree, &size, tree!("huge")).unwrap();
+    paths::set(&mut tree, &size, tree!("huge")).unwrap();
     assert!(NGAPPDU::from_tree(&tree).is_err());
 }
 
 #[test]
 fn the_handover_command_to_eps_carries_the_container_of_the_target_enb() {
-    oxirush_s1ap::inspect::register();
+    oxirush_s1ap::paths::register();
     let target = tree!({"rRC-Container": "0a0b0c"});
     let command = NGAPPDU::from_tree(&tree!({"message": "HandoverCommand", "ies": [
         {"AMF-UE-NGAP-ID": 42},
@@ -126,9 +126,9 @@ fn the_handover_command_to_eps_carries_the_container_of_the_target_enb() {
     let rrc = format!("/ngap/{container}/{TARGET}/rRC-Container");
     let rrc = tree::Path::new(&rrc).unwrap();
     let mut tree = command.to_tree();
-    inspect::open(&mut tree, &rrc).unwrap();
-    assert_eq!(inspect::select(&tree, &rrc).unwrap(), [&tree!("0a0b0c")]);
-    inspect::set(&mut tree, &rrc, tree!("ff")).unwrap();
+    paths::open(&mut tree, &rrc).unwrap();
+    assert_eq!(paths::select(&tree, &rrc).unwrap(), [&tree!("0a0b0c")]);
+    paths::set(&mut tree, &rrc, tree!("ff")).unwrap();
     let edited = NGAPPDU::from_tree(&tree).unwrap();
     assert_eq!(octets(&edited, container), tree!("0001ff"));
     // A container of NG-RAN is still written by the name of its type

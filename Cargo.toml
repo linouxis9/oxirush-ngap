@@ -31,15 +31,15 @@ test = false
 [features]
 # With the register of protocols of oxirush-aper, a lock of the standard library: the
 # handover containers of the other protocol of the family, whose tables a program
-# registers with `inspect::register()`.
-inspect = ["oxirush-aper/inspect", "oxirush-aper/std", "oxirush-utils/tree"]
+# registers with `paths::register()`.
+tree = ["oxirush-aper/tree", "oxirush-aper/std", "oxirush-utils/tree"]
 
 [package.metadata.docs.rs]
 all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [dependencies]
-# One version exactly: the crate builds on the module `inspect` of oxirush-aper, which is
+# One version exactly: the crate builds on the module `paths` of oxirush-aper, which is
 # hidden and changes with the two protocol crates, which are released with it in step.
 # Until the release it comes from Git, at the revision of build/revisions, which is here
 # and not in a [patch]: Cargo reads a [patch] only in the workspace that it builds.
@@ -55,7 +55,7 @@ hex = "0.4"
 serde_json = "1.0.154"
 # The other protocol of the family, whose tables the tests of the handover containers
 # between 5GS and EPS register.
-oxirush-s1ap = { version = "0.7", features = ["inspect"] }
+oxirush-s1ap = { version = "0.7", features = ["tree"] }
 
 [[example]]
 name = "ngap_build_pdu"
@@ -70,8 +70,8 @@ name = "ngap_extract_ies"
 doc-scrape-examples = false
 
 [[example]]
-name = "ngap_inspect"
-required-features = ["inspect"]
+name = "ngap_tree"
+required-features = ["tree"]
 doc-scrape-examples = false
 
 # For oxirush-s1ap above, a dependency of the tests alone: it takes oxirush-aper and

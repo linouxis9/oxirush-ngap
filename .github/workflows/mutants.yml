@@ -39,7 +39,7 @@ jobs:
     with:
       shards: 2
       # The generated bindings are measured with the rest, and left out of the summary.
-      coverage-ignore: src/(ngap|registry|inspect_registry)\.rs
+      coverage-ignore: src/(ngap|registry|tree_registry)\.rs
       full: ${{ fromJSON(inputs.full || 'false') }}
       parallel: ${{ inputs.parallel || '' }}
       recheck: ${{ inputs.recheck || '' }}

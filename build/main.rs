@@ -1,6 +1,6 @@
 //! The generator of the bindings of the crate: the generator of oxirush-aper, which
 //! oxirush-ngap and oxirush-s1ap share, with the names of NGAP. It runs rasn-compiler on
-//! the ASN.1 of the specification, and writes the bindings, the registry, the inspection
+//! the ASN.1 of the specification, and writes the bindings, the registry, the tree tables
 //! and the bindings for rasn of the benchmarks.
 
 use generator::protocol::{Protocol, generate};

@@ -22,17 +22,17 @@
 //!
 //! Other PDUs are compared with `NGAP_WIRESHARK_CORPUS=<rows>`, rows as those
 //! of the corpus, and `NGAP_WIRESHARK_OUTPUT=<directory>` keeps the report:
-//! `cargo test --features inspect --test wireshark -- --ignored --nocapture`.
+//! `cargo test --features tree --test wireshark -- --ignored --nocapture`.
 
-#![cfg(feature = "inspect")]
+#![cfg(feature = "tree")]
 
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-use oxirush_ngap::inspect;
 use oxirush_ngap::ngap::NGAPPDU;
+use oxirush_ngap::paths;
 use oxirush_utils::tree::Value as Tree;
 use serde_json::{Value, json};
 
@@ -73,7 +73,7 @@ fn containers(tree: &mut Tree) {
                 continue;
             }
             let mut opened = tree.clone();
-            if inspect::open(&mut opened, &format!("/ngap/{index}/{carried}")).is_err() {
+            if paths::open(&mut opened, &format!("/ngap/{index}/{carried}")).is_err() {
                 continue;
             }
             // Octets that do not decode as the type keep their place in the tree

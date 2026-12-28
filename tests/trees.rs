@@ -3,9 +3,9 @@
 //! `messages.tsv` and `vectors.tsv`, the length and the FNV-1a digest of the text
 //! of its tree, and the digest of the octets of the PDU that the tree writes (the
 //! trees themselves are 6 MB). A change of how a PDU becomes a tree, or a tree a PDU, keeps every
-//! line. `OXIRUSH_BLESS=1 cargo test --features inspect --test trees` writes the
+//! line. `OXIRUSH_BLESS=1 cargo test --features tree --test trees` writes the
 //! file again from the code.
-#![cfg(feature = "inspect")]
+#![cfg(feature = "tree")]
 
 use oxirush_ngap::ngap::NGAPPDU;
 
@@ -25,7 +25,7 @@ fn line(name: &str, octets: &[u8]) -> String {
         Err(error) => return format!("{name}\tdecode: {error}"),
     };
     let tree = pdu.to_tree();
-    let written = match NGAPPDU::from_tree(&tree).and_then(|pdu| pdu.encode()) {
+    let written = match NGAPPDU::from_tree(&tree).map(|pdu| pdu.encode().unwrap()) {
         Ok(octets) => hex::encode(octets),
         Err(error) => format!("error: {error}"),
     };
@@ -39,8 +39,8 @@ fn line(name: &str, octets: &[u8]) -> String {
 }
 
 fn lines() -> Vec<String> {
-    oxirush_s1ap::inspect::register();
-    oxirush_ngap::inspect::register();
+    oxirush_s1ap::paths::register();
+    oxirush_ngap::paths::register();
     let files = [
         ("captured", include_str!("fixtures/captured.tsv")),
         ("fuzzed", include_str!("fixtures/fuzzed.tsv")),

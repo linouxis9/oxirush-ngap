@@ -23,7 +23,7 @@ ASN.1 or generator changes. Do not edit them by hand.
 |------|----------|
 | `src/ngap.rs` | The types and their codecs |
 | `src/registry.rs` | Procedure codes, IE IDs and the IEs allowed in each message |
-| `src/inspect_registry.rs` | The types and their members, for the feature `inspect` |
+| `src/tree_registry.rs` | The types and their members, for the feature `tree` |
 | `rasn/src/bindings.rs` | The same types for rasn, for the benchmarks |
 | `fuzz/names.dict`, `fuzz/octets.dict` | The dictionaries of the fuzz targets |
 
@@ -35,7 +35,7 @@ with Rust 1.88.0 and rustfmt, the versions used by the reproduction workflow.
 curl -A "Mozilla/5.0" -O https://www.3gpp.org/ftp/Specs/archive/38_series/38.413/38413-j40.zip
 python3 ../oxirush-aper/protocols/build/extract_asn1.py 38413-j40.zip
 CARGO="$(command -v cargo)" cargo run --locked --manifest-path build/Cargo.toml
-rustfmt --edition 2024 src/ngap.rs src/registry.rs src/inspect_registry.rs \
+rustfmt --edition 2024 src/ngap.rs src/registry.rs src/tree_registry.rs \
     rasn/src/bindings.rs
 python3 ../oxirush-aper/protocols/tests/extension_sets.py ngap
 ```
@@ -52,7 +52,7 @@ The two protocol crates share the following code in oxirush-aper.
 
 | Directory of oxirush-aper | Contents |
 |------|----------------|
-| `src/protocol/`, `src/check.rs`, `src/inspect/` | The methods of a PDU, the macros, `check` and the JSON trees |
+| `src/protocol/`, `src/check.rs`, `src/paths/` | The methods of a PDU, the macros, `check` and the JSON trees |
 | `generator/` | The generator. `build/main.rs` here has the part for NGAP |
 | `protocols/build/`, `protocols/tests/` | The scripts for the ASN.1, the revisions, the package and the fixtures |
 | `protocols/fuzz/`, `protocols/benches/` | The fuzz targets and the benchmarks |
@@ -110,8 +110,8 @@ For an intentional tree format change, run the following commands. Inspect the d
 `trees.tsv` and check that each re-encoded PDU retains its digest.
 
 ```sh
-OXIRUSH_BLESS=1 cargo test --features inspect --test trees
-cargo test --features inspect --test trees
+OXIRUSH_BLESS=1 cargo test --features tree --test trees
+cargo test --features tree --test trees
 ```
 
 ### Compare them with other implementations
@@ -122,7 +122,7 @@ The ordinary tests decode the fixtures. These independent comparisons require ex
 
   ```sh
   venv/bin/python ../oxirush-aper/protocols/tests/fixtures/generate.py --check --values values.jsonl
-  REFERENCE_VALUES=values.jsonl cargo test --features inspect --test vectors -- --ignored
+  REFERENCE_VALUES=values.jsonl cargo test --features tree --test vectors -- --ignored
   ```
 
 - Wireshark reads the vectors and captures. Install `tshark` and `text2pcap` first.
@@ -139,7 +139,7 @@ under [Generated code](#generated-code). The ignored test compares the fields in
 `tests/wireshark/corpus.tsv` and checks differences against `tests/wireshark/known.tsv`.
 
 ```sh
-cargo test --features inspect --test wireshark -- --ignored --nocapture
+cargo test --features tree --test wireshark -- --ignored --nocapture
 ```
 
 Set `NGAP_WIRESHARK_CORPUS` to compare a different file.
@@ -182,7 +182,7 @@ cargo +nightly fuzz run edit -- -max_total_time=60 -max_len=1024 -len_control=0 
 | `decode` | Any octets | A PDU encodes and decodes to the same PDU |
 | `exact` | Any octets | A PDU encodes to the same octets, unless `check` finds a fault of the encoding |
 | `json` | Any octets | The tree of a PDU gives the same PDU back, and every path selects its value |
-| `paths` | Any path and value | The functions of `inspect` return a value or an error |
+| `paths` | Any path and value | The functions of `paths` return a value or an error |
 | `edit` | Edits of a fixture | Only the edited IEs change |
 | `tree` | A tree with any IEs | Its PDU encodes and decodes to the same tree |
 | `transfer` | Any octets inside a fixture | The PDU encodes and decodes to the same tree |

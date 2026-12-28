@@ -12,7 +12,7 @@ on:
       - build/**
       - src/ngap.rs
       - src/registry.rs
-      - src/inspect_registry.rs
+      - src/tree_registry.rs
       - rasn/**
       - tests/fixtures/**
       - tests/vectors.rs
@@ -22,7 +22,7 @@ on:
       - build/**
       - src/ngap.rs
       - src/registry.rs
-      - src/inspect_registry.rs
+      - src/tree_registry.rs
       - rasn/**
       - tests/fixtures/**
       - tests/vectors.rs

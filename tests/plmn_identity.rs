@@ -177,30 +177,30 @@ fn octets_that_are_no_plmn_identity_are_refused() {
     }
 }
 
-/// With the `inspect` feature such octets are shown as they are, in hexadecimal, and
+/// With the `tree` feature such octets are shown as they are, in hexadecimal, and
 /// are the same octets again: they are not shown as an MCC and an MNC that they are not.
-#[cfg(feature = "inspect")]
+#[cfg(feature = "tree")]
 #[test]
 fn octets_that_are_no_plmn_identity_are_shown_as_octets() {
-    use oxirush_ngap::inspect;
+    use oxirush_ngap::paths;
     use oxirush_ngap::tree;
 
     for octets in ["abcdef", "02f8f9", "0ff839", "02f83f", "02a839"] {
         let wire = hex::decode(PAGING.replacen("134001", octets, 1)).unwrap();
         let pdu = NGAPPDU::decode(&wire).unwrap();
         let tree = pdu.to_tree();
-        let shown = inspect::select(&tree, "/ngap/TAIListForPaging/1/tAI/pLMNIdentity").unwrap();
+        let shown = paths::select(&tree, "/ngap/TAIListForPaging/1/tAI/pLMNIdentity").unwrap();
         assert_eq!(shown, [&tree!(octets)]);
         assert_eq!(NGAPPDU::from_tree(&tree).unwrap().encode().unwrap(), wire);
     }
 }
 
-/// With the `inspect` feature a PLMN identity is written and shown as its MCC and its
+/// With the `tree` feature a PLMN identity is written and shown as its MCC and its
 /// MNC, `"310-410"`, in a tree: the same octets.
-#[cfg(feature = "inspect")]
+#[cfg(feature = "tree")]
 #[test]
 fn the_notation_of_a_plmn_identity_has_the_octets_of_the_clause() {
-    use oxirush_ngap::inspect;
+    use oxirush_ngap::paths;
     use oxirush_ngap::tree;
 
     // Shown: the tree of the PAGING names the networks that tshark reads.
@@ -212,7 +212,7 @@ fn the_notation_of_a_plmn_identity_has_the_octets_of_the_clause() {
     assert_eq!(areas[1]["tAI"]["pLMNIdentity"], tree!("310-410"));
     let mut edited = tree.clone();
     let identities = "/ngap/TAIListForPaging/*/tAI/pLMNIdentity";
-    let shown = inspect::select(&tree, identities).unwrap();
+    let shown = paths::select(&tree, identities).unwrap();
     assert_eq!(shown, [&tree!("208-93"), &tree!("310-410")]);
 
     // Written: the tree is the octets of the message, and so is each identity of the
@@ -220,14 +220,14 @@ fn the_notation_of_a_plmn_identity_has_the_octets_of_the_clause() {
     assert_eq!(NGAPPDU::from_tree(&tree).unwrap().encode().unwrap(), wire);
     for (mcc, mnc, octets) in IDENTITIES {
         let first = "/ngap/TAIListForPaging/0/tAI/pLMNIdentity";
-        inspect::set(&mut edited, first, tree!(format!("{mcc}-{mnc}"))).unwrap();
+        paths::set(&mut edited, first, tree!(format!("{mcc}-{mnc}"))).unwrap();
         let written = NGAPPDU::from_tree(&edited).unwrap();
         let paging: Paging = written.decode_value().unwrap();
         let areas: TAIListForPaging =
             oxirush_ngap::decode(&paging.protocol_ies.0[1].value).unwrap();
         assert_eq!(&areas.0[0].tai.plmn_identity.0[..], octets, "{mcc}-{mnc}");
         let shown = written.to_tree();
-        let shown = inspect::select(&shown, first).unwrap();
+        let shown = paths::select(&shown, first).unwrap();
         assert_eq!(shown, [&tree!(format!("{mcc}-{mnc}"))]);
     }
 }
@@ -237,7 +237,7 @@ fn the_notation_of_a_plmn_identity_has_the_octets_of_the_clause() {
 /// (`"310410"` as 134-001), and a TAC `"123456"` as 1193046. A string of decimal digits
 /// is refused there with the two values that it could be, and octets whose hexadecimal
 /// has no letter are written after `0x`.
-#[cfg(feature = "inspect")]
+#[cfg(feature = "tree")]
 #[test]
 fn digits_that_could_be_a_plmn_identity_or_its_octets_are_refused() {
     use oxirush_ngap::tree;
@@ -279,7 +279,7 @@ fn digits_that_could_be_a_plmn_identity_or_its_octets_are_refused() {
         let tree =
             tree!({"message": "InitialUEMessage", "ies": [{"UserLocationInformation": location}]});
         let pdu = NGAPPDU::from_tree(&tree)?;
-        Ok::<_, Error>(
+        Ok::<_, tree::Error>(
             pdu.to_tree()["ies"][0]["UserLocationInformation"]["userLocationInformationNR"]["tAI"]
                 ["tAC"]
                 .clone(),

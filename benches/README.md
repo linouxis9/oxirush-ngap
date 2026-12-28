@@ -124,11 +124,11 @@ Each build includes dependencies. The last column disables debug information.
 | Build | Time | Peak memory | Peak memory, `CARGO_PROFILE_DEV_DEBUG=0` |
 |-------|------|-------------|------------------------------------------|
 | No feature | 20 s | 1.05 GiB | 0.93 GiB |
-| `inspect` | 30 s | 1.61 GiB | 1.36 GiB |
-| `inspect`, `--release` | 57 s | 1.47 GiB | the same |
+| `tree` | 30 s | 1.61 GiB | 1.36 GiB |
+| `tree`, `--release` | 57 s | 1.47 GiB | the same |
 
 ```sh
-python3 ../oxirush-aper/protocols/benches/build_cost.py +1.88.0 --features inspect
+python3 ../oxirush-aper/protocols/benches/build_cost.py +1.88.0 --features tree
 ```
 
 ## A very large message
@@ -141,7 +141,7 @@ This 393 KB message repeats one IE 65,535 times. Each time is the median of ten 
 | `check` | 14.2 ms |
 | `to_tree` | 25 ms, with 9.4 MB of memory |
 | `from_tree` | 11.5 ms |
-| `inspect::paths` | 27 ms |
+| `paths::paths` | 27 ms |
 | An edit at a path | 0.006 ms |
 
 ```sh

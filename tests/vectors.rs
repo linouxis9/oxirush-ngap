@@ -1,4 +1,4 @@
-#![cfg(feature = "inspect")]
+#![cfg(feature = "tree")]
 //! The vectors of `tests/fixtures/vectors.tsv` through the JSON forms, which read each
 //! IE, each transfer and each IE of a container with its type. pycrate encoded them:
 //! `protocols/tests/fixtures/generate.py` of oxirush-aper says what they hold, and
@@ -7,8 +7,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use oxirush_ngap::Ngap;
-use oxirush_ngap::inspect;
 use oxirush_ngap::ngap::NGAPPDU;
+use oxirush_ngap::paths;
 use oxirush_ngap::tree;
 use oxirush_ngap::tree::Value;
 
@@ -53,7 +53,7 @@ fn opened(pdu: &NGAPPDU<'_>) -> Value {
     for (ie, carried) in CARRIED {
         let ies = tree["ies"].as_array();
         if ies.is_some_and(|ies| ies.iter().any(|entry| entry.get(ie).is_some())) {
-            inspect::open(&mut tree, &format!("/ngap/{ie}/{carried}")).unwrap();
+            paths::open(&mut tree, &format!("/ngap/{ie}/{carried}")).unwrap();
         }
     }
     tree
@@ -225,16 +225,16 @@ fn each_alternative_of_the_type_null_is_listed_and_selected() {
         let pdu = NGAPPDU::decode(&octets).unwrap();
         let mut tree = pdu.to_tree();
         assert_eq!(
-            inspect::select(&tree, path),
+            paths::select(&tree, path),
             Ok(vec![&Value::Null]),
             "{name} {path}"
         );
-        let paths = inspect::paths(&tree);
+        let paths = paths::paths(&tree);
         assert!(
             paths.contains(&(path.to_string(), Value::Null)),
             "{name} {path}"
         );
-        inspect::set(&mut tree, path, Value::Null).unwrap();
+        paths::set(&mut tree, path, Value::Null).unwrap();
         assert_eq!(NGAPPDU::from_tree(&tree).unwrap(), pdu, "{name} {path}");
         count += 1;
     }
@@ -287,7 +287,7 @@ fn the_json_encoding_rules_are_read_as_their_octets() {
         }]},
         {"DefaultPagingDRX": "v128"},
     ]});
-    let read = inspect::__tree_of_jer(&jer).unwrap();
+    let read = paths::__tree_of_jer(&jer).unwrap();
     assert_eq!(read["ies"][1]["SupportedTAList"][0]["tAC"], tree!(1));
     let read = NGAPPDU::from_tree(&read).unwrap();
     assert_eq!(read, NGAPPDU::from_tree(&readable).unwrap());
@@ -322,7 +322,7 @@ fn a_pdu_written_from_the_values_of_the_reference_is_the_octets_of_the_reference
         let values: Value = serde_json::from_str(values).unwrap();
         count += 1;
         // The values are written in the JSON Encoding Rules, which a tree reads so.
-        let tree = inspect::__tree_of_jer(&values).unwrap();
+        let tree = paths::__tree_of_jer(&values).unwrap();
         match octets(&tree) {
             Ok(written) if written == hex::encode(wire) => {}
             Ok(_) => failures.push(format!("{name}: other octets")),
@@ -352,9 +352,9 @@ fn the_pdus_that_a_fuzzer_found_a_fault_with_hold_to_the_properties_of_its_targe
         let pdu = NGAPPDU::decode(&octets).unwrap();
         let tree = pdu.to_tree();
         assert_eq!(NGAPPDU::from_tree(&tree).as_ref(), Ok(&pdu), "{name}");
-        for (path, value) in inspect::paths(&tree) {
+        for (path, value) in paths::paths(&tree) {
             assert_eq!(
-                inspect::select(&tree, &path),
+                paths::select(&tree, &path),
                 Ok(vec![&value]),
                 "{name} {path}"
             );

@@ -25,7 +25,7 @@ oxirush-aper = { path = "../../oxirush-aper", features = ["__checks"] }
 [dependencies.codec]
 package = "oxirush-ngap"
 path = ".."
-features = ["inspect"]
+features = ["tree"]
 
 # Not part of any parent workspace.
 [workspace]

@@ -54,17 +54,17 @@ these dependencies.
 
 ```toml
 [dependencies]
-oxirush-ngap = { git = "https://github.com/linouxis9/oxirush-ngap", features = ["inspect"] }
+oxirush-ngap = { git = "https://github.com/linouxis9/oxirush-ngap", features = ["tree"] }
 hex = "0.4"
 ```
 
-The optional `inspect` feature enables JSON trees and path-based edits. Omit
+The optional `tree` feature enables JSON trees and path-based edits. Omit
 `features` for the default typed API. Use `oxirush_ngap::aper` for the matching
 aligned PER codec and `oxirush_ngap::identity` for PLMN identities. With
-`inspect`, `oxirush_ngap::tree` provides the same path and value types as the
+`tree`, `oxirush_ngap::tree` provides the same path and value types as the
 NGAP API.
 
-Parsed paths in `inspect` and the `tree::Tree` implementation require the
+Parsed paths in `tree` and the `tree::Tree` implementation require the
 matching `oxirush-aper` 0.5 checkout. If your application depends directly on
 a shared Git crate, use the same URL and revision as
 [`Cargo.toml`](Cargo.toml) so Cargo uses one copy of its types.
@@ -82,7 +82,7 @@ a shared Git crate, use the same URL and revision as
 | Build a message or change an IE | `build_ngap!` or `pdu.put_ie::<ie::Cause>(value)` |
 | Create a PLMN, a tracking area or a cell identity | `helpers` |
 | Decode or encode a transfer or handover container | `oxirush_ngap::decode` or `oxirush_ngap::encode` |
-| Inspect or edit a field by path | `pdu.select_at()` or `pdu.set_at()` with `inspect` |
+| Inspect or edit a field by path | `pdu.select_at()` or `pdu.set_at()` with `tree` |
 
 ## Decode a PDU and read its IEs
 
@@ -492,15 +492,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Edit a PDU as JSON
 
-With `inspect`, call `to_tree()` to inspect several fields or edit multiple IEs.
+With `tree`, call `to_tree()` to inspect several fields or edit multiple IEs.
 For repeated lookups of one named IE, parse a `tree::Path` once and use
-`select_at()`. The same path works with `inspect::select`, `set`, `insert`,
+`select_at()`. The same path works with `paths::select`, `set`, `insert`,
 `remove` and `open`. An unchanged IE keeps its value octets, position and criticality.
 
 A tree can contain keys and other private data. Keep it out of logs.
 
 ```rust
-use oxirush_ngap::{inspect, ngap::NGAPPDU, tree};
+use oxirush_ngap::{paths, ngap::NGAPPDU, tree};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // A UE CONTEXT RELEASE REQUEST, as a tree
@@ -513,7 +513,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ]}));
 
     // Each value with the path that selects it
-    let paths: Vec<String> = inspect::paths(&tree)
+    let paths: Vec<String> = paths::paths(&tree)
         .iter()
         .map(|(path, value)| format!("{path} = {value}"))
         .collect();
@@ -525,9 +525,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // Set a value, and pick another alternative of a CHOICE
     let id = "/ngap/RAN-UE-NGAP-ID";
-    inspect::set(&mut tree, id, tree!(9))?;
-    assert_eq!(inspect::select(&tree, id)?, [&tree!(9)]);
-    inspect::set(&mut tree, "/ngap/Cause/nas", tree!("Normal Release"))?;
+    paths::set(&mut tree, id, tree!(9))?;
+    assert_eq!(paths::select(&tree, id)?, [&tree!(9)]);
+    paths::set(&mut tree, "/ngap/Cause/nas", tree!("Normal Release"))?;
     let edited = tree!({"message": "UEContextReleaseRequest", "ies": [
         {"AMF-UE-NGAP-ID": 42},
         {"RAN-UE-NGAP-ID": 9},
@@ -537,7 +537,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // A misspelt name is refused, and the tree stays as it was
     let before = tree.clone();
-    let misspelt = inspect::set(&mut tree, "/ngap/Cause/radioNetwrok", tree!("unspecified"));
+    let misspelt = paths::set(&mut tree, "/ngap/Cause/radioNetwrok", tree!("unspecified"));
     let error = misspelt.unwrap_err();
     assert_eq!(
         error.to_string(),
@@ -550,7 +550,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 ```
 
 The tree uses ASN.1 field names and a JSON representation specific to this
-crate. The [`inspect`] reference covers paths, repeated IEs, wildcards, lists
+crate. The [`paths`] reference covers paths, repeated IEs, wildcards, lists
 and handover containers.
 
 ## Write a message from its tree
@@ -564,7 +564,7 @@ The tree implements serde's `Serialize` and `Deserialize`. To read JSON text, us
 readers can use `tree::from_value::<NGAPPDU>(&value)` as well.
 
 ```rust
-use oxirush_ngap::{inspect, ngap::NGAPPDU, tree};
+use oxirush_ngap::{paths, ngap::NGAPPDU, tree};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let request = tree!({
@@ -593,7 +593,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
          RAN-UE-NGAP-ID 7",
     );
     let tree = pdu.to_tree();
-    let criticalities = inspect::select(&tree, "/ngap/*/criticality")?;
+    let criticalities = paths::select(&tree, "/ngap/*/criticality")?;
     assert_eq!(criticalities, [&tree!("ignore"), &tree!("reject")]);
     Ok(())
 }
@@ -613,8 +613,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
   Ordinary decoding ignores trailing bytes.
 - Typed values discard unknown SEQUENCE additions on re-encoding. Preserve the
   original PDU or its tree when editing other fields.
-- RRC containers stay opaque. Open a handover container with `inspect::open`.
-  Register `oxirush_s1ap::inspect::register()` first for E-UTRAN containers.
+- RRC containers stay opaque. Open a handover container with `paths::open`.
+  Register `oxirush_s1ap::paths::register()` first for E-UTRAN containers.
 - Bound the size of received PDUs. A measurement with 65,535 empty unknown
   IEs used 142 bytes of tree memory per input byte. Other messages differ.
 
@@ -643,7 +643,7 @@ for individual times, versions and commands.
 cargo test --all-features
 cargo run --example ngap_build_pdu
 cargo run --example ngap_extract_ies
-cargo run --example ngap_inspect --features inspect
+cargo run --example ngap_tree --features tree
 ```
 
 The all-feature doctests run this page's Rust examples. The fixtures include
@@ -665,4 +665,4 @@ Report security issues privately as described in [SECURITY.md](SECURITY.md).
 Copyright 2025-2026 Valentin D'Emmanuele. Licensed under the
 [Apache License, Version 2.0](LICENSE).
 
-[`inspect`]: https://docs.rs/oxirush-ngap/latest/oxirush_ngap/inspect/index.html
+[`paths`]: https://docs.rs/oxirush-ngap/latest/oxirush_ngap/paths/index.html

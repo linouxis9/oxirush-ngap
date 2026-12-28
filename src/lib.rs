@@ -74,7 +74,7 @@
 //! | Decode the octets of a transfer or a handover container | [`decode`] and [`encode`] |
 //! | Check the IEs and select a cause for any deviations | [`NGAPPDU::check`](ngap::NGAPPDU::check) and [`answer`] |
 //! | Diagnose encoding errors | [`NGAPPDU::check`](ngap::NGAPPDU::check), and [`aper::decode_with_faults`] for the octets around the message |
-//! | Read or edit a message as JSON (feature `inspect`) | [`NGAPPDU::to_tree`](ngap::NGAPPDU::to_tree) and [`inspect`] |
+//! | Read or edit a message as JSON (feature `tree`) | [`NGAPPDU::to_tree`](ngap::NGAPPDU::to_tree) and [`paths`] |
 //!
 //! # Errors
 //!
@@ -204,19 +204,19 @@
 //! [oxirush-sctp](https://docs.rs/oxirush-sctp) transports NGAP messages.
 //! [oxirush-nas](https://docs.rs/oxirush-nas) decodes NAS payloads.
 //! Use [oxirush-s1ap](https://docs.rs/oxirush-s1ap) for LTE signalling.
-// The links to the items of the feature `inspect` are checked in a build with this feature.
-#![cfg_attr(not(feature = "inspect"), allow(rustdoc::broken_intra_doc_links))]
+// The links to the items of the feature `tree` are checked in a build with this feature.
+#![cfg_attr(not(feature = "tree"), allow(rustdoc::broken_intra_doc_links))]
 #![forbid(unsafe_code)]
 #![cfg_attr(docsrs, feature(doc_cfg))]
 
 extern crate alloc;
 
 pub mod helpers;
-#[cfg(feature = "inspect")]
-pub mod inspect;
-#[cfg(feature = "inspect")]
-mod inspect_registry;
 pub mod macros;
+#[cfg(feature = "tree")]
+pub mod paths;
+#[cfg(feature = "tree")]
+mod tree_registry;
 // The bindings are formatted where they are generated, by the rustfmt of the toolchain
 // that the generator runs with: a later one breaks some of their long lines otherwise.
 /// The types of TS 38.413, generated from its ASN.1 modules.
@@ -259,9 +259,9 @@ pub use oxirush_utils::identity;
 /// [`tree::Value`] is a JSON value that keeps the order of its members. The macro
 /// [`tree!`] writes one, as `serde_json::json!` does.
 ///
-/// To read and edit the tree of a PDU, use [`inspect`]. The functions of this module take
+/// To read and edit the tree of a PDU, use [`paths`]. The functions of this module take
 /// plain paths, such as `/ies/0`.
-#[cfg(feature = "inspect")]
+#[cfg(feature = "tree")]
 pub use oxirush_utils::tree;
 
 pub use ngap::NgapPduKind;
@@ -269,7 +269,7 @@ pub use oxirush_aper::check::answer;
 pub use oxirush_aper::protocol::{Ie, Message};
 pub use oxirush_aper::{
     AsnType, BitString, Bits, Criticality, Decode, Direction, Encode, Error, ErrorKind, Fault,
-    Faults, ObjectSet, Octets, Presence, decode, encode,
+    Faults, ObjectSet, Octets, OwnedOctets, Presence, decode, encode,
 };
 /// A discrepancy reported by [`NGAPPDU::check`](ngap::NGAPPDU::check).
 ///
@@ -292,6 +292,6 @@ pub use registry::Ngap;
 pub use registry::ie;
 
 /// Compiles and runs the examples of the README.
-#[cfg(all(doctest, feature = "inspect"))]
+#[cfg(all(doctest, feature = "tree"))]
 #[doc = include_str!("../README.md")]
 struct Readme;

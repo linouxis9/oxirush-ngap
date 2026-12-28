@@ -486,20 +486,21 @@ fn assigned_extensions_must_decode_in_their_enclosing_type() -> Result<(), Error
 }
 
 /// A tree records an extension criticality only when it differs from the assignment.
-#[cfg(feature = "inspect")]
+#[cfg(feature = "tree")]
 #[test]
-fn extension_trees_omit_assigned_criticality_and_keep_overrides() -> Result<(), Error> {
-    use oxirush_ngap::{inspect, tree};
+fn extension_trees_omit_assigned_criticality_and_keep_overrides()
+-> Result<(), Box<dyn std::error::Error>> {
+    use oxirush_ngap::{paths, tree};
 
     let extensions =
         "/ngap/MBS-ServiceArea/locationdependent/0/mBS-ServiceAreaInformation/iE-Extensions";
     let areas = |criticality| extension(AREAS.0, criticality, AREAS.1);
     let shown = paging(areas(Ignore), None)?.to_tree();
     let expected = tree!([{"MBS-IntendedServiceAreaList": ["cafe"]}]);
-    assert_eq!(inspect::select(&shown, extensions)?, [&expected]);
+    assert_eq!(paths::select(&shown, extensions)?, [&expected]);
     assert_eq!(NGAPPDU::from_tree(&shown)?, paging(areas(Ignore), None)?);
     let shown = paging(areas(Reject), None)?.to_tree();
-    let shown = inspect::select(&shown, &format!("{extensions}/0/criticality"))?;
+    let shown = paths::select(&shown, &format!("{extensions}/0/criticality"))?;
     assert_eq!(shown, [&tree!("reject")]);
     Ok(())
 }

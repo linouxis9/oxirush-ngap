@@ -303,17 +303,17 @@ pub(crate) fn written() -> Vec<Written> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use codec::inspect;
+    use codec::paths;
 
     /// How many octets a string of a tree is, which has them in hexadecimal.
     fn length(tree: &Value, path: &str) -> usize {
-        let selected = inspect::select(tree, path).unwrap();
+        let selected = paths::select(tree, path).unwrap();
         selected[0].as_str().unwrap().len() / 2
     }
 
     /// How many entries a list of a tree has.
     fn entries(tree: &Value, path: &str) -> usize {
-        inspect::select(tree, path).unwrap().len()
+        paths::select(tree, path).unwrap().len()
     }
 
     /// The messages have the sizes that their inputs are named after.

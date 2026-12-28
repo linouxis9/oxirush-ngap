@@ -1,4 +1,4 @@
-#![cfg(feature = "inspect")]
+#![cfg(feature = "tree")]
 //! The trees of the PDUs of NGAP: those of the fixtures and the paths of each of their
 //! values, the forms that are NGAP's, and its registry. TOY, the protocol of the tests of
 //! oxirush-aper, has the tests of what `to_tree`, `from_tree` and the paths do with the
@@ -6,7 +6,7 @@
 
 use oxirush_ngap::tree;
 use oxirush_ngap::tree::Value;
-use oxirush_ngap::{Ngap, inspect, ngap::*};
+use oxirush_ngap::{Ngap, ngap::*, paths};
 
 /// The name that ASN.1 gives the message of a PDU.
 fn name_of(pdu: &NGAPPDU<'_>) -> Option<&'static str> {
@@ -31,18 +31,18 @@ fn fixtures() -> impl Iterator<Item = (&'static str, Vec<u8>)> {
 }
 
 /// The tree of the PDU that `tree` writes, which is written and decoded again.
-fn sent(tree: &Value) -> Result<Value, oxirush_ngap::Error> {
+fn sent(tree: &Value) -> Result<Value, tree::Error> {
     Ok(NGAPPDU::from_tree(tree)?.to_tree())
 }
 
 /// The tree of a UE CONTEXT RELEASE REQUEST of the IEs `ies`, written and decoded again.
-fn released(ies: Value) -> Result<Value, oxirush_ngap::Error> {
+fn released(ies: Value) -> Result<Value, tree::Error> {
     sent(&tree!({"message": "UEContextReleaseRequest", "ies": ies}))
 }
 
 /// The values at `path` in `tree`.
 fn select(tree: &Value, path: &str) -> Vec<Value> {
-    let selected = inspect::select(tree, path).unwrap();
+    let selected = paths::select(tree, path).unwrap();
     selected.into_iter().cloned().collect()
 }
 
@@ -186,9 +186,9 @@ fn the_names_and_the_positions_of_a_tree_are_the_path_of_each_value() {
             for (path, value) in found {
                 let at = format!("{name} {path}");
                 assert_eq!(select(&tree, &path), std::slice::from_ref(&value), "{at}");
-                assert_eq!(inspect::check_path(name, &path), Ok(()), "{at}");
+                assert_eq!(paths::check_path(name, &path), Ok(()), "{at}");
                 let named = path.replacen(&format!("/{index}/"), "/", 1);
-                let selected = inspect::select(&tree, &named).expect(&at);
+                let selected = paths::select(&tree, &named).expect(&at);
                 assert!(selected.contains(&&value), "{at}");
                 values += 1;
             }
@@ -208,7 +208,7 @@ fn the_names_and_the_positions_of_a_tree_are_the_path_of_each_value() {
     );
     let area = "/ngap/TargetID/targetRANNodeID/selectedTAI/tAC";
     assert_eq!(select(&required, area), [tree!(1779096)]);
-    assert_eq!(inspect::check_path("HandoverRequired", area), Ok(()));
+    assert_eq!(paths::check_path("HandoverRequired", area), Ok(()));
 }
 
 /// A path is the names of the tree joined: the name after an IE is a member of its value,
@@ -262,13 +262,13 @@ fn a_path_is_the_names_of_the_tree_and_value_after_an_ie_is_refused() {
     ] {
         let mut tree = NGAPPDU::decode(&fixture(name)).unwrap().to_tree();
         let joined = format!("a path is the tree's names joined: write `{written}` at {path}");
-        let error = inspect::select(&tree, &path).unwrap_err();
-        assert_eq!(error.kind(), oxirush_ngap::ErrorKind::Path, "{path}");
+        let error = paths::select(&tree, &path).unwrap_err();
+        assert_eq!(error.kind(), tree::ErrorKind::Path, "{path}");
         assert_eq!(error.to_string(), joined);
-        let checked = inspect::check_path(name, &path).map_err(|error| error.to_string());
+        let checked = paths::check_path(name, &path).map_err(|error| error.to_string());
         assert_eq!(checked, Err(joined.clone()));
         let before = tree.clone();
-        let set = inspect::set(&mut tree, &path, tree!(1)).map_err(|error| error.to_string());
+        let set = paths::set(&mut tree, &path, tree!(1)).map_err(|error| error.to_string());
         assert_eq!(set, Err(joined));
         assert_eq!(tree, before);
         assert_eq!(select(&tree, &written), [value], "{written}");
@@ -295,7 +295,7 @@ fn an_edit_through_each_entry_reaches_every_entry_that_lacks_an_optional_member(
          "iE-Extensions": [{"ExtendedSliceSupportList": (slices.clone()), "criticality": "reject"}]},
         {"pLMNIdentity": (plmn), "sliceSupportList": (slices)},
     ]);
-    inspect::set(&mut tree, "/ngap/PLMNSupportList", plmns).unwrap();
+    paths::set(&mut tree, "/ngap/PLMNSupportList", plmns).unwrap();
     let tree = sent(&tree).unwrap();
     let lists = [
         "/ngap/PLMNSupportList/0/sliceSupportList",
@@ -309,7 +309,7 @@ fn an_edit_through_each_entry_reaches_every_entry_that_lacks_an_optional_member(
         assert_eq!(select(&tree, &sd), three, "{sd}");
 
         let mut set = tree.clone();
-        inspect::set(&mut set, &sd, tree!("0000ff")).unwrap();
+        paths::set(&mut set, &sd, tree!("0000ff")).unwrap();
         let set = sent(&set).unwrap();
         assert_eq!(select(&set, &sd), vec![tree!("0000ff"); 7], "{sd}");
         assert_eq!(select(&set, &sst), select(&tree, &sst), "{sst}");
@@ -317,13 +317,13 @@ fn an_edit_through_each_entry_reaches_every_entry_that_lacks_an_optional_member(
         for at in 0..7 {
             let mut one = tree.clone();
             let path = format!("{list}/{at}/s-NSSAI/sD");
-            inspect::set(&mut one, &path, tree!("0000ff")).unwrap();
+            paths::set(&mut one, &path, tree!("0000ff")).unwrap();
             let entry = format!("{list}/{at}");
             assert_eq!(select(&set, &entry), select(&one, &entry), "{path}");
         }
 
         let mut removed = tree.clone();
-        inspect::remove(&mut removed, &sd).unwrap();
+        paths::remove(&mut removed, &sd).unwrap();
         let removed = sent(&removed).unwrap();
         assert_eq!(select(&removed, &sd), Vec::<Value>::new(), "{sd}");
         assert_eq!(select(&removed, &sst), select(&tree, &sst), "{sst}");
@@ -331,7 +331,7 @@ fn an_edit_through_each_entry_reaches_every_entry_that_lacks_an_optional_member(
     // Every slice of every PLMN is given the member that `set` writes through both.
     let every = "/ngap/PLMNSupportList/*/sliceSupportList/*/s-NSSAI/sD";
     let mut set = tree.clone();
-    inspect::set(&mut set, every, tree!("0000ff")).unwrap();
+    paths::set(&mut set, every, tree!("0000ff")).unwrap();
     assert_eq!(
         select(&sent(&set).unwrap(), every),
         vec![tree!("0000ff"); 14]
@@ -341,7 +341,7 @@ fn an_edit_through_each_entry_reaches_every_entry_that_lacks_an_optional_member(
     let extended = "/ngap/PLMNSupportList/*/iE-Extensions/ExtendedSliceSupportList";
     let mut inserted = tree.clone();
     let added = tree!({"s-NSSAI": {"sST": 3}});
-    inspect::insert(&mut inserted, &format!("{extended}/-"), added.clone()).unwrap();
+    paths::insert(&mut inserted, &format!("{extended}/-"), added.clone()).unwrap();
     let inserted = sent(&inserted).unwrap();
     let lists = select(&inserted, extended);
     assert_eq!(lists.len(), 1);
@@ -403,11 +403,11 @@ fn two_enumerated_types_that_spell_one_name_in_two_ways_each_take_it_in_its_own(
 fn every_path_of_every_message_selects_its_value_and_is_one_that_its_message_can_have() {
     for (name, wire) in fixtures() {
         let tree = NGAPPDU::decode(&wire).unwrap().to_tree();
-        for (path, value) in inspect::paths(&tree) {
+        for (path, value) in paths::paths(&tree) {
             // The list that holds the IEs of a message is never named.
             assert!(!path.contains("protocolIEs"), "{name} {path}");
             assert_eq!(select(&tree, &path), [value], "{name} {path}");
-            let checked = inspect::check_path(name, &path);
+            let checked = paths::check_path(name, &path);
             assert!(checked.is_ok(), "{name} {path}: {checked:?}");
         }
     }
@@ -467,7 +467,7 @@ fn the_identifiers_of_the_registry_are_the_constants_of_the_bindings() {
 /// under its name, and `from_tree` writes them.
 #[test]
 fn unregistered_handover_containers_preserve_both_raw_forms() {
-    use oxirush_aper::{inspect::message_in_one_pass, protocol::Pdu};
+    use oxirush_aper::{paths::message_in_one_pass, protocol::Pdu};
 
     let ie = "SourceToTarget-TransparentContainer";
     let name = "SourceeNB-ToTargeteNB-TransparentContainer";
@@ -478,7 +478,7 @@ fn unregistered_handover_containers_preserve_both_raw_forms() {
     )
     .unwrap();
     let mut tree = pdu.to_tree();
-    inspect::open(&mut tree, &format!("/ngap/{ie}/{name}")).unwrap();
+    paths::open(&mut tree, &format!("/ngap/{ie}/{name}")).unwrap();
     assert_eq!(tree["ies"][0][ie][name], oxirush_ngap::tree!("0102"));
     // The two forms of the octets. The message is written in one pass, and a debug build
     // compares it with what the view of the tree writes.
@@ -487,7 +487,7 @@ fn unregistered_handover_containers_preserve_both_raw_forms() {
         oxirush_ngap::tree!({"octets": "0102"}),
     ] {
         tree["ies"][0][ie][name] = octets;
-        let message = message_in_one_pass(inspect::__tables(), &tree);
+        let message = message_in_one_pass(paths::__tables(), &tree);
         assert_eq!(
             message.as_deref(),
             Some(Pdu::value(&pdu).as_ref()),
@@ -508,11 +508,11 @@ fn a_container_of_the_other_protocol_says_the_call_that_registers_its_tables() {
         {"SourceToTarget-TransparentContainer": {"SourceeNB-ToTargeteNB-TransparentContainer": {}}},
     ]});
     let error = NGAPPDU::from_tree(&tree).unwrap_err().to_string();
-    let call = "SourceeNB-ToTargeteNB-TransparentContainer is a type of S1AP: call oxirush_s1ap::inspect::register()";
+    let call = "SourceeNB-ToTargeteNB-TransparentContainer is a type of S1AP: call oxirush_s1ap::paths::register()";
     assert!(error.contains(call), "{error}");
     let path =
         "/ngap/SourceToTarget-TransparentContainer/SourceeNB-ToTargeteNB-TransparentContainer/rRC";
-    let error = inspect::check_path("HandoverRequired", path)
+    let error = paths::check_path("HandoverRequired", path)
         .unwrap_err()
         .to_string();
     assert!(error.contains(call), "{error}");
@@ -574,7 +574,7 @@ fn an_extension_has_its_type(
     assert_eq!(shown, tree);
     assert_eq!(NGAPPDU::from_tree(&shown).unwrap().encode().unwrap(), wire);
     // Edited.
-    inspect::set(&mut shown, &at, other.clone()).unwrap();
+    paths::set(&mut shown, &at, other.clone()).unwrap();
     let edited = NGAPPDU::from_tree(&shown).unwrap();
     assert_eq!(select(&edited.to_tree(), &at), [other], "{at}");
     assert_eq!(octets_at(&edited), other_octets, "{at}");
@@ -704,11 +704,11 @@ fn the_additional_information_of_qos_flows_has_the_type_of_what_it_extends() {
         ] {
             let item = format!("{extensions}/{ie}/0");
             assert_eq!(
-                inspect::check_path(message, &format!("{item}/{has}")),
+                paths::check_path(message, &format!("{item}/{has}")),
                 Ok(()),
                 "{item}"
             );
-            let refused = inspect::check_path(message, &format!("{item}/{has_not}"))
+            let refused = paths::check_path(message, &format!("{item}/{has_not}"))
                 .unwrap_err()
                 .to_string();
             assert!(
@@ -777,7 +777,7 @@ fn a_path_through_a_list_and_a_transfer_names_the_type_of_an_ie_of_the_transfer(
     use oxirush_ngap::{Criticality, Presence};
     let item = "/ngap/PDUSessionResourceSetupListSUReq/0";
     // The transfer, as the type that its octets contain, with the IEs of its set.
-    let transfer = inspect::at(&format!("{item}/pDUSessionResourceSetupRequestTransfer")).unwrap();
+    let transfer = paths::at(&format!("{item}/pDUSessionResourceSetupRequestTransfer")).unwrap();
     assert_eq!(transfer.name, "PDUSessionResourceSetupRequestTransfer");
     let ies = transfer.ies.expect("the IEs of the transfer");
     assert!(ies.contains(&(130, Criticality::Reject, Presence::Optional)));
@@ -785,25 +785,25 @@ fn a_path_through_a_list_and_a_transfer_names_the_type_of_an_ie_of_the_transfer(
     // An IE of the transfer by its name, and a member of its value.
     let path =
         format!("{item}/pDUSessionResourceSetupRequestTransfer/PDUSessionAggregateMaximumBitRate");
-    let rate = inspect::at(&path).unwrap();
+    let rate = paths::at(&path).unwrap();
     assert_eq!(
         (rate.name, rate.ie),
         ("PDUSessionAggregateMaximumBitRate", Some(130))
     );
-    let downlink = inspect::at(&format!("{path}/pDUSessionAggregateMaximumBitRateDL")).unwrap();
+    let downlink = paths::at(&format!("{path}/pDUSessionAggregateMaximumBitRateDL")).unwrap();
     assert_eq!(downlink.name, "BitRate");
     assert!(matches!(downlink.takes, Takes::Number(_)));
     // The extension container of the item lists the IEs of its extension set.
-    let extensions = inspect::at(&format!("{item}/iE-Extensions")).unwrap();
+    let extensions = paths::at(&format!("{item}/iE-Extensions")).unwrap();
     assert_eq!(
         extensions.ies,
         Some(&[(281, Criticality::Ignore, Presence::Optional)][..])
     );
     // The octets of the IE at the path give its tree.
     let tree = tree!({"pDUSessionAggregateMaximumBitRateDL": 1000, "pDUSessionAggregateMaximumBitRateUL": 2000});
-    let value: PDUSessionAggregateMaximumBitRate = inspect::value_from_tree(&tree).unwrap();
+    let value: PDUSessionAggregateMaximumBitRate = paths::value_from_tree(&tree).unwrap();
     let octets = oxirush_aper::encode(&value).unwrap();
-    assert_eq!(inspect::tree_at(&path, &octets), Ok(tree));
+    assert_eq!(paths::tree_at(&path, &octets), Ok(tree));
 }
 
 /// A parsed path can be reused across edits. A failed edit leaves the
@@ -818,17 +818,17 @@ fn parsed_paths_read_and_edit_a_message() {
     let ran = path("/ngap/RAN-UE-NGAP-ID");
     let cause = path("/ngap/Cause");
     let extra = tree!({"65000": {"octets": "ab"}, "criticality": "ignore"});
-    inspect::insert(&mut value, &cause, extra.clone()).unwrap();
+    paths::insert(&mut value, &cause, extra.clone()).unwrap();
     assert_eq!(value["ies"][2], extra);
-    inspect::set(&mut value, &ran, tree!(8)).unwrap();
-    assert_eq!(inspect::select(&value, &ran).unwrap(), [&tree!(8)]);
+    paths::set(&mut value, &ran, tree!(8)).unwrap();
+    assert_eq!(paths::select(&value, &ran).unwrap(), [&tree!(8)]);
     let wire = NGAPPDU::from_tree(&value).unwrap().encode().unwrap();
     let mut read = NGAPPDU::decode(&wire).unwrap().to_tree();
     assert_eq!(read, value);
-    inspect::remove(&mut read, &ran).unwrap();
+    paths::remove(&mut read, &ran).unwrap();
     assert_eq!(read["ies"][1], extra);
     let unchanged = read.clone();
-    assert!(inspect::remove(&mut read, &ran).is_err());
+    assert!(paths::remove(&mut read, &ran).is_err());
     assert_eq!(read, unchanged);
 }
 
@@ -874,7 +874,7 @@ fn select_at_and_set_at_read_and_write_what_the_tree_of_the_pdu_does() {
     for (name, wire) in fixtures() {
         let pdu = NGAPPDU::decode(&wire).unwrap();
         let tree = pdu.to_tree();
-        let listed = inspect::paths(&tree);
+        let listed = paths::paths(&tree);
         let mut texts: Vec<String> = listed.iter().map(|(path, _)| path.clone()).collect();
         // Each IE of the message, by its name, and what is not there or refused.
         let ies = (tree["ies"].as_array().into_iter().flatten()).filter_map(|ie| {
@@ -907,10 +907,10 @@ fn select_at_and_set_at_read_and_write_what_the_tree_of_the_pdu_does() {
         for text in &texts {
             let path = tree::Path::new(text).unwrap();
             assert!(
-                inspect::select(&tree, &path) == inspect::select(&tree, text),
+                paths::select(&tree, &path) == paths::select(&tree, text),
                 "{name} {text}"
             );
-            let whole = inspect::select(&tree, text)
+            let whole = paths::select(&tree, text)
                 .map(|values| values.into_iter().cloned().collect::<Vec<_>>());
             let (at, whole) = (format!("{:?}", pdu.select_at(&path)), format!("{whole:?}"));
             assert_eq!(at, whole, "{name} {text}");
@@ -920,11 +920,13 @@ fn select_at_and_set_at_read_and_write_what_the_tree_of_the_pdu_does() {
         for (text, value) in listed {
             let path = tree::Path::new(&text).unwrap();
             let mut edited = tree.clone();
-            let by_tree = inspect::set(&mut edited, &text, value.clone())
+            let by_tree = paths::set(&mut edited, &text, value.clone())
                 .and_then(|()| NGAPPDU::from_tree(&edited))
-                .and_then(|pdu| pdu.encode());
+                .map(|pdu| pdu.encode().unwrap());
             let mut by_path = pdu.clone();
-            let by_set_at = by_path.set_at(&path, value).and_then(|()| by_path.encode());
+            let by_set_at = by_path
+                .set_at(&path, value)
+                .map(|()| by_path.encode().unwrap());
             assert_eq!(by_set_at.is_ok(), by_tree.is_ok(), "{name} {text}");
             if let (Ok(by_set_at), Ok(by_tree)) = (by_set_at, by_tree) {
                 assert_eq!(by_set_at, by_tree, "{name} {text}");

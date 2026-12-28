@@ -29,11 +29,11 @@ crates require an exact version of oxirush-aper.
 - `OPT Name(option)` in `build_ngap!` includes an IE only for `Some`.
 - `TransportLayerAddress` converts from IPv4, IPv6 or both.
   Use `ip_addresses()` to retrieve the addresses.
-- With `inspect`, `NGAPPDU` implements `tree::Tree`. The functions
-  `inspect::select`, `set`, `insert`, `remove` and `open` accept a parsed
+- With the feature `tree`, `NGAPPDU` implements `tree::Tree`. The functions
+  `paths::select`, `set`, `insert`, `remove` and `open` accept a parsed
   `tree::Path` or a string.
 - `NGAPPDU::select_at()` and `set_at()` accept a parsed `tree::Path`.
-  Naming an IE lets the decoder skip unrelated values. Enable `inspect`.
+  Naming an IE lets the decoder skip unrelated values. Enable `tree`.
 - `NgapPduKind::initiating()` identifies the request associated with an outcome.
 - `ErrorKind::Limit` identifies local decoder limits separately from wire errors.
 - `Error::is_of_later_version()` identifies values added beyond this version's definitions.
@@ -46,15 +46,21 @@ crates require an exact version of oxirush-aper.
   `REJECT`, `NOTIFY` or `Ie::field`.
 - **Breaking.** `extract_ngap_ies!` checks the message or transfer definition at
   compile time. Use `ie::<T>()` to look for an IE outside the definition.
-- **Breaking.** `aper::Writer::bits` and `index` return a `Result`.
-  Handle invalid arguments with `?`.
+- **Breaking.** The feature `inspect` is `tree`, and the module `inspect` is `paths`.
+  Write `features = ["tree"]` and `paths::select`.
+- **Breaking.** The functions of trees and paths return `tree::Error`. `kind()` says what is
+  wrong, `at()` where, and `member()` the name.
+- **Breaking.** `ErrorKind` has no `Path`, `Value`, `UnknownMessage` and `UnknownIe`.
+  Match on `tree::ErrorKind`.
+- `paths::set` and `insert` take any value that converts to a tree, such as a number. `set` with
+  `-` or the index after the last item adds to a list, as `insert` does.
 - **Breaking.** `aper::Reader::finish` takes `&mut self` and returns `()`.
   Check `rest()` first to reject remaining octets.
 - **Breaking.** Identities, trees and paths use oxirush-utils 0.6.
 - **Breaking.** Types such as `NRFrequencyInfo` and `DRBStatusDL` now own their
   data. Omit their lifetimes and calls to `into_owned()`.
 - **Breaking.** Ordinary decoding ignores trailing bytes. Use
-  `aper::decode_with_faults` to report them or `aper::decode_strict` to reject them.
+  `NGAPPDU::decode_with_faults()` to report them or `aper::decode_strict` to reject them.
 - `to_tree()` omits an extension's assigned criticality.
   It preserves overrides and unknown extension criticalities.
 - The independent decoder tests require actual comparisons. The TShark check
@@ -73,6 +79,9 @@ crates require an exact version of oxirush-aper.
   remains a count of UTF-8 octets.
 - A later-release ENUMERATED or CHOICE value produces `Deviation::OutsideRoot`.
   The receiver applies the IE's criticality.
+- An extension integer that does not fit in its `u64` or `i64` is a value of a later version.
+  `check()` reports `Deviation::OutsideRoot`, and the criticality of the IE decides.
+- `check()` reports a mandatory extension that is missing.
 - The session setup examples include the bit rate required for a non-GBR flow.
   The registration example forwards only the UE's advertised algorithms.
 

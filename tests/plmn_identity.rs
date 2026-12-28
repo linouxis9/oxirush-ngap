@@ -232,11 +232,9 @@ fn the_notation_of_a_plmn_identity_has_the_octets_of_the_clause() {
     }
 }
 
-/// The review of the release candidate found a PLMN identity written as its six digits
-/// read in a tree as three octets in hexadecimal, another network
-/// (`"310410"` as 134-001), and a TAC `"123456"` as 1193046. A string of decimal digits
-/// is refused there with the two values that it could be, and octets whose hexadecimal
-/// has no letter are written after `0x`.
+/// A tree refuses a PLMN identity or a TAC that is a string of only decimal digits. The
+/// digits of PLMN 310-410 could also be the octets of PLMN 134-001. The error names both.
+/// Octets without a letter in hexadecimal are written after `0x`.
 #[cfg(feature = "tree")]
 #[test]
 fn digits_that_could_be_a_plmn_identity_or_its_octets_are_refused() {

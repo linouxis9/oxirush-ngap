@@ -204,13 +204,10 @@ fn the_additions_of_a_later_release_are_kept_as_pycrate_writes_them() {
     assert_eq!(count, 9);
 }
 
-/// The first finding of the review of the move of the paths to oxirush-utils: an
-/// alternative of the type NULL, as `{"noReporting": null}`, was read as absent, so that
-/// `paths()` did not list it and `select()` selected nothing. `null_paths.tsv` has the 44
-/// paths of the vectors that it found: each is listed and selects `null`, and `null` set
-/// there is that alternative again. The review of the release candidate found 43 more in
-/// the same vectors under a procedure code that the specification does not have, which
-/// `select()` did not take.
+/// An alternative of the type NULL, such as `{"noReporting": null}`, is present in a tree:
+/// `paths()` lists it, it selects `null`, and `null` set there writes it again.
+/// `null_paths.tsv` has 44 such paths of the vectors, and 43 of the same vectors under a
+/// procedure code that the specification does not have.
 #[test]
 fn each_alternative_of_the_type_null_is_listed_and_selected() {
     let wires: BTreeMap<_, _> = vectors(VECTORS).collect();
@@ -253,9 +250,9 @@ fn setup_request(ies: Value) -> Value {
     })
 }
 
-/// The review of the release candidate is right that a string of decimal digits is never
-/// read as octets in a tree, where it is a number or a PLMN identity; in the JSON Encoding
-/// Rules it is octets, and the values of the reference are written in them:
+/// A tree never reads a string of decimal digits as octets: it is a number or a PLMN
+/// identity. In the JSON Encoding Rules, in which the reference writes its values, it is
+/// octets.
 /// `__tree_of_jer` reads them as a tree has them, and `from_tree` refuses them as they are.
 #[test]
 fn the_json_encoding_rules_are_read_as_their_octets() {
@@ -338,13 +335,13 @@ fn a_pdu_written_from_the_values_of_the_reference_is_the_octets_of_the_reference
     );
 }
 
-/// The PDUs that a fuzzer found a fault with hold to the properties of the fuzz target
-/// `json`: the review of the release candidate found a PDU of a procedure that the
-/// specification does not have, whose paths listed a value that `select()` did not take,
-/// and the fuzzing of 0.6.0 one whose SONConfigurationTransferUL holds, in its
-/// `sONInformation`, an IE of an identifier that NGAP does not have, whose digits
-/// `select()` did not take.
-/// Each gives its tree back, and each path that its tree lists selects its value.
+/// Each PDU that made a fuzz target fail gives its tree back, and each path that its tree
+/// lists selects its value. The faults were:
+///
+/// - A PDU of a procedure that the specification does not have, whose paths listed a value
+///   that `select()` did not take.
+/// - A SONConfigurationTransferUL with an IE of an unknown identifier in its
+///   `sONInformation`, whose digits `select()` did not take.
 #[test]
 fn the_pdus_that_a_fuzzer_found_a_fault_with_hold_to_the_properties_of_its_target() {
     let mut count = 0;

@@ -1,9 +1,6 @@
-# The paths of the alternatives of the type NULL in the vectors of vectors.tsv, which the
-# review of the move of the paths to oxirush-utils found that paths() no longer listed and
-# select() no longer selected: each is listed, with null, and selects null. Those with a
-# procedure code are of the vector read under that code, which the specification does not
-# have: the review of the release candidate found that paths() listed them there, and that
-# select() did not take them.
+# The paths of the alternatives of the type NULL in the vectors of vectors.tsv. Each path is
+# listed and selects null. A row with a procedure code is of the vector read under that
+# code, which the specification does not have.
 # Vector	path	procedure code
 DownlinkRANConfigurationTransfer/cover-12	/ngap/IntersystemSONConfigurationTransferDL/intersystemSONInformation/choice-Extensions/IntersystemSONInformationRequest/resourceStatus/reportingSystem/noReporting
 DownlinkRANConfigurationTransfer/cover-24	/ngap/IntersystemSONConfigurationTransferDL/intersystemSONInformation/choice-Extensions/IntersystemSONInformationRequest/resourceStatus/reportingSystem/noReporting

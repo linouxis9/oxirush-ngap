@@ -34,6 +34,8 @@ crates require an exact version of oxirush-aper.
   Naming an IE lets the decoder skip unrelated values. Enable `tree`.
 - `NgapPduKind::initiating()` identifies the request associated with an outcome.
 - `ErrorKind::Limit` identifies local decoder limits separately from wire errors.
+- The feature `sctp` adds the module `connection`. A `Connection` sends and receives PDUs over
+  SCTP on Linux, and a `Listener` accepts the associations of gNBs.
 - `PPID` and `PORT` are the SCTP numbers of NGAP. `stream()` of a PDU returns its SCTP stream:
   stream 0, or the stream of its UE.
 - `ue_ids()` returns the AMF UE NGAP ID and the RAN UE NGAP ID of a PDU, and

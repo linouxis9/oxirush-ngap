@@ -111,7 +111,7 @@
 /// (TS 38.413 §10.3.4.2). Transfer syntax errors follow §10.2.
 ///
 /// The compiler checks that the specified IE belongs to the message. Use
-/// `pdu.ie::<T>()` to look for an IE outside the message definition.
+/// `pdu.opt_ie::<T>()` to look for an IE outside the message definition.
 ///
 /// Only the requested IEs are decoded. The macro reads the first occurrence
 /// of each IE. Use `ies::<T>()` to read all occurrences.
@@ -306,8 +306,8 @@ macro_rules! extract_ngap_ies {
 /// }
 ///
 /// let cause = Cause::misc(CauseMisc::unspecified);
-/// assert!(error_indication(None, cause.clone())?.ie::<ie::RAN_UE_NGAP_ID>().is_none());
-/// assert!(error_indication(Some(7), cause)?.ie::<ie::RAN_UE_NGAP_ID>().is_some());
+/// assert!(error_indication(None, cause.clone())?.opt_ie::<ie::RAN_UE_NGAP_ID>()?.is_none());
+/// assert!(error_indication(Some(7), cause)?.opt_ie::<ie::RAN_UE_NGAP_ID>()?.is_some());
 /// # Ok::<(), Error>(())
 /// ```
 ///

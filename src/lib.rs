@@ -65,7 +65,7 @@
 //!
 //! | Task | API |
 //! |---|---|
-//! | Read some IEs | [`extract_ngap_ies!`], or [`NGAPPDU::ie`](ngap::NGAPPDU::ie) for one |
+//! | Read some IEs | [`extract_ngap_ies!`], or [`NGAPPDU::ie`](ngap::NGAPPDU::ie) for one, and [`NGAPPDU::opt_ie`](ngap::NGAPPDU::opt_ie) if it can be absent |
 //! | Decode the message and leave IE values as octets | [`NGAPPDU::decode_value`](ngap::NGAPPDU::decode_value) |
 //! | Read every IE, including unknown ones | [`NGAPPDU::protocol_ies`](ngap::NGAPPDU::protocol_ies) |
 //! | Build a message | [`build_ngap!`] |

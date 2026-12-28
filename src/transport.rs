@@ -77,18 +77,18 @@ impl NGAPPDU<'_> {
     /// ```
     pub fn ue_ids(&self) -> UeIds {
         let ids = UeIds {
-            amf: (self.ie::<ie::AMF_UE_NGAP_ID>()).and_then(|id| Some(id.ok()?.0)),
-            ran: (self.ie::<ie::RAN_UE_NGAP_ID>()).and_then(|id| Some(id.ok()?.0)),
+            amf: (self.opt_ie::<ie::AMF_UE_NGAP_ID>().ok().flatten()).map(|id| id.0),
+            ran: (self.opt_ie::<ie::RAN_UE_NGAP_ID>().ok().flatten()).map(|id| id.0),
         };
         if ids != UeIds::default() {
             return ids;
         }
-        match self.ie::<ie::UE_NGAP_IDs>() {
-            Some(Ok(UENGAPIDs::uE_NGAP_ID_pair(pair))) => UeIds {
+        match self.opt_ie::<ie::UE_NGAP_IDs>() {
+            Ok(Some(UENGAPIDs::uE_NGAP_ID_pair(pair))) => UeIds {
                 amf: Some(pair.amf_ue_ngap_id.0),
                 ran: Some(pair.ran_ue_ngap_id.0),
             },
-            Some(Ok(UENGAPIDs::aMF_UE_NGAP_ID(id))) => UeIds {
+            Ok(Some(UENGAPIDs::aMF_UE_NGAP_ID(id))) => UeIds {
                 amf: Some(id.0),
                 ran: None,
             },

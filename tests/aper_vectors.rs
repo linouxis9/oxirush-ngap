@@ -378,7 +378,7 @@ fn borrowed_nas_values_follow_their_own_fragment_boundaries() {
         assert_eq!(raw.0.len(), length);
         assert_eq!(raw.0.is_borrowed(), length < 16_384, "{length}");
 
-        let selected = pdu.ie::<ie::NAS_PDU>().unwrap().unwrap();
+        let selected = pdu.ie::<ie::NAS_PDU>().unwrap();
         assert_eq!(
             selected.0.is_borrowed(),
             field.is_borrowed() && raw.0.is_borrowed(),

@@ -48,8 +48,12 @@ crates require an exact version of oxirush-aper.
 - **Breaking.** `build_ngap!` and `Ie::field_of` check IE membership at compile time.
   To send an unexpected IE deliberately, supply its criticality with `IGNORE`,
   `REJECT`, `NOTIFY` or `Ie::field`.
+- **Breaking.** `ie::<T>()` returns the value, or an error of the kind `MissingIe` that names
+  the message and the IE. For an IE that can be absent, `opt_ie::<T>()` returns an `Option`.
+  Write `pdu.ie::<T>()?` instead of `pdu.ie::<T>().ok_or(..)??`, and `pdu.opt_ie::<T>()?`
+  instead of `pdu.ie::<T>().transpose()?`.
 - **Breaking.** `extract_ngap_ies!` checks the message or transfer definition at
-  compile time. Use `ie::<T>()` to look for an IE outside the definition.
+  compile time. Use `opt_ie::<T>()` to look for an IE outside the definition.
 - **Breaking.** The feature `inspect` is `tree`, and the module `inspect` is `paths`.
   Write `features = ["tree"]` and `paths::select`.
 - **Breaking.** The functions of trees and paths return `tree::Error`. `kind()` says what is

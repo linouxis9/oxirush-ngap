@@ -76,7 +76,8 @@ Take their types from there, so that Cargo uses one copy of them.
 |---|---|
 | Identify the message | `NGAPPDU::decode()`, then `pdu.kind()` |
 | Detect octets after the message | `NGAPPDU::decode_with_faults()`. `decode()` ignores them |
-| Read one IE or every occurrence | `pdu.ie::<ie::Cause>()` or `pdu.ies::<ie::Cause>()` |
+| Read an IE | `pdu.ie::<ie::Cause>()`, or `pdu.opt_ie::<ie::Cause>()` if it can be absent |
+| Read every occurrence of an IE | `pdu.ies::<ie::Cause>()` |
 | Read several IEs by name | `extract_ngap_ies!` |
 | Read every IE, including unknown ones | `pdu.protocol_ies()` |
 | Decode a particular message | `pdu.decode_value::<InitialUEMessage>()` |
@@ -307,7 +308,7 @@ fn receive(octets: &[u8]) -> Result<String, Box<dyn std::error::Error>> {
                 req ran_id: u32 = RAN_UE_NGAP_ID(id),
             );
             // One IE, by its marker type
-            let cause = pdu.ie::<ie::Cause>().transpose()?;
+            let cause = pdu.ie::<ie::Cause>()?;
             format!("release of AMF UE {amf_id}, RAN UE {ran_id}: {cause:?}")
         }
         NgapPduKind::Other { direction, procedure_code } => {
@@ -321,12 +322,15 @@ fn receive(octets: &[u8]) -> Result<String, Box<dyn std::error::Error>> {
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // A UE CONTEXT RELEASE REQUEST, then an NG SETUP FAILURE
     let release = receive(&hex::decode("002a4015000003000a0002002a005500020007000f40020500")?)?;
-    assert_eq!(release, "release of AMF UE 42, RAN UE 7: Some(radioNetwork(user_inactivity))");
+    assert_eq!(release, "release of AMF UE 42, RAN UE 7: radioNetwork(user_inactivity)");
     let failure = receive(&hex::decode("40150008000001000f400188")?)?;
     assert_eq!(failure, "NGSetupFailure is not handled here");
     Ok(())
 }
 ```
+
+If the message has no such IE, `ie()` returns an error that names both, and `opt_ie()`
+returns `None`.
 
 Reading selected IEs leaves the others undecoded. Use `check()` before acting on a
 message. The macro reads the first occurrence of each requested IE. Choose the keyword
@@ -343,7 +347,7 @@ gives `None` for a missing IE, unreadable content and the wrong message. Use it 
 when these cases can share a result.
 
 An expression after `=>` converts the value. The macro checks at compile time that the
-message can have the IE. Use `pdu.ie::<T>()` to look for another one.
+message can have the IE. Use `pdu.opt_ie::<T>()` to look for another one.
 
 ## Build a PDU
 
@@ -368,9 +372,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     let pdu = failure(None)?;
     assert_eq!(pdu.criticality(), Criticality::Reject);
-    assert!(pdu.ie::<ie::TimeToWait>().is_none());
+    assert_eq!(pdu.opt_ie::<ie::TimeToWait>()?, None);
     let pdu = failure(Some(TimeToWait::v5s))?;
-    assert_eq!(pdu.ie::<ie::TimeToWait>().transpose()?, Some(TimeToWait::v5s));
+    assert_eq!(pdu.opt_ie::<ie::TimeToWait>()?, Some(TimeToWait::v5s));
     assert!(pdu.check()?.is_empty());
     let message: NGSetupFailure = pdu.decode_value()?;
     assert_eq!(NGAPPDU::of_message(&message, NGSetupFailure::CRITICALITY)?, pdu);

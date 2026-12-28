@@ -7,4 +7,4 @@
 #
 # protocols/build/pin.py of oxirush-aper writes it in the workflows, and with
 # `--check`, which CI runs, holds them to it.
-oxirush-aper 7da78ad5d06ff81547e22164fe2c45d4bf389384
+oxirush-aper ade4b50e44d87cff776539c41e2d27f76f80faf8

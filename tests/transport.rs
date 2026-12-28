@@ -18,7 +18,7 @@
 //! The UE identifiers, the signalling and the SCTP stream of a PDU.
 
 use oxirush_ngap::{
-    Criticality, Direction, ErrorKind, Ngap, PORT, PPID, Sender, UeIds, build_ngap, ngap::*,
+    Criticality, Direction, ErrorKind, Ie, Ngap, PORT, PPID, Sender, UeIds, build_ngap, ie, ngap::*,
 };
 
 /// The messages of the procedures that TS 38.413 clause 8 gives non-UE-associated signalling,
@@ -170,6 +170,50 @@ fn a_node_sends_each_message_of_a_ue_on_one_stream() {
     }
     // Two streams: the second one is that of every UE
     assert_eq!(both.stream(Sender::Amf, 2).unwrap(), 1);
+}
+
+/// TS 38.413 clause 8.4.4: the request has the identifier under the name of the source.
+#[test]
+fn a_path_switch_request_names_the_ue_of_the_source() {
+    let pdu = build_ngap!(
+        PathSwitchRequest,
+        RAN_UE_NGAP_ID(7),
+        SourceAMF_UE_NGAP_ID(42)
+    )
+    .unwrap();
+    let ids = UeIds {
+        amf: Some(42),
+        ran: Some(7),
+    };
+    assert_eq!(pdu.ue_ids(), ids);
+    assert_eq!(pdu.stream(Sender::Ran, 10).unwrap(), 8);
+    let shown = pdu.to_string();
+    assert!(
+        shown.ends_with("SourceAMF-UE-NGAP-ID 42, RAN-UE-NGAP-ID 7"),
+        "{shown}"
+    );
+}
+
+#[test]
+fn the_first_identifier_decides() {
+    // The identifier has no octets
+    let id = |octets: &'static [u8]| ProtocolIEField {
+        id: ie::AMF_UE_NGAP_ID::ID.into(),
+        criticality: Criticality::Reject,
+        value: octets.into(),
+    };
+    let of = |fields| {
+        let message = UplinkNASTransport {
+            protocol_ies: ProtocolIEContainer(fields),
+        };
+        NGAPPDU::of_message(&message, Criticality::Ignore)
+            .unwrap()
+            .ue_ids()
+            .amf
+    };
+    assert_eq!(of(vec![id(&[])]), None);
+    assert_eq!(of(vec![id(&[]), id(&[0, 2])]), None);
+    assert_eq!(of(vec![id(&[0, 1]), id(&[0, 2])]), Some(1));
 }
 
 #[test]

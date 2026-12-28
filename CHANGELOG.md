@@ -39,7 +39,8 @@ crates require an exact version of oxirush-aper.
 - `PPID` and `PORT` are the SCTP numbers of NGAP. `stream()` of a PDU returns its SCTP stream:
   stream 0, or the stream of its UE.
 - `ue_ids()` returns the AMF UE NGAP ID and the RAN UE NGAP ID of a PDU, and
-  `is_ue_associated()` whether it uses UE-associated signalling.
+  `is_ue_associated()` whether it uses UE-associated signalling. In a PATH SWITCH REQUEST, the first
+  one is the Source AMF UE NGAP ID. The text of the PDU shows it too.
 - `Error::is_of_later_version()` identifies values added beyond this version's definitions.
 - Each message's documentation lists its IEs and their types.
 - `new()` of a struct takes its mandatory fields. Write `GTPTunnel::new(address, 1)` instead of a literal

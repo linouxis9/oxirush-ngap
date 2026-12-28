@@ -19,6 +19,7 @@
 //! PDU and its SCTP stream.
 
 use oxirush_aper::Presence;
+use oxirush_aper::protocol::Source;
 
 use crate::ngap::{NGAPPDU, UENGAPIDs};
 use crate::{Error, ErrorKind, Ie, Ngap, ie};
@@ -29,11 +30,12 @@ pub const PPID: u32 = 60;
 /// The SCTP port of the AMF (TS 38.412 §7).
 pub const PORT: u16 = 38412;
 
-// The IEs with an identifier of the UE.
-const UE_IDS: [u16; 3] = [
+// The IEs with an identifier of the UE. The last one is in a PATH SWITCH REQUEST.
+const UE_IDS: [u16; 4] = [
     ie::AMF_UE_NGAP_ID::ID,
     ie::RAN_UE_NGAP_ID::ID,
     ie::UE_NGAP_IDs::ID,
+    ie::SourceAMF_UE_NGAP_ID::ID,
 ];
 
 /// The identifiers of a UE that a PDU has. [`NGAPPDU::ue_ids`] returns them.
@@ -59,40 +61,52 @@ impl NGAPPDU<'_> {
     ///
     /// An identifier is `None` if the PDU does not have it, or if it does not decode.
     ///
+    /// A PATH SWITCH REQUEST has the AMF UE NGAP ID under the name Source AMF UE NGAP ID.
+    ///
     /// # Examples
     ///
     /// ```
     /// use oxirush_ngap::{UeIds, build_ngap, ngap::*};
     ///
     /// let pdu = build_ngap!(UEContextReleaseCommand,
-    ///     UE_NGAP_IDs(UENGAPIDPair {
-    ///         amf_ue_ngap_id: AMFUENGAPID(42),
-    ///         ran_ue_ngap_id: RANUENGAPID(7),
-    ///         ie_extensions: None,
-    ///     }),
+    ///     UE_NGAP_IDs(UENGAPIDPair::new(AMFUENGAPID(42), RANUENGAPID(7))),
     ///     Cause(CauseNas::normal_release),
     /// )?;
     /// assert_eq!(pdu.ue_ids(), UeIds { amf: Some(42), ran: Some(7) });
     /// # Ok::<(), oxirush_ngap::Error>(())
     /// ```
     pub fn ue_ids(&self) -> UeIds {
-        let ids = UeIds {
-            amf: (self.opt_ie::<ie::AMF_UE_NGAP_ID>().ok().flatten()).map(|id| id.0),
-            ran: (self.opt_ie::<ie::RAN_UE_NGAP_ID>().ok().flatten()).map(|id| id.0),
-        };
-        if ids != UeIds::default() {
-            return ids;
+        // The first IE with an identifier decides, also one that does not decode.
+        let (mut amf, mut ran) = (None, None);
+        let mut ies = Source::<Ngap>::__of_pdu(self).__walk();
+        while (amf.is_none() || ran.is_none())
+            && let Some(Ok(ie)) = ies.next_where(|id| UE_IDS.contains(&id))
+        {
+            let (first, second) = match ie.id() {
+                // The two IEs have one type.
+                ie::AMF_UE_NGAP_ID::ID | ie::SourceAMF_UE_NGAP_ID::ID => {
+                    let id = ie.decode::<ie::AMF_UE_NGAP_ID>("").ok();
+                    (Some(id.map(|id| id.0)), None)
+                }
+                ie::RAN_UE_NGAP_ID::ID => {
+                    let id = ie.decode::<ie::RAN_UE_NGAP_ID>("").ok();
+                    (None, Some(id.map(|id| id.0)))
+                }
+                _ => match ie.decode::<ie::UE_NGAP_IDs>("") {
+                    Ok(UENGAPIDs::uE_NGAP_ID_pair(pair)) => (
+                        Some(Some(pair.amf_ue_ngap_id.0)),
+                        Some(Some(pair.ran_ue_ngap_id.0)),
+                    ),
+                    Ok(UENGAPIDs::aMF_UE_NGAP_ID(id)) => (Some(Some(id.0)), None),
+                    _ => (None, None),
+                },
+            };
+            amf = amf.or(first);
+            ran = ran.or(second);
         }
-        match self.opt_ie::<ie::UE_NGAP_IDs>() {
-            Ok(Some(UENGAPIDs::uE_NGAP_ID_pair(pair))) => UeIds {
-                amf: Some(pair.amf_ue_ngap_id.0),
-                ran: Some(pair.ran_ue_ngap_id.0),
-            },
-            Ok(Some(UENGAPIDs::aMF_UE_NGAP_ID(id))) => UeIds {
-                amf: Some(id.0),
-                ran: None,
-            },
-            _ => ids,
+        UeIds {
+            amf: amf.flatten(),
+            ran: ran.flatten(),
         }
     }
 

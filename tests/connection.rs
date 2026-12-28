@@ -267,6 +267,27 @@ async fn tasks_share_a_connection() {
     }
 }
 
+#[tokio::test]
+async fn a_listener_takes_a_socket_with_options() {
+    if !has_sctp() {
+        return;
+    }
+    let socket = socket().unwrap();
+    socket.bind(LOOPBACK.parse().unwrap()).unwrap();
+    let default = socket.options().recv_buffer_size().unwrap();
+    socket.options().set_recv_buffer_size(default / 4).unwrap();
+    let listener = Listener::new(socket.listen(5).unwrap());
+    let address = listener.socket().local_addr().unwrap();
+    let gnb = Connection::connect(address).await.unwrap();
+    let (amf, _) = listener.accept().await.unwrap();
+    // The association has the options of the listener
+    let size = amf.socket().options().recv_buffer_size().unwrap();
+    assert!(size < default, "{size} octets, {default} by default");
+    let mut octets = Vec::new();
+    gnb.send(&setup()).await.unwrap();
+    assert_eq!(amf.recv(&mut octets).await.unwrap(), Some(setup()));
+}
+
 /// Drops each packet for `socket` that begins with an ABORT, as when the host of the peer stops.
 fn lose_aborts(socket: &ConnectedSocket) {
     let step = |code, jt, jf, k| libc::sock_filter { code, jt, jf, k };

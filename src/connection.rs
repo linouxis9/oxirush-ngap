@@ -21,6 +21,11 @@
 //! the stream of each PDU ([`NGAPPDU::stream`]). It starts no task and no timer, and it does not
 //! match responses with requests.
 //!
+//! The receive buffer of the kernel has about 200 KB by default. When a burst of the peer does not
+//! fit, the peer can wait 1 s or more before it sends the rest again. Set the size with
+//! [`set_recv_buffer_size`](sctp::SocketOptions::set_recv_buffer_size) before you connect or listen,
+//! and pass the socket to [`Connection::new`] or [`Listener::new`].
+//!
 //! The NG-RAN node connects and the AMF listens (TS 38.412 §7).
 //!
 //! # Examples
@@ -227,8 +232,8 @@ pub struct Listener(sctp::Listener);
 impl Listener {
     /// Listens at `address`. The port of the AMF is [`PORT`](crate::PORT).
     ///
-    /// To listen at several addresses, use an [`sctp::Listener`] and pass each association to
-    /// [`Connection::new`].
+    /// To listen at several addresses or to set options, pass an [`sctp::Listener`] to
+    /// [`new`](Self::new).
     ///
     /// # Errors
     ///
@@ -241,7 +246,12 @@ impl Listener {
     pub fn bind(address: SocketAddr) -> io::Result<Self> {
         let socket = socket(address)?;
         socket.bind(address)?;
-        Ok(Self(socket.listen(128)?))
+        Ok(Self::new(socket.listen(128)?))
+    }
+
+    /// Uses a socket that you made.
+    pub fn new(listener: sctp::Listener) -> Self {
+        Self(listener)
     }
 
     /// Waits for the next NG-RAN node, and returns its association and its address. This side is the

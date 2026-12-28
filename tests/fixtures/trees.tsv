@@ -176,7 +176,7 @@ captured/UplinkNASTransport/captured-173	293	1944dcfad51f4d48	c04d73fa939b2376
 captured/PDUSessionResourceReleaseResponse/captured-174	206	206a8b5bc4cbdf13	be17be8e814f1cb7
 captured/UplinkNASTransport/captured-175	303	b09fa70ea0a684cb	666ae1d45f6aaa4a
 captured/UEContextReleaseComplete/captured-176	88	6ef9c1c4b90ff539	c709a837fbed71cb
-fuzzed/review-of-the-release-candidate/crash-7b10ef6d	10372	40d797f6a65dade1	47eda2694810a974
+fuzzed/unknown-procedure/crash-7b10ef6d	10372	40d797f6a65dade1	47eda2694810a974
 fuzzed/fuzzing-of-0.6.0/crash-3d6f1e3b	1522	6de03a720e5e84aa	eba5d61daa93f1b6
 later/NGSetupResponse/later-0	1324	eafa33378690eb15	e6e8b5183be5c23b
 later/NGSetupResponse/later-3	1619	61ae97f2be5557d2	1e64a1573eee06b2

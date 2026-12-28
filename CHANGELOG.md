@@ -11,8 +11,6 @@ crates require an exact version of oxirush-aper.
   Errors for malformed hexadecimal values omit the supplied bytes.
 - Earlier releases could print keys in debug output or tree errors. Check logs
   for exposed data if you used these features. Keep raw PDUs and trees private.
-- The optional free5GC and TShark comparisons pass decoded values in memory.
-  Their reports omit raw PDUs and IE values.
 
 ### Added
 

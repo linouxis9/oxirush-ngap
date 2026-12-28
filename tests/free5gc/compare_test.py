@@ -21,16 +21,6 @@ class Compare(unittest.TestCase):
             self.report = (out / "report.json").read_text()
             return result
 
-    def test_reports_omit_raw_pdus_and_ie_values(self):
-        message = dict(octets='deadcafe00112233', pdu=0, procedure=9, message='ErrorIndication',
-                       ies=[dict(id=85, value='deadcafe')])
-        theirs = dict(message, accepted=True, ies=[dict(id=85, value='feedface', field='RANUENGAPID')])
-        result = self.compare([(message, theirs)])
-        self.assertNotEqual(result.returncode, 0)
-        for text in [result.stdout, result.stderr, self.report]:
-            self.assertNotIn('deadcafe', text)
-            self.assertNotIn('feedface', text)
-
     def test_matching_refusals_are_not_a_peer_difference(self):
         message = dict(octets='01', pdu=0, procedure=9, message='ErrorIndication',
                        ies=[dict(id=85, value='0007')])
@@ -54,6 +44,8 @@ class Compare(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertRegex(result.stdout, r'\b1  differs\b')
         self.assertIn('IE values compared: 1', result.stdout)
+        self.assertIn('IE 85 (RANUENGAPID): crate 0007, free5GC 0008 (in the last octet alone) (first PDU: 01)', result.stdout)
+        self.assertIn('crate 0007, free5GC 0008', self.report)
 
     def test_counts_compared_values_and_reports_panics_separately(self):
         message = dict(octets='01', pdu=0, procedure=9, message='ErrorIndication',

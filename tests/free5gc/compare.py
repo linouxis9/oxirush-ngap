@@ -4,8 +4,8 @@
 Read one JSON pair [crate, free5gc] per line from standard input. Each pair
 must refer to the same PDU. Compare its direction, procedure and IE values.
 Require a comparison of at least one IE value. Fail on differences with no
-entry in known.tsv. Keep PDU positions in the report so a reader can
-look up the original data in the input corpus.
+entry in known.tsv. The report has the values that differ. The summary has the
+octets of the first PDU of each difference without an entry.
 """
 import argparse
 import collections
@@ -117,13 +117,11 @@ def main():
                  'outcome': outcome, 'differences': []}
         for kind, text in found:
             row = known.explain(kind, text)
-            # The output can be uploaded by CI. Do not retain raw IE values or peer errors.
-            where = text.partition(':')[0] if kind in ('ie', 'value') else kind
-            entry['differences'].append({'kind': kind, 'where': where, 'known': row and row[3]})
+            entry['differences'].append({'kind': kind, 'text': text, 'known': row and row[3]})
             if row:
                 explained[f'{row[2]}: {row[3]}'] += 1
             else:
-                unknown.setdefault((kind, pattern(text)), (where, position))
+                unknown.setdefault((kind, pattern(text)), (text, ours['octets']))
         report.append(entry)
     compared = sum(counts.values())
     lines = [f'free5GC ngap v1.2.0, PDUs compared: {compared}, IE values compared: {compared_values}']
@@ -132,7 +130,7 @@ def main():
     lines.append('explained differences:')
     lines += [f'{n:7}  {what}' for what, n in explained.most_common()]
     lines.append(f'{len(unknown)} differences without a row of known.tsv')
-    lines += [f'  {where} (first PDU: {position})' for where, position in unknown.values()]
+    lines += [f'  {text} (first PDU: {octets})' for text, octets in unknown.values()]
     summary = '\n'.join(lines) + '\n'
     with open(os.path.join(args.output, 'report.json'), 'w', encoding='utf-8') as f:
         json.dump(report, f, indent=1)

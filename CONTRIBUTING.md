@@ -164,7 +164,7 @@ The test fails if no IE values were compared or a difference has no entry in
 `tests/free5gc/known.tsv`. The report counts caught Go panics separately.
 
 Both comparisons accept tab-separated rows with the hexadecimal PDU in the final column.
-Use synthetic inputs and keep the original corpus private. The reports refer to PDU positions.
+The free5GC report has IE values and whole PDUs, so keep the report of a private corpus private.
 
 ## Fuzzing
 

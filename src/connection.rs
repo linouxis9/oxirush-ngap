@@ -26,8 +26,8 @@
 //! # Examples
 //!
 //! ```no_run
-//! use oxirush_ngap::connection::{Connection, Listener};
-//! use oxirush_ngap::{build_ngap, ngap::*};
+//! use oxirush_ngap::connection::{Connection, ConnectionError, Listener};
+//! use oxirush_ngap::{NgapPduKind, build_ngap, ngap::*};
 //!
 //! // The gNB sends its setup request, and prints what the AMF sends
 //! async fn gnb(request: NGAPPDU<'_>) -> Result<(), Box<dyn std::error::Error>> {
@@ -40,14 +40,29 @@
 //!     Ok(())
 //! }
 //!
-//! // The AMF refuses each gNB
+//! // The AMF gives each gNB to a task: an error of one gNB does not stop the others
 //! async fn amf() -> Result<(), Box<dyn std::error::Error>> {
 //!     let listener = Listener::bind("10.0.0.2:38412".parse()?)?;
 //!     loop {
-//!         let (gnb, _address) = listener.accept().await?;
-//!         let refusal = build_ngap!(NGSetupFailure, Cause(CauseMisc::unknown_PLMN_or_SNPN))?;
-//!         gnb.send(&refusal).await?;
+//!         let (gnb, address) = listener.accept().await?;
+//!         tokio::spawn(async move {
+//!             if let Err(error) = refuse(gnb).await {
+//!                 eprintln!("{address}: {error}");
+//!             }
+//!         });
 //!     }
+//! }
+//!
+//! // Refuses the setup of one gNB, and reads until the gNB leaves
+//! async fn refuse(gnb: Connection) -> Result<(), ConnectionError> {
+//!     let mut octets = Vec::new();
+//!     while let Some(pdu) = gnb.recv(&mut octets).await? {
+//!         if pdu.kind() == NgapPduKind::NGSetupRequest {
+//!             let refusal = build_ngap!(NGSetupFailure, Cause(CauseMisc::unknown_PLMN_or_SNPN))?;
+//!             gnb.send(&refusal).await?;
+//!         }
+//!     }
+//!     Ok(())
 //! }
 //! ```
 

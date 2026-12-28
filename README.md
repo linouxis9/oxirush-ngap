@@ -58,293 +58,40 @@ oxirush-ngap = { git = "https://github.com/linouxis9/oxirush-ngap", features = [
 hex = "0.4"
 ```
 
-The optional `tree` feature enables JSON trees and path-based edits. Omit
-`features` for the default typed API. Use `oxirush_ngap::aper` for the matching
-aligned PER codec and `oxirush_ngap::identity` for PLMN identities. With
-`tree`, `oxirush_ngap::tree` provides the same path and value types as the
-NGAP API.
+The optional feature `tree` enables JSON trees and edits by path. Omit `features` for
+the default typed API.
 
-Parsed paths in `tree` and the `tree::Tree` implementation require the
-matching `oxirush-aper` 0.5 checkout. If your application depends directly on
-a shared Git crate, use the same URL and revision as
-[`Cargo.toml`](Cargo.toml) so Cargo uses one copy of its types.
+The crate exports the crates that it uses: `oxirush_ngap::aper` is the PER codec,
+`oxirush_ngap::identity` has the PLMN identities, and `oxirush_ngap::tree` has the trees.
+Take their types from there, so that Cargo uses one copy of them.
 
-## Choose an API
+## Which function to use
 
 | Task | API |
 |---|---|
-| Identify the direction and procedure | `NGAPPDU::decode`, then `pdu.kind()` |
+| Identify the message | `NGAPPDU::decode()`, then `pdu.kind()` |
+| Detect octets after the message | `NGAPPDU::decode_with_faults()`. `decode()` ignores them |
 | Read one IE or every occurrence | `pdu.ie::<ie::Cause>()` or `pdu.ies::<ie::Cause>()` |
-| Read several named IEs | `extract_ngap_ies!` |
+| Read several IEs by name | `extract_ngap_ies!` |
+| Read every IE, including unknown ones | `pdu.protocol_ies()` |
 | Decode a particular message | `pdu.decode_value::<InitialUEMessage>()` |
-| Inspect the raw protocol IE list | `pdu.protocol_ies()` |
-| Check a message and interpret deviations | `pdu.check()` and `answer()` |
 | Build a message or change an IE | `build_ngap!` or `pdu.put_ie::<ie::Cause>(value)` |
 | Create a PLMN, a tracking area or a cell identity | `helpers` |
-| Decode or encode a transfer or handover container | `oxirush_ngap::decode` or `oxirush_ngap::encode` |
-| Inspect or edit a field by path | `pdu.select_at()` or `pdu.set_at()` with `tree` |
-
-## Decode a PDU and read its IEs
-
-Identify the protocol using the SCTP payload protocol identifier (PPID). NGAP uses
-60 and S1AP uses 18. Bytes from one protocol can decode as a message of the other.
-
-`NGAPPDU::decode` reads the envelope. It normally borrows the message bytes from
-the receive buffer. Fragmented open types require a copy. To reuse the buffer,
-call `into_owned()` on the PDU or on the fields you need to keep.
-
-```rust
-use oxirush_ngap::{NgapPduKind, extract_ngap_ies, ie, ngap::*};
-
-fn receive(octets: &[u8]) -> Result<String, Box<dyn std::error::Error>> {
-    let pdu = NGAPPDU::decode(octets)?;
-    let handled = match pdu.kind() {
-        NgapPduKind::UEContextReleaseRequest => {
-            // Read only the fields needed for this summary.
-            extract_ngap_ies!(pdu, UEContextReleaseRequest,
-                req amf_id: u64 = AMF_UE_NGAP_ID(id),
-                req ran_id: u32 = RAN_UE_NGAP_ID(id),
-            );
-            // One IE, by its marker type
-            let cause = pdu.ie::<ie::Cause>().transpose()?;
-            format!("release of AMF UE {amf_id}, RAN UE {ran_id}: {cause:?}")
-        }
-        NgapPduKind::Other { direction, procedure_code } => {
-            format!("procedure {procedure_code} has no {direction}")
-        }
-        kind => format!("{kind:?} is not handled here"),
-    };
-    Ok(handled)
-}
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // A UE CONTEXT RELEASE REQUEST, then an NG SETUP FAILURE
-    let release = receive(&hex::decode("002a4015000003000a0002002a005500020007000f40020500")?)?;
-    assert_eq!(release, "release of AMF UE 42, RAN UE 7: Some(radioNetwork(user_inactivity))");
-    let failure = receive(&hex::decode("40150008000001000f400188")?)?;
-    assert_eq!(failure, "NGSetupFailure is not handled here");
-    Ok(())
-}
-```
-
-Reading selected IEs leaves unrelated values undecoded. Use `check()` before
-acting on a message. The macro reads the first occurrence of each requested IE.
-Choose the keyword for each field separately.
-
-| Keyword | Type | IE is missing | IE does not decode |
-|-------|----|------------------------|-------------------------|
-| `req` | `T` | Error `MissingIe` | Error `UndecodableIe` |
-| `opt` | `Option<T>` | `None` | Error `UndecodableIe` |
-| `lax` | `Option<T>` | `None` | `None` |
-
-`req` and `opt` propagate errors to the enclosing function. A call with only
-`lax` fields can return `None` for a missing IE, unreadable content or the wrong
-message. Use it only when these cases can safely share a result.
-
-An expression after `=>` converts the value. The macro checks IE membership at
-compile time. Use `pdu.ie::<T>()` to look for an IE outside the message definition.
-
-## Build a PDU
-
-The macro uses the procedure and IE criticalities from TS 38.413. Write IEs in
-the order listed in the message's documentation. An optional field with
-`OPT` is omitted when its value is `None`.
-
-```rust
-use oxirush_ngap::{Criticality, Deviation, Message, build_ngap, ie, ngap::*};
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let failure = |wait: Option<TimeToWait>| {
-        build_ngap!(NGSetupFailure,
-            Cause(CauseMisc::unknown_PLMN_or_SNPN),
-            OPT TimeToWait(wait),
-        )
-    };
-    let pdu = failure(None)?;
-    assert_eq!(pdu.criticality(), Criticality::Reject);
-    assert!(pdu.ie::<ie::TimeToWait>().is_none());
-    let pdu = failure(Some(TimeToWait::v5s))?;
-    assert_eq!(pdu.ie::<ie::TimeToWait>().transpose()?, Some(TimeToWait::v5s));
-    assert!(pdu.check()?.is_empty());
-    let message: NGSetupFailure = pdu.decode_value()?;
-    assert_eq!(NGAPPDU::of_message(&message, NGSetupFailure::CRITICALITY)?, pdu);
-
-    // TimeToWait is invalid here. This test supplies an explicit criticality.
-    let wrong = build_ngap!(UEContextReleaseRequest,
-        AMF_UE_NGAP_ID(1),
-        RAN_UE_NGAP_ID(7),
-        Cause(CauseRadioNetwork::user_inactivity),
-        IGNORE TimeToWait(TimeToWait::v5s),
-    )?;
-    assert!(matches!(wrong.check()?.as_slice(), [Deviation::UnexpectedIe { id: 107, .. }]));
-    Ok(())
-}
-```
-
-To test an incorrect message, write `REJECT`, `IGNORE` or `NOTIFY` before an IE or
-the message name. The compiler rejects an unexpected IE without an explicit
-criticality.
-
-| ASN.1 | Rust |
-|---|---|
-| `id-AMF-UE-NGAP-ID` (an IE) | `AMF_UE_NGAP_ID` |
-| `Pre-emptionCapability` (a type) | `PreEmptionCapability` |
-| `pLMNIdentity` (a field) | `plmn_identity` |
-
-## Check a PDU session setup transfer
-
-Check the outer message first. Each session has a separate transfer in an OCTET STRING.
-The outer check leaves those bytes untouched. Check each transfer before using its tunnel
-and QoS flows.
-
-This example uses an IPv4 session with a single QoS flow. The transfer includes the session
-bit rate, an uplink GTP tunnel, the session type and the flow list.
-The non-GBR flow requires the bit rate (TS 38.413 §8.2.1).
-
-```rust
-use oxirush_ngap::{Ie, ie, extract_ngap_ies, ngap::*};
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // Encoded with pycrate 0.8.1. The tunnel ends at 192.0.2.1, TEID 1.
-    let octets = hex::decode(
-        "0000040082000808989680204c4b40008b000a01f0c00002010000000100860001000088000700090000091c00"
-    )?;
-    assert!(PDUSessionResourceSetupRequestTransfer::check(&octets)?.is_empty());
-    let transfer: PDUSessionResourceSetupRequestTransfer = oxirush_ngap::decode(&octets)?;
-    extract_ngap_ies!(transfer, PDUSessionResourceSetupRequestTransfer,
-        req tunnel: UPTransportLayerInformation = UL_NGU_UP_TNLInformation(tunnel),
-        req kind: PDUSessionType = PDUSessionType(kind),
-        req flows: QosFlowSetupRequestList = QosFlowSetupRequestList(flows),
-    );
-    let UPTransportLayerInformation::gTPTunnel(tunnel) = tunnel else {
-        return Err("expected a GTP tunnel".into());
-    };
-    assert_eq!(tunnel.transport_layer_address.0.as_octets(), [192, 0, 2, 1]);
-    assert_eq!(u32::from_be_bytes(tunnel.gtp_teid.0), 1);
-    assert_eq!(kind, PDUSessionType::ipv4);
-    assert_eq!(flows.0.len(), 1);
-    assert_eq!(flows.0[0].qos_flow_identifier.0, 9);
-    assert_eq!(oxirush_ngap::encode(&transfer)?, octets);
-
-    // This transfer encodes, but it lacks the tunnel and QoS flow list.
-    let ipv6 = PDUSessionResourceSetupRequestTransfer {
-        protocol_ies: ProtocolIEContainer(vec![
-            ie::PDUSessionType::field_of::<PDUSessionResourceSetupRequestTransfer>(
-                PDUSessionType::ipv6,
-            )?,
-        ]),
-    };
-    let octets = oxirush_ngap::encode(&ipv6)?;
-    assert_eq!(hex::encode(&octets), "0000010086000110");
-    let deviations = PDUSessionResourceSetupRequestTransfer::check(&octets)?;
-    let deviations: Vec<String> = deviations.iter().map(ToString::to_string).collect();
-    assert_eq!(deviations, [
-        "UL-NGU-UP-TNLInformation (IE 139) is mandatory, and the message does not have it",
-        "QosFlowSetupRequestList (IE 136) is mandatory, and the message does not have it",
-    ]);
-
-    Ok(())
-}
-```
-
-## Decode a handover container
-
-Choose the type of the transparent container from the handover procedure and direction
-(TS 38.413 §§9.3.1.20–21). This example reads a source-to-target container for NG-RAN.
-The RRC container stays opaque.
-
-```rust
-use oxirush_ngap::ngap::SourceNGRANNodeToTargetNGRANNodeTransparentContainer;
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let octets = hex::decode("000201020002f8390000012340080100")?;
-    let container: SourceNGRANNodeToTargetNGRANNodeTransparentContainer =
-        oxirush_ngap::decode(&octets)?;
-    assert_eq!(
-        format!("{:?}", container.target_cell_id),
-        "nR_CGI(NRCGI { plmn_identity: PLMNIdentity(208-93), \
-         nr_cell_identity: NRCellIdentity(0x1234/36), ie_extensions: None })",
-    );
-    assert_eq!(oxirush_ngap::encode(&container)?, octets);
-    Ok(())
-}
-```
-
-## Diagnose a failed NG setup
-
-`check()` decodes the IEs and compares them with the message definition.
-For an extension it checks the type assigned by the enclosing extension set.
-Use `deviation.inner()` to inspect the error inside a list item or extension.
-`check_structure()` checks presence, criticality, order and duplicates without decoding
-the IE values. Both return an error if the IE container itself cannot be read.
-
-Pass the complete list of deviations to `answer()`. The function returns a cause and a
-rejection flag, or `None` if there is nothing to report. A rejection takes precedence over
-an earlier notification (TS 38.413 §10.5).
-
-```rust
-use oxirush_ngap::{answer, build_ngap, ngap::*};
-
-fn main() -> Result<(), Box<dyn std::error::Error>> {
-    // The setup request has the wrong criticality. It includes an unexpected
-    // Notify IE and omits the mandatory global RAN node ID and tracking areas.
-    let request = build_ngap!(IGNORE NGSetupRequest,
-        IGNORE DefaultPagingDRX(PagingDRX::v128),
-        NOTIFY TimeToWait(TimeToWait::v5s),
-    )?;
-    let octets = request.encode()?;
-    let received = NGAPPDU::decode(&octets)?;
-    let deviations = received.check()?;
-    let listed: Vec<String> = deviations.iter().map(ToString::to_string).collect();
-    assert_eq!(listed, [
-        "the criticality of the PDU is ignore, and that of its procedure is reject",
-        "TimeToWait (IE 107), at position 1, is not an IE of the message",
-        "GlobalRANNodeID (IE 27) is mandatory, and the message does not have it",
-        "SupportedTAList (IE 102) is mandatory, and the message does not have it",
-    ]);
-
-    // The AMF rejects the procedure, and reports the IEs at fault
-    let (cause, reject) = answer(&deviations).ok_or("no cause")?;
-    assert!(reject);
-    assert_eq!(cause, CauseProtocol::abstract_syntax_error_reject);
-    let failure = build_ngap!(NGSetupFailure,
-        Cause(Cause::protocol(cause)),
-        CriticalityDiagnostics(received.criticality_diagnostics_for_response(&deviations)),
-    )?;
-    assert_eq!(failure.to_string(), "NGSetupFailure (procedure 21, unsuccessful outcome)");
-    assert_eq!(
-        hex::encode(failure.encode()?),
-        "40150018000002000f4001620013400c190220006b00001b40006640",
-    );
-    Ok(())
-}
-```
-
-The AMF can send NG SETUP FAILURE here because it received an initiating request and has
-enough information to build the failure. A notification alone allows the procedure to continue.
-
-Apply the procedure's error rules before sending anything. For example, a response missing a
-mandatory Reject IE requires local handling (§10.3.5). Handle errors in an ERROR INDICATION
-locally (§10.5). The codec does not send a reply.
-
-A transfer syntax error takes precedence over abstract syntax errors, even
-for an IE with criticality `ignore` (§10.2). A later release can add a valid
-PER value that this version cannot name. `Deviation::OutsideRoot` identifies
-such a value and follows the criticality of its IE.
+| Check a message and choose the cause to answer | `pdu.check()` and `answer()` |
+| Send a PDU over SCTP | `PPID`, `PORT`, and `pdu.stream(Sender::Ran, streams)` for its stream |
+| Find the UE of a PDU | `pdu.ue_ids()` |
+| Decode or encode a transfer or handover container | `oxirush_ngap::decode()` or `oxirush_ngap::encode()` |
+| Read or edit a field by path | `pdu.select_at()` or `pdu.set_at()`, with the feature `tree` |
 
 ## Follow one UE from NG setup to initial context setup
 
-The base station advertises its identity, tracking areas and slices. The AMF
-answers the setup request. The gNB then forwards the UE's NAS registration
-request in an INITIAL UE MESSAGE.
+The gNB advertises its identity, tracking areas and slices, and the AMF answers. The
+gNB then forwards the UE's NAS registration request in an INITIAL UE MESSAGE. The AMF
+assigns its UE ID and sends a downlink NAS message. After the security procedures of
+NAS, it sends the UE context to the gNB.
 
-The AMF assigns its UE ID and sends a downlink NAS message. After authentication
-and NAS security setup, it sends the UE context to the gNB.
-
-This codec example omits the intervening exchanges. The security field is a
-placeholder. A real AMF uses the established security context and the UE's
-verified capabilities. Use [oxirush-nas](https://github.com/linouxis9/oxirush-nas)
-to decode the NAS messages.
+The example omits the exchanges in between, and its security key is a placeholder.
+Use [oxirush-nas](https://github.com/linouxis9/oxirush-nas) to read the NAS messages.
 
 ```rust
 use oxirush_ngap::helpers::*;
@@ -490,14 +237,265 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
+## Decode a PDU and read its IEs
+
+Identify the protocol by the SCTP payload protocol identifier: `PPID` is 60 for NGAP and
+18 for S1AP. Bytes of one protocol can decode as a message of the other.
+
+`NGAPPDU::decode` reads the envelope. It normally borrows the message bytes from the
+receive buffer. Fragmented open types require a copy. To reuse the buffer, call
+`into_owned()` on the PDU or on the fields you need to keep.
+
+```rust
+use oxirush_ngap::{NgapPduKind, extract_ngap_ies, ie, ngap::*};
+
+fn receive(octets: &[u8]) -> Result<String, Box<dyn std::error::Error>> {
+    let pdu = NGAPPDU::decode(octets)?;
+    let handled = match pdu.kind() {
+        NgapPduKind::UEContextReleaseRequest => {
+            // Read only the fields needed for this summary.
+            extract_ngap_ies!(pdu, UEContextReleaseRequest,
+                req amf_id: u64 = AMF_UE_NGAP_ID(id),
+                req ran_id: u32 = RAN_UE_NGAP_ID(id),
+            );
+            // One IE, by its marker type
+            let cause = pdu.ie::<ie::Cause>().transpose()?;
+            format!("release of AMF UE {amf_id}, RAN UE {ran_id}: {cause:?}")
+        }
+        NgapPduKind::Other { direction, procedure_code } => {
+            format!("procedure {procedure_code} has no {direction}")
+        }
+        kind => format!("{kind:?} is not handled here"),
+    };
+    Ok(handled)
+}
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // A UE CONTEXT RELEASE REQUEST, then an NG SETUP FAILURE
+    let release = receive(&hex::decode("002a4015000003000a0002002a005500020007000f40020500")?)?;
+    assert_eq!(release, "release of AMF UE 42, RAN UE 7: Some(radioNetwork(user_inactivity))");
+    let failure = receive(&hex::decode("40150008000001000f400188")?)?;
+    assert_eq!(failure, "NGSetupFailure is not handled here");
+    Ok(())
+}
+```
+
+Reading selected IEs leaves the others undecoded. Use `check()` before acting on a
+message. The macro reads the first occurrence of each requested IE. Choose the keyword
+for each field separately.
+
+| Keyword | Type | IE is missing | IE does not decode |
+|-------|----|------------------------|-------------------------|
+| `req` | `T` | Error `MissingIe` | Error `UndecodableIe` |
+| `opt` | `Option<T>` | `None` | Error `UndecodableIe` |
+| `lax` | `Option<T>` | `None` | `None` |
+
+`req` and `opt` return errors from the enclosing function. A call with only `lax` fields
+gives `None` for a missing IE, unreadable content and the wrong message. Use it only
+when these cases can share a result.
+
+An expression after `=>` converts the value. The macro checks at compile time that the
+message can have the IE. Use `pdu.ie::<T>()` to look for another one.
+
+## Build a PDU
+
+The macro uses the criticalities of the procedure and its IEs from TS 38.413. Write the IEs
+in the order of the message's documentation.
+
+| Syntax | Result |
+|---|---|
+| `Name(value)` | Adds the IE with the criticality of the specification |
+| `OPT Name(option)` | Adds the IE only for `Some(value)` |
+| `REJECT Name(value)`, `IGNORE ...`, `NOTIFY ...` | Adds the IE with this criticality, also one that the message cannot have |
+
+```rust
+use oxirush_ngap::{Criticality, Deviation, Message, build_ngap, ie, ngap::*};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let failure = |wait: Option<TimeToWait>| {
+        build_ngap!(NGSetupFailure,
+            Cause(CauseMisc::unknown_PLMN_or_SNPN),
+            OPT TimeToWait(wait),
+        )
+    };
+    let pdu = failure(None)?;
+    assert_eq!(pdu.criticality(), Criticality::Reject);
+    assert!(pdu.ie::<ie::TimeToWait>().is_none());
+    let pdu = failure(Some(TimeToWait::v5s))?;
+    assert_eq!(pdu.ie::<ie::TimeToWait>().transpose()?, Some(TimeToWait::v5s));
+    assert!(pdu.check()?.is_empty());
+    let message: NGSetupFailure = pdu.decode_value()?;
+    assert_eq!(NGAPPDU::of_message(&message, NGSetupFailure::CRITICALITY)?, pdu);
+
+    // TimeToWait is invalid here. This test supplies an explicit criticality.
+    let wrong = build_ngap!(UEContextReleaseRequest,
+        AMF_UE_NGAP_ID(1),
+        RAN_UE_NGAP_ID(7),
+        Cause(CauseRadioNetwork::user_inactivity),
+        IGNORE TimeToWait(TimeToWait::v5s),
+    )?;
+    assert!(matches!(wrong.check()?.as_slice(), [Deviation::UnexpectedIe { id: 107, .. }]));
+    Ok(())
+}
+```
+
+| ASN.1 | Rust |
+|---|---|
+| `id-AMF-UE-NGAP-ID` (an IE) | `AMF_UE_NGAP_ID` |
+| `Pre-emptionCapability` (a type) | `PreEmptionCapability` |
+| `pLMNIdentity` (a field) | `plmn_identity` |
+
+## Check a PDU session setup transfer
+
+Check the outer message first. Each session has a separate transfer in an OCTET STRING,
+which the outer check does not read. Check each transfer before using its tunnel and QoS
+flows.
+
+This example uses an IPv4 session with a single QoS flow. The non-GBR flow requires the
+session bit rate (TS 38.413 §8.2.1).
+
+```rust
+use oxirush_ngap::{Ie, ie, extract_ngap_ies, ngap::*};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // Encoded with pycrate 0.8.1. The tunnel ends at 192.0.2.1, TEID 1.
+    let octets = hex::decode(
+        "0000040082000808989680204c4b40008b000a01f0c00002010000000100860001000088000700090000091c00"
+    )?;
+    assert!(PDUSessionResourceSetupRequestTransfer::check(&octets)?.is_empty());
+    let transfer: PDUSessionResourceSetupRequestTransfer = oxirush_ngap::decode(&octets)?;
+    extract_ngap_ies!(transfer, PDUSessionResourceSetupRequestTransfer,
+        req tunnel: UPTransportLayerInformation = UL_NGU_UP_TNLInformation(tunnel),
+        req kind: PDUSessionType = PDUSessionType(kind),
+        req flows: QosFlowSetupRequestList = QosFlowSetupRequestList(flows),
+    );
+    let UPTransportLayerInformation::gTPTunnel(tunnel) = tunnel else {
+        return Err("expected a GTP tunnel".into());
+    };
+    assert_eq!(tunnel.transport_layer_address.0.as_octets(), [192, 0, 2, 1]);
+    assert_eq!(u32::from_be_bytes(tunnel.gtp_teid.0), 1);
+    assert_eq!(kind, PDUSessionType::ipv4);
+    assert_eq!(flows.0.len(), 1);
+    assert_eq!(flows.0[0].qos_flow_identifier.0, 9);
+    assert_eq!(oxirush_ngap::encode(&transfer)?, octets);
+
+    // This transfer encodes, but it lacks the tunnel and QoS flow list.
+    let ipv6 = PDUSessionResourceSetupRequestTransfer {
+        protocol_ies: ProtocolIEContainer(vec![
+            ie::PDUSessionType::field_of::<PDUSessionResourceSetupRequestTransfer>(
+                PDUSessionType::ipv6,
+            )?,
+        ]),
+    };
+    let octets = oxirush_ngap::encode(&ipv6)?;
+    assert_eq!(hex::encode(&octets), "0000010086000110");
+    let deviations = PDUSessionResourceSetupRequestTransfer::check(&octets)?;
+    let deviations: Vec<String> = deviations.iter().map(ToString::to_string).collect();
+    assert_eq!(deviations, [
+        "UL-NGU-UP-TNLInformation (IE 139) is mandatory, and the message does not have it",
+        "QosFlowSetupRequestList (IE 136) is mandatory, and the message does not have it",
+    ]);
+
+    Ok(())
+}
+```
+
+## Decode a handover container
+
+Choose the type of the transparent container by the handover procedure and direction
+(TS 38.413 §§9.3.1.20–21). This example reads a source-to-target container for NG-RAN.
+The RRC container stays opaque.
+
+```rust
+use oxirush_ngap::ngap::SourceNGRANNodeToTargetNGRANNodeTransparentContainer;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let octets = hex::decode("000201020002f8390000012340080100")?;
+    let container: SourceNGRANNodeToTargetNGRANNodeTransparentContainer =
+        oxirush_ngap::decode(&octets)?;
+    assert_eq!(
+        format!("{:?}", container.target_cell_id),
+        "nR_CGI(NRCGI { plmn_identity: PLMNIdentity(208-93), \
+         nr_cell_identity: NRCellIdentity(0x1234/36), ie_extensions: None })",
+    );
+    assert_eq!(oxirush_ngap::encode(&container)?, octets);
+    Ok(())
+}
+```
+
+## Check a message and answer it
+
+`check()` decodes the known IEs and compares them with the message definition. It
+returns an empty list when it finds no deviations. `check_structure()` checks presence,
+criticality, order and duplicates without decoding the values. Both return an error if
+the list of IEs cannot be read.
+
+Use `deviation.inner()` for the problem inside a list item or an extension. The outer
+deviation has the place.
+
+Pass the complete list of deviations to `answer()`. It returns a cause and a rejection
+flag, or `None` if there is nothing to report. A rejection takes precedence over an
+earlier notification (TS 38.413 §10.5).
+
+```rust
+use oxirush_ngap::{answer, build_ngap, ngap::*};
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // The setup request has the wrong criticality. It includes an unexpected
+    // Notify IE and omits the mandatory global RAN node ID and tracking areas.
+    let request = build_ngap!(IGNORE NGSetupRequest,
+        IGNORE DefaultPagingDRX(PagingDRX::v128),
+        NOTIFY TimeToWait(TimeToWait::v5s),
+    )?;
+    let octets = request.encode()?;
+    let received = NGAPPDU::decode(&octets)?;
+    let deviations = received.check()?;
+    let listed: Vec<String> = deviations.iter().map(ToString::to_string).collect();
+    assert_eq!(listed, [
+        "the criticality of the PDU is ignore, and that of its procedure is reject",
+        "TimeToWait (IE 107), at position 1, is not an IE of the message",
+        "GlobalRANNodeID (IE 27) is mandatory, and the message does not have it",
+        "SupportedTAList (IE 102) is mandatory, and the message does not have it",
+    ]);
+
+    // The AMF rejects the procedure, and reports the IEs at fault
+    let (cause, reject) = answer(&deviations).ok_or("no cause")?;
+    assert!(reject);
+    assert_eq!(cause, CauseProtocol::abstract_syntax_error_reject);
+    let failure = build_ngap!(NGSetupFailure,
+        Cause(Cause::protocol(cause)),
+        CriticalityDiagnostics(received.criticality_diagnostics_for_response(&deviations)),
+    )?;
+    assert_eq!(failure.to_string(), "NGSetupFailure (procedure 21, unsuccessful outcome)");
+    assert_eq!(
+        hex::encode(failure.encode()?),
+        "40150018000002000f4001620013400c190220006b00001b40006640",
+    );
+    Ok(())
+}
+```
+
+The AMF can send NG SETUP FAILURE here because it received an initiating message.
+Apply the rules of the procedure before you send anything:
+
+- Handle a response that lacks a mandatory IE locally (§10.3.5).
+- Never answer an ERROR INDICATION with another one (§10.5).
+- A notification alone lets the procedure continue.
+
+A transfer syntax error takes precedence over abstract syntax errors, even for an IE
+with criticality `ignore` (§10.2). `Deviation::OutsideRoot` is a value of a later version:
+the criticality of its IE decides.
+
 ## Edit a PDU as JSON
 
-With `tree`, call `to_tree()` to inspect several fields or edit multiple IEs.
-For repeated lookups of one named IE, parse a `tree::Path` once and use
-`select_at()`. The same path works with `paths::select`, `set`, `insert`,
-`remove` and `open`. An unchanged IE keeps its value octets, position and criticality.
+With the feature `tree`, call `to_tree()` to read several fields or edit several IEs.
+Each value has a path, which starts with `/ngap` and the name of the IE. An unchanged IE
+keeps its value octets, position and criticality.
 
-A tree can contain keys and other private data. Keep it out of logs.
+For repeated reads of one IE, parse a `tree::Path` once and use `select_at()`. The same
+path works with `paths::select`, `set`, `insert`, `remove` and `open`.
+
+A tree can contain keys and complete NAS messages. Keep it out of logs.
 
 ```rust
 use oxirush_ngap::{paths, ngap::NGAPPDU, tree};
@@ -549,19 +547,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-The tree uses ASN.1 field names and a JSON representation specific to this
-crate. The [`paths`] reference covers paths, repeated IEs, wildcards, lists
-and handover containers.
+The tree has the names of the ASN.1, in a JSON form of this crate. The module [`paths`]
+describes paths, repeated IEs, wildcards, lists, ENUMERATED names and handover
+containers.
 
 ## Write a message from its tree
 
-Name the message and list its IEs in order. The message definition supplies the
-procedure code, direction and assigned criticalities. An unknown IE needs
-explicit criticality and a value in octets.
+Name the message and list its IEs in order. The message definition gives the procedure
+code, the direction and the criticalities. An IE that the message cannot have needs a
+`criticality`. Any IE can be written as its octets, right or wrong.
 
 The tree implements serde's `Serialize` and `Deserialize`. To read JSON text, use
-`text.parse::<tree::Value>()`. The PDU implements `tree::Tree`, so generic
-readers can use `tree::from_value::<NGAPPDU>(&value)` as well.
+`text.parse::<tree::Value>()`.
 
 ```rust
 use oxirush_ngap::{paths, ngap::NGAPPDU, tree};
@@ -601,22 +598,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## Limits
 
-- `ErrorKind::Limit` means that the decoder reached a local limit.
-  It does not establish a transfer syntax error.
-- `Debug` shows only the length of opaque octets. Treat trees and encoded
-  PDUs as sensitive. They can contain subscriber identities and keys.
-- Keep the SCTP association and stream with the decoded PDU. The codec keeps
-  no UE or procedure state.
-- `check()` does not enforce conditions that depend on the procedure or UE state.
-  A valid list of tracking areas does not establish that the AMF serves them.
-- Use `aper::decode_with_faults::<NGAPPDU>()` to detect trailing bytes.
-  Ordinary decoding ignores trailing bytes.
-- Typed values discard unknown SEQUENCE additions on re-encoding. Preserve the
-  original PDU or its tree when editing other fields.
-- RRC containers stay opaque. Open a handover container with `paths::open`.
-  Register `oxirush_s1ap::paths::register()` first for E-UTRAN containers.
-- Bound the size of received PDUs. A measurement with 65,535 empty unknown
-  IEs used 142 bytes of tree memory per input byte. Other messages differ.
+- `ErrorKind::Limit` means that the decoder reached a local limit. It does not show that
+  the sender made an error.
+- `Debug` shows only the length of opaque octets. Treat trees and encoded PDUs as
+  sensitive. They can contain subscriber identities and keys.
+- The codec keeps no association, UE or procedure state.
+- `check()` does not enforce conditions that depend on the procedure or the UE state.
+- Typed values drop unknown SEQUENCE additions when they are encoded again. Change one IE
+  with `put_ie()` or the tree to keep the others.
+- RRC containers stay opaque. `paths::open` decodes a handover container. Call
+  `oxirush_s1ap::paths::register()` first for the containers of S1AP.
+- Bound the size of received PDUs. A tree of many small IEs takes far more memory than
+  the octets.
 
 ## Performance
 
@@ -646,10 +639,15 @@ cargo run --example ngap_extract_ies
 cargo run --example ngap_tree --features tree
 ```
 
-The all-feature doctests run this page's Rust examples. The fixtures include
-623 messages from pycrate 0.8.1 and 177 PDUs from lab runs with Open5GS,
-free5GC and PacketRusher. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
-independent decoder checks and fuzz targets.
+The tests run the examples of this page. The fixtures include 623 messages from pycrate
+0.8.1 and 177 PDUs from lab runs with Open5GS, free5GC and PacketRusher.
+[CONTRIBUTING.md](CONTRIBUTING.md) describes the comparisons with other decoders and the
+fuzz targets. Report security issues privately as [SECURITY.md](SECURITY.md) says.
+
+## License
+
+Copyright 2025-2026 Valentin D'Emmanuele. Licensed under the
+[Apache License, Version 2.0](LICENSE).
 
 ## Related crates
 
@@ -658,11 +656,5 @@ independent decoder checks and fuzz targets.
 - [oxirush-s1ap](https://github.com/linouxis9/oxirush-s1ap) handles LTE signalling.
 
 See the [crate index](https://docs.rs/oxirush) for other protocols.
-Report security issues privately as described in [SECURITY.md](SECURITY.md).
-
-## License
-
-Copyright 2025-2026 Valentin D'Emmanuele. Licensed under the
-[Apache License, Version 2.0](LICENSE).
 
 [`paths`]: https://docs.rs/oxirush-ngap/latest/oxirush_ngap/paths/index.html

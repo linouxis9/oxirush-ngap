@@ -61,26 +61,28 @@
 //! The [README](https://github.com/linouxis9/oxirush-ngap#readme) follows a UE through NG
 //! setup, registration and initial context setup.
 //!
-//! # Choose an API
+//! # Which function to use
 //!
-//! | To | Use |
+//! | Task | API |
 //! |---|---|
 //! | Read some IEs | [`extract_ngap_ies!`], or [`NGAPPDU::ie`](ngap::NGAPPDU::ie) for one |
 //! | Decode the message and leave IE values as octets | [`NGAPPDU::decode_value`](ngap::NGAPPDU::decode_value) |
-//! | Read the raw list of protocol IEs, including unknown IEs | [`NGAPPDU::protocol_ies`](ngap::NGAPPDU::protocol_ies) |
+//! | Read every IE, including unknown ones | [`NGAPPDU::protocol_ies`](ngap::NGAPPDU::protocol_ies) |
 //! | Build a message | [`build_ngap!`] |
 //! | Create an identity, such as a PLMN or a cell | [`helpers`] |
 //! | Change or add an IE | [`NGAPPDU::put_ie`](ngap::NGAPPDU::put_ie) |
 //! | Decode the octets of a transfer or a handover container | [`decode`] and [`encode`] |
-//! | Check the IEs and select a cause for any deviations | [`NGAPPDU::check`](ngap::NGAPPDU::check) and [`answer`] |
-//! | Diagnose encoding errors | [`NGAPPDU::check`](ngap::NGAPPDU::check), and [`aper::decode_with_faults`] for the octets around the message |
+//! | Check the IEs and choose the cause to answer | [`NGAPPDU::check`](ngap::NGAPPDU::check) and [`answer`] |
+//! | Detect octets after the message | [`NGAPPDU::decode_with_faults`](ngap::NGAPPDU::decode_with_faults) |
+//! | Send a PDU over SCTP | [`PPID`], [`PORT`] and [`NGAPPDU::stream`](ngap::NGAPPDU::stream) |
+//! | Find the UE of a PDU | [`NGAPPDU::ue_ids`](ngap::NGAPPDU::ue_ids) |
 //! | Read or edit a message as JSON (feature `tree`) | [`NGAPPDU::to_tree`](ngap::NGAPPDU::to_tree) and [`paths`] |
 //!
 //! # Errors
 //!
-//! Match on [`ErrorKind`] to handle a codec error. [`Error::ie`] identifies the IE
-//! when the error is specific to one. [`ErrorKind::Limit`] indicates a local
-//! decoder limit. It does not establish that the sender made an error.
+//! Match on [`ErrorKind`]. [`Error::ie`] identifies the affected IE, when it is known.
+//! [`ErrorKind::Limit`] means that the decoder reached a local limit. It does not show that
+//! the sender made an error.
 //!
 //! ```
 //! use oxirush_ngap::{ErrorKind, ngap::*};
@@ -105,17 +107,14 @@
 //! );
 //! ```
 //!
-//! Successful decoding does not establish that the message has all the required
-//! IEs. [`NGAPPDU::check`](ngap::NGAPPDU::check) returns a list of [`Deviation`]s.
-//! For nested values, [`Deviation::inner`] returns the underlying deviation.
-//! Pass all deviations to [`answer`] to select a cause and a rejection flag.
-//! Validate required conditions and connection ownership in your application.
+//! A message that decodes can still lack a mandatory IE or have an invalid value.
+//! [`NGAPPDU::check`](ngap::NGAPPDU::check) returns a list of [`Deviation`]s. Pass all of them to
+//! [`answer`] to choose a cause. The application checks the rules of the procedure.
 //!
 //! # Borrowed and owned values
 //!
-//! A decoded PDU normally borrows your receive buffer. Fragmented open types
-//! require a copy. To keep only the NAS payload, call `nas.into_owned()` before
-//! you reuse the buffer.
+//! A decoded PDU normally borrows your receive buffer. Fragmented open types require a copy.
+//! The type of a value with octets has a lifetime, such as `NASPDU<'a>`.
 //!
 //! | To | Write |
 //! |---|---|
@@ -193,8 +192,8 @@
 //! | `SEQUENCE` | A struct |
 //! | `SEQUENCE OF` | A struct with a `Vec` |
 //!
-//! The bindings support integers up to 64 bits. A wider value in an extensible
-//! type prevents decoding that IE. Other IEs remain readable.
+//! The bindings support integers up to 64 bits. A wider value in an extensible type does not
+//! decode. `check()` reports it as a value of a later version. Other IEs remain readable.
 //!
 //! [`aper`] is the crate oxirush-aper, in the version that this crate uses. Take its types
 //! from there instead of adding a dependency.
@@ -291,7 +290,6 @@ pub use registry::Ngap;
 /// Each is a type to name an IE with, such as in `pdu.ie::<ie::Cause>()`. It implements
 /// [`Ie`], which has the number of the IE and the type of its value.
 pub use registry::ie;
-
 pub use transport::{PORT, PPID, Sender, UeIds};
 
 /// Compiles and runs the examples of the README.

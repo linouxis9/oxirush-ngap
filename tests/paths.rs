@@ -4,6 +4,7 @@
 //! oxirush-aper, has the tests of what `to_tree`, `from_tree` and the paths do with the
 //! tree of any PDU.
 
+use oxirush_ngap::identity::Plmn;
 use oxirush_ngap::tree;
 use oxirush_ngap::tree::Value;
 use oxirush_ngap::{Ngap, ngap::*, paths};
@@ -364,7 +365,7 @@ fn the_parts_of_a_guami_are_numbers_of_their_bits() {
     guami["aMFPointer"] = tree!(1);
     let edited = NGAPPDU::from_tree(&tree).unwrap();
     // The same GUAMI as the crate's helper builds from these numbers.
-    let network = oxirush_ngap::helpers::plmn("310", "410").unwrap();
+    let network = Plmn::new("310", "410").unwrap();
     let expected = oxirush_ngap::helpers::guami(network, 0xCA, 0x3FF, 1).unwrap();
     let expected = oxirush_ngap::encode(&expected).unwrap();
     let ies = edited.protocol_ies().unwrap();

@@ -4,11 +4,13 @@
 
 mod common;
 
+use std::error::Error;
+
 use oxirush_ngap::identity::Plmn;
 use oxirush_ngap::ngap::*;
-use oxirush_ngap::{Error, build_ngap, decode, extract_ngap_ies};
+use oxirush_ngap::{build_ngap, decode, extract_ngap_ies};
 
-fn read_release(pdu: &NGAPPDU<'_>) -> Result<(), Error> {
+fn read_release(pdu: &NGAPPDU<'_>) -> Result<(), Box<dyn Error>> {
     // Read the two identifiers directly into Rust integers.
     extract_ngap_ies!(pdu, UEContextReleaseRequest,
         req amf_id: u64 = AMF_UE_NGAP_ID(id),
@@ -24,7 +26,7 @@ fn read_release(pdu: &NGAPPDU<'_>) -> Result<(), Error> {
     Ok(())
 }
 
-fn read_handover(pdu: &NGAPPDU<'_>) -> Result<(), Error> {
+fn read_handover(pdu: &NGAPPDU<'_>) -> Result<(), Box<dyn Error>> {
     // A decoded message also supports the macro.
     let message: HandoverRequired = pdu.decode_value()?;
     extract_ngap_ies!(&message, HandoverRequired,
@@ -36,12 +38,12 @@ fn read_handover(pdu: &NGAPPDU<'_>) -> Result<(), Error> {
     // This example has two gNBs in the same 5G system.
     assert_eq!(kind, HandoverType::intra5gs);
     let TargetID::targetRANNodeID(node) = target else {
-        panic!("expected a target NG-RAN node")
+        return Err("expected a target NG-RAN node".into());
     };
     let GlobalRANNodeID::globalGNB_ID(gnb) = node.global_ran_node_id else {
-        panic!("expected a gNB")
+        return Err("expected a gNB".into());
     };
-    let network = Plmn::try_from(gnb.plmn_identity).expect("a PLMN");
+    let network = Plmn::try_from(gnb.plmn_identity)?;
     let info: SourceNGRANNodeToTargetNGRANNodeTransparentContainer = decode(&container.0)?;
     assert_eq!(info.ue_history_information.0.len(), 1);
     println!(
@@ -51,7 +53,7 @@ fn read_handover(pdu: &NGAPPDU<'_>) -> Result<(), Error> {
     Ok(())
 }
 
-fn read_sessions(pdu: &NGAPPDU<'_>) -> Result<(), Error> {
+fn read_sessions(pdu: &NGAPPDU<'_>) -> Result<(), Box<dyn Error>> {
     extract_ngap_ies!(pdu, InitialContextSetupRequest,
         req sessions: PDUSessionResourceSetupListCxtReq = PDUSessionResourceSetupListCxtReq(list),
         opt rate: u64 = UEAggregateMaximumBitRate(rate) => rate.ue_aggregate_maximum_bit_rate_dl.0,
@@ -61,10 +63,10 @@ fn read_sessions(pdu: &NGAPPDU<'_>) -> Result<(), Error> {
     }
     assert_eq!(sessions.0.len(), 1);
     for session in sessions.0 {
-        // The outer message check leaves the transfer as octets.
-        let bytes = &session.pdu_session_resource_setup_request_transfer;
-        assert!(PDUSessionResourceSetupRequestTransfer::check(bytes)?.is_empty());
-        let transfer: PDUSessionResourceSetupRequestTransfer = decode(bytes)?;
+        // The check of the message does not check the transfers in it.
+        let transfer = &session.pdu_session_resource_setup_request_transfer;
+        assert!(PDUSessionResourceSetupRequestTransfer::check(transfer)?.is_empty());
+        let transfer = transfer.decode()?;
         extract_ngap_ies!(transfer, PDUSessionResourceSetupRequestTransfer,
             req flows: QosFlowSetupRequestList = QosFlowSetupRequestList(flows),
             req rate: PDUSessionAggregateMaximumBitRate = PDUSessionAggregateMaximumBitRate(rate),
@@ -81,7 +83,7 @@ fn read_sessions(pdu: &NGAPPDU<'_>) -> Result<(), Error> {
     Ok(())
 }
 
-fn main() -> Result<(), Error> {
+fn main() -> Result<(), Box<dyn Error>> {
     let release = build_ngap!(
         UEContextReleaseRequest,
         AMF_UE_NGAP_ID(42),
@@ -100,7 +102,7 @@ fn main() -> Result<(), Error> {
             NgapPduKind::UEContextReleaseRequest => read_release(&decoded)?,
             NgapPduKind::HandoverRequired => read_handover(&decoded)?,
             NgapPduKind::InitialContextSetupRequest => read_sessions(&decoded)?,
-            _ => panic!("unexpected message"),
+            kind => return Err(format!("unexpected message {kind:?}").into()),
         }
     }
     Ok(())

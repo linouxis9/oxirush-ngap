@@ -1,4 +1,5 @@
 use oxirush_ngap::aper::{Decode, Encode, decode, encode};
+use oxirush_ngap::identity::Plmn;
 use oxirush_ngap::ngap::*;
 use oxirush_ngap::{BitString, Bits, Error, ErrorKind, Ie, Octets, build_ngap, extract_ngap_ies};
 
@@ -290,7 +291,7 @@ fn long_fixed_size_bit_strings_are_octet_aligned() -> Result<(), Error> {
         Bits::new(number, length).unwrap()
     };
     let node = GlobalRANNodeID::globalNgENB_ID(GlobalNgENBID {
-        plmn_identity: oxirush_ngap::helpers::plmn("208", "93")?,
+        plmn_identity: Plmn::new("208", "93")?.into(),
         ng_enb_id: NgENBID::macroNgENB_ID(bits(20)),
         ie_extensions: None,
     });

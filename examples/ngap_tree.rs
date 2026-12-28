@@ -18,7 +18,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // The name of the message, then each value with its path.
     let set = Ngap::object_set(pdu.direction(), pdu.procedure_code());
-    let name = set.expect("a message of the specification").name;
+    let name = set.ok_or("no message of the specification")?.name;
     println!("{name}");
     for (path, value) in paths::paths(&tree) {
         println!("{path} = {value}");

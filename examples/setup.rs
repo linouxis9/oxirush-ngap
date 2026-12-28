@@ -7,7 +7,8 @@ use std::error::Error;
 use std::net::SocketAddr;
 
 use oxirush_ngap::connection::{Connection, Listener};
-use oxirush_ngap::helpers::{global_gnb_id, guami, nr_cgi, plmn, s_nssai, tai};
+use oxirush_ngap::helpers::{global_gnb_id, guami, nr_cgi, s_nssai};
+use oxirush_ngap::identity::Plmn;
 use oxirush_ngap::{NgapPduKind, build_ngap, extract_ngap_ies, ngap::*};
 
 /// A REGISTRATION REQUEST with the SUCI of a test subscriber, and the algorithms of the UE.
@@ -40,7 +41,7 @@ async fn amf(listener: Listener) -> Result<(), Box<dyn Error>> {
                 extract_ngap_ies!(pdu, InitialUEMessage, req ran_id: u32 = RAN_UE_NGAP_ID(id));
                 let answer = build_ngap!(
                     DownlinkNASTransport,
-                    AMF_UE_NGAP_ID(1u64),
+                    AMF_UE_NGAP_ID(1),
                     RAN_UE_NGAP_ID(ran_id),
                     NAS_PDU(IDENTITY_REQUEST),
                 )?;
@@ -67,66 +68,42 @@ async fn gnb(address: SocketAddr) -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn setup_request() -> Result<NGAPPDU<'static>, oxirush_ngap::Error> {
-    let network = plmn("208", "93")?;
-    let area = SupportedTAItem {
-        tac: TAC([0, 0, 1]),
-        broadcast_plmn_list: BroadcastPLMNList(vec![BroadcastPLMNItem {
-            plmn_identity: network,
-            tai_slice_support_list: slices()?,
-            ie_extensions: None,
-        }]),
-        ie_extensions: None,
-    };
-    build_ngap!(
+fn setup_request() -> Result<NGAPPDU<'static>, Box<dyn Error>> {
+    let network = Plmn::new("208", "93")?;
+    let broadcast = BroadcastPLMNItem::new(network, slices());
+    let area = SupportedTAItem::new([0, 0, 1], vec![broadcast]);
+    Ok(build_ngap!(
         NGSetupRequest,
-        GlobalRANNodeID(GlobalRANNodeID::globalGNB_ID(global_gnb_id(
-            network, 1, 24
-        )?)),
-        SupportedTAList(SupportedTAList(vec![area])),
+        GlobalRANNodeID(global_gnb_id(network, 1, 24)?),
+        SupportedTAList(vec![area]),
         DefaultPagingDRX(PagingDRX::v128),
-    )
+    )?)
 }
 
-fn setup_response() -> Result<NGAPPDU<'static>, oxirush_ngap::Error> {
-    let network = plmn("208", "93")?;
-    build_ngap!(
+fn setup_response() -> Result<NGAPPDU<'static>, Box<dyn Error>> {
+    let network = Plmn::new("208", "93")?;
+    Ok(build_ngap!(
         NGSetupResponse,
         AMFName("amf-1"),
-        ServedGUAMIList(ServedGUAMIList(vec![ServedGUAMIItem {
-            guami: guami(network, 1, 1, 0)?,
-            backup_amf_name: None,
-            ie_extensions: None,
-        }])),
-        RelativeAMFCapacity(RelativeAMFCapacity(255)),
-        PLMNSupportList(PLMNSupportList(vec![PLMNSupportItem {
-            plmn_identity: network,
-            slice_support_list: slices()?,
-            ie_extensions: None,
-        }])),
-    )
+        ServedGUAMIList(vec![ServedGUAMIItem::new(guami(network, 1, 1, 0)?)]),
+        RelativeAMFCapacity(255),
+        PLMNSupportList(vec![PLMNSupportItem::new(network, slices())]),
+    )?)
 }
 
-fn initial_ue_message() -> Result<NGAPPDU<'static>, oxirush_ngap::Error> {
-    let network = plmn("208", "93")?;
-    let location = UserLocationInformationNR {
-        nr_cgi: nr_cgi(network, 1, 24, 1)?,
-        tai: tai(network, [0, 0, 1]),
-        time_stamp: None,
-        ie_extensions: None,
-    };
-    build_ngap!(
+fn initial_ue_message() -> Result<NGAPPDU<'static>, Box<dyn Error>> {
+    let network = Plmn::new("208", "93")?;
+    let cell = nr_cgi(network, 1, 24, 1)?;
+    let area = TAI::new(network, [0, 0, 1]);
+    Ok(build_ngap!(
         InitialUEMessage,
-        RAN_UE_NGAP_ID(7u32),
+        RAN_UE_NGAP_ID(7),
         NAS_PDU(REGISTRATION_REQUEST),
-        UserLocationInformation(UserLocationInformation::userLocationInformationNR(location)),
+        UserLocationInformation(UserLocationInformationNR::new(cell, area)),
         RRCEstablishmentCause(RRCEstablishmentCause::mo_Signalling),
-    )
+    )?)
 }
 
-fn slices() -> Result<SliceSupportList, oxirush_ngap::Error> {
-    Ok(SliceSupportList(vec![SliceSupportItem {
-        s_nssai: s_nssai(1, None),
-        ie_extensions: None,
-    }]))
+fn slices() -> Vec<SliceSupportItem> {
+    vec![SliceSupportItem::new(s_nssai(1, None))]
 }

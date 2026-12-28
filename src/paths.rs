@@ -39,7 +39,7 @@
 //!     Cause(CauseRadioNetwork::user_inactivity),
 //! )?;
 //! let mut tree = pdu.to_tree();
-//! let id = tree::Path::new("/ngap/RAN-UE-NGAP-ID").unwrap();
+//! let id = tree::Path::new("/ngap/RAN-UE-NGAP-ID")?;
 //! assert_eq!(paths::select(&tree, &id)?, [&tree!(7)]);
 //! paths::set(&mut tree, &id, tree!(9))?;
 //! assert_eq!(paths::select(&tree, &id)?, [&tree!(9)]);
@@ -67,27 +67,28 @@
 //! ```
 //! use oxirush_ngap::{paths, ngap::NGAPPDU, tree};
 //!
-//! let bytes = hex::decode("002a4015000003000a0002002a005500020007000f40020500").unwrap();
-//! let mut tree = NGAPPDU::decode(&bytes).unwrap().to_tree();
+//! let bytes = hex::decode("002a4015000003000a0002002a005500020007000f40020500")?;
+//! let mut tree = NGAPPDU::decode(&bytes)?.to_tree();
 //!
 //! // Add an IE at the end
 //! let name = tree!({"RANNodeName": "gnb-1", "criticality": "ignore"});
-//! paths::insert(&mut tree, "/ngap/-", name).unwrap();
+//! paths::insert(&mut tree, "/ngap/-", name)?;
 //!
 //! // Add an unknown IE before another IE, by its number and its octets
 //! let unknown = tree!({"60000": {"octets": "c0ffee"}, "criticality": "ignore"});
-//! paths::insert(&mut tree, "/ngap/Cause", unknown).unwrap();
+//! paths::insert(&mut tree, "/ngap/Cause", unknown)?;
 //!
 //! // Remove an IE
-//! paths::remove(&mut tree, "/ngap/AMF-UE-NGAP-ID").unwrap();
+//! paths::remove(&mut tree, "/ngap/AMF-UE-NGAP-ID")?;
 //!
-//! let edited = NGAPPDU::from_tree(&tree).unwrap().to_tree();
+//! let edited = NGAPPDU::from_tree(&tree)?.to_tree();
 //! assert_eq!(edited["ies"], tree!([
 //!     {"RAN-UE-NGAP-ID": 7},
 //!     {"60000": {"octets": "c0ffee"}, "criticality": "ignore"},
 //!     {"Cause": {"radioNetwork": "user-inactivity"}},
 //!     {"RANNodeName": "gnb-1", "criticality": "ignore"},
 //! ]));
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! ## Read a repeated IE
@@ -103,11 +104,11 @@
 //! ]});
 //!
 //! // The name selects both, in order
-//! let both = paths::select(&tree, "/ngap/AMF-UE-NGAP-ID").unwrap();
+//! let both = paths::select(&tree, "/ngap/AMF-UE-NGAP-ID")?;
 //! assert_eq!(both, [&tree!(1), &tree!(2)]);
 //!
 //! // A position selects one. Its name can follow
-//! paths::set(&mut tree, "/ngap/2/AMF-UE-NGAP-ID", tree!(3)).unwrap();
+//! paths::set(&mut tree, "/ngap/2/AMF-UE-NGAP-ID", tree!(3))?;
 //!
 //! // The name of another IE is an error
 //! let error = paths::select(&tree, "/ngap/2/RAN-UE-NGAP-ID").unwrap_err();
@@ -116,6 +117,7 @@
 //! // `paths` uses positions for the repeated IE
 //! let listed: Vec<String> = paths::paths(&tree).into_iter().map(|(path, _)| path).collect();
 //! assert_eq!(listed, ["/ngap/0", "/ngap/RAN-UE-NGAP-ID", "/ngap/2"]);
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! ## Edit a list
@@ -129,27 +131,27 @@
 //! ]});
 //!
 //! // Read one item, then every item
-//! let select = |tree, path| -> Vec<Value> {
-//!     let selected = paths::select(tree, path).unwrap();
-//!     selected.into_iter().cloned().collect()
+//! let select = |tree, path| -> Result<Vec<Value>, tree::Error> {
+//!     Ok(paths::select(tree, path)?.into_iter().cloned().collect())
 //! };
-//! assert_eq!(select(&tree, "/ngap/AllowedNSSAI/1/s-NSSAI/sD"), [tree!("000001")]);
-//! assert_eq!(select(&tree, "/ngap/AllowedNSSAI/*/s-NSSAI/sST"), [tree!(1), tree!(2)]);
+//! assert_eq!(select(&tree, "/ngap/AllowedNSSAI/1/s-NSSAI/sD")?, [tree!("000001")]);
+//! assert_eq!(select(&tree, "/ngap/AllowedNSSAI/*/s-NSSAI/sST")?, [tree!(1), tree!(2)]);
 //!
 //! // The first item does not have the optional member
-//! assert!(select(&tree, "/ngap/AllowedNSSAI/0/s-NSSAI/sD").is_empty());
+//! assert!(select(&tree, "/ngap/AllowedNSSAI/0/s-NSSAI/sD")?.is_empty());
 //!
 //! // Add an item at the end, and remove the first one
-//! paths::insert(&mut tree, "/ngap/AllowedNSSAI/-", tree!({"s-NSSAI": {"sST": 3}})).unwrap();
-//! paths::remove(&mut tree, "/ngap/AllowedNSSAI/0").unwrap();
+//! paths::insert(&mut tree, "/ngap/AllowedNSSAI/-", tree!({"s-NSSAI": {"sST": 3}}))?;
+//! paths::remove(&mut tree, "/ngap/AllowedNSSAI/0")?;
 //!
 //! // `null` removes an optional member
-//! paths::set(&mut tree, "/ngap/AllowedNSSAI/0/s-NSSAI/sD", Value::Null).unwrap();
+//! paths::set(&mut tree, "/ngap/AllowedNSSAI/0/s-NSSAI/sD", Value::Null)?;
 //!
-//! let edited = NGAPPDU::from_tree(&tree).unwrap().to_tree();
+//! let edited = NGAPPDU::from_tree(&tree)?.to_tree();
 //! assert_eq!(edited["ies"], tree!([
 //!     {"AllowedNSSAI": [{"s-NSSAI": {"sST": 2}}, {"s-NSSAI": {"sST": 3}}]},
 //! ]));
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! ## Edit a transfer
@@ -176,16 +178,17 @@
 //! // The name of an IE follows the name of the transfer
 //! let transfer = "/ngap/PDUSessionResourceSetupListSUReq/0/pDUSessionResourceSetupRequestTransfer";
 //! let kind = format!("{transfer}/PDUSessionType");
-//! assert_eq!(paths::select(&tree, &kind).unwrap(), [&tree!("ipv4")]);
+//! assert_eq!(paths::select(&tree, &kind)?, [&tree!("ipv4")]);
 //!
 //! // The full path of the tree also works
 //! let joined = format!("{transfer}/protocolIEs/0/PDUSessionType");
 //! assert_eq!(paths::select(&tree, &joined), paths::select(&tree, &kind));
 //!
 //! // Edit the IE
-//! paths::set(&mut tree, &kind, tree!("ipv6")).unwrap();
-//! let edited = NGAPPDU::from_tree(&tree).unwrap().to_tree();
-//! assert_eq!(paths::select(&edited, &kind).unwrap(), [&tree!("ipv6")]);
+//! paths::set(&mut tree, &kind, tree!("ipv6"))?;
+//! let edited = NGAPPDU::from_tree(&tree)?.to_tree();
+//! assert_eq!(paths::select(&edited, &kind)?, [&tree!("ipv6")]);
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! ## Find the type at a path
@@ -233,8 +236,8 @@
 //! use oxirush_ngap::paths;
 //!
 //! // The names that the value can have
-//! let names = paths::enumerated_at("UEContextReleaseRequest", "/ngap/Cause/nas").unwrap();
-//! assert_eq!(names.unwrap(), [
+//! let names = paths::enumerated_at("UEContextReleaseRequest", "/ngap/Cause/nas")?;
+//! assert_eq!(names.ok_or("not an ENUMERATED")?, [
 //!     "normal-release",
 //!     "authentication-failure",
 //!     "deregister",
@@ -248,6 +251,7 @@
 //! // This value is a CHOICE
 //! let choice = paths::enumerated_at("UEContextReleaseRequest", "/ngap/Cause");
 //! assert_eq!(choice, Ok(None));
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! ## Check a path
@@ -297,7 +301,7 @@
 //! ]});
 //!
 //! // The tree of the PDU shows its octets
-//! let mut tree = NGAPPDU::from_tree(&required).unwrap().to_tree();
+//! let mut tree = NGAPPDU::from_tree(&required)?.to_tree();
 //! assert_eq!(tree["ies"][2]["SourceToTarget-TransparentContainer"], tree!("000201020002f8390000012340080100"));
 //!
 //! // The path of a value in the container has the name of the type
@@ -306,13 +310,14 @@
 //!
 //! // The path is an error until `open` decodes the octets
 //! assert_eq!(paths::select(&tree, &cell).unwrap_err().kind(), tree::ErrorKind::OctetsOnly);
-//! paths::open(&mut tree, &cell).unwrap();
-//! assert_eq!(paths::select(&tree, &cell).unwrap(), [&tree!(4660)]);
+//! paths::open(&mut tree, &cell)?;
+//! assert_eq!(paths::select(&tree, &cell)?, [&tree!(4660)]);
 //!
 //! // Edit the container
-//! paths::set(&mut tree, &cell, tree!(7)).unwrap();
-//! let edited = NGAPPDU::from_tree(&tree).unwrap().to_tree();
+//! paths::set(&mut tree, &cell, tree!(7))?;
+//! let edited = NGAPPDU::from_tree(&tree)?.to_tree();
 //! assert_eq!(edited["ies"][2]["SourceToTarget-TransparentContainer"], tree!("000201020002f8390000000070080100"));
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! # Paths
@@ -501,7 +506,7 @@ impl NGAPPDU<'_> {
     /// use oxirush_ngap::{paths, ngap::NGAPPDU, tree};
     ///
     /// // A UE CONTEXT RELEASE REQUEST
-    /// let octets = hex::decode("002a4015000003000a0002002a005500020007000f40020500").unwrap();
+    /// let octets = hex::decode("002a4015000003000a0002002a005500020007000f40020500")?;
     /// let pdu = NGAPPDU::decode(&octets)?;
     /// let tree = pdu.to_tree();
     /// assert_eq!(tree["message"], tree!("UEContextReleaseRequest"));
@@ -622,9 +627,9 @@ impl NGAPPDU<'_> {
     /// use oxirush_ngap::{paths, ngap::NGAPPDU, tree};
     ///
     /// // A UE CONTEXT RELEASE REQUEST
-    /// let octets = hex::decode("002a4015000003000a0002002a005500020007000f40020500").unwrap();
+    /// let octets = hex::decode("002a4015000003000a0002002a005500020007000f40020500")?;
     /// let mut pdu = NGAPPDU::decode(&octets)?;
-    /// let cause = tree::Path::new("/ngap/Cause/radioNetwork").unwrap();
+    /// let cause = tree::Path::new("/ngap/Cause/radioNetwork")?;
     /// assert_eq!(pdu.select_at(&cause)?, [tree!("user-inactivity")]);
     ///
     /// pdu.set_at(&cause, tree!("unspecified"))?;

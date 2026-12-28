@@ -24,7 +24,6 @@
 //! tshark -r pdu.pcap -V | grep -E 'pLMNIdentity:|Mobile (Country|Network) Code'
 //! ```
 
-use oxirush_ngap::helpers::{plmn, tai};
 use oxirush_ngap::identity::Plmn;
 use oxirush_ngap::ngap::*;
 use oxirush_ngap::{Error, Ie, extract_ngap_ies, ie};
@@ -96,7 +95,7 @@ fn networks(printed: &str) -> Vec<(String, String)> {
 fn tracking_areas() -> TAIListForPaging {
     let areas = [("208", "93", [0, 0, 1]), ("310", "410", [0, 0, 2])];
     let items = areas.map(|(mcc, mnc, tac)| TAIListForPagingItem {
-        tai: tai(plmn(mcc, mnc).unwrap(), tac),
+        tai: TAI::new(Plmn::new(mcc, mnc).unwrap(), tac),
         ie_extensions: None,
     });
     TAIListForPaging(items.to_vec())
@@ -105,9 +104,9 @@ fn tracking_areas() -> TAIListForPaging {
 #[test]
 fn the_octets_of_a_plmn_identity_are_those_of_the_clause() {
     for (mcc, mnc, octets) in IDENTITIES {
-        let identity = plmn(mcc, mnc).unwrap();
+        let identity = PLMNIdentity::from(Plmn::new(mcc, mnc).unwrap());
         assert_eq!(&identity.0[..], octets, "{mcc}-{mnc}");
-        let read = plmn_from(&PLMNIdentity::from(*octets));
+        let read = plmn_from(&PLMNIdentity(*octets));
         let digits = (mcc.to_string(), mnc.to_string());
         assert_eq!(read, Some(digits), "{octets:02x?}");
     }
@@ -153,9 +152,12 @@ fn the_order_of_a_nas_message_is_another_network() {
         read,
         [("208".into(), "93".into()), ("310".into(), "041".into())]
     );
-    let identity = PLMNIdentity::from([0x13, 0x00, 0x14]);
+    let identity = PLMNIdentity([0x13, 0x00, 0x14]);
     assert_eq!(plmn_from(&identity), Some(read[1].clone()));
-    assert_eq!(&plmn("310", "041").unwrap().0[..], [0x13, 0x00, 0x14]);
+    assert_eq!(
+        &PLMNIdentity::from(Plmn::new("310", "041").unwrap()).0[..],
+        [0x13, 0x00, 0x14]
+    );
 }
 
 /// Octets that are no PLMN identity have no MCC and no MNC: a half octet that is no
@@ -172,7 +174,7 @@ fn octets_that_are_no_plmn_identity_are_refused() {
         // A half octet over 9.
         [0x02, 0xa8, 0x39],
     ] {
-        let identity = PLMNIdentity::from(octets);
+        let identity = PLMNIdentity(octets);
         assert_eq!(plmn_from(&identity), None, "{octets:02x?}");
     }
 }

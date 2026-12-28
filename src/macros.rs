@@ -176,12 +176,12 @@
 /// }
 ///
 /// // A UE CONTEXT RELEASE REQUEST, then the same message with a wrong Cause
-/// let good = hex::decode("002a4015000003000a0002002a005500020007000f40020500").unwrap();
-/// let wrong = hex::decode("002a4015000003000a0002002a005500020007000f4002e500").unwrap();
+/// let good = hex::decode("002a4015000003000a0002002a005500020007000f40020500")?;
+/// let wrong = hex::decode("002a4015000003000a0002002a005500020007000f4002e500")?;
 /// let inactive = Cause::radioNetwork(CauseRadioNetwork::user_inactivity);
 /// assert_eq!(cause(&NGAPPDU::decode(&good)?)?, Some(inactive));
 /// assert_eq!(cause(&NGAPPDU::decode(&wrong)?)?, None);
-/// # Ok::<(), oxirush_ngap::Error>(())
+/// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 ///
 /// The following fragment demonstrates required and optional fields.
@@ -230,7 +230,7 @@ macro_rules! extract_ngap_ies {
     };
 }
 
-/// Builds a PDU from the names and the values of its IEs.
+/// Builds a PDU, or a transfer that is a list of IEs, from the names and the values of its IEs.
 ///
 /// ```text
 /// build_ngap!(Message,
@@ -242,6 +242,9 @@ macro_rules! extract_ngap_ies {
 ///
 /// `Message` is the type of the message. It gives the PDU its procedure code and its
 /// direction. The macro returns a `Result<NGAPPDU<'static>, Error>`.
+///
+/// With the type of a transfer, the macro returns a `Result<Containing<'static, Transfer>, Error>`,
+/// for the field that contains it. A transfer has no criticality.
 ///
 /// | Write | To |
 /// |---|---|
@@ -290,6 +293,19 @@ macro_rules! extract_ngap_ies {
 ///     IGNORE Cause(CauseRadioNetwork::user_inactivity),
 /// )?;
 /// assert_eq!(pdu.kind(), NgapPduKind::UEContextReleaseRequest);
+/// # Ok::<(), oxirush_ngap::Error>(())
+/// ```
+///
+/// The transfer of a PDU session:
+///
+/// ```
+/// use oxirush_ngap::{build_ngap, helpers::s_nssai, ngap::*};
+///
+/// // A real transfer also has a tunnel and QoS flows
+/// let transfer = build_ngap!(PDUSessionResourceSetupRequestTransfer,
+///     PDUSessionType(PDUSessionType::ipv4),
+/// )?;
+/// let session = PDUSessionResourceSetupItemSUReq::new(1, s_nssai(1, None), transfer);
 /// # Ok::<(), oxirush_ngap::Error>(())
 /// ```
 ///

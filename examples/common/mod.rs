@@ -1,25 +1,23 @@
 //! Synthetic messages shared by the construction and extraction examples.
 
+use std::error::Error;
 use std::net::Ipv4Addr;
 
 use oxirush_ngap::helpers::*;
+use oxirush_ngap::identity::Plmn;
 use oxirush_ngap::ngap::*;
-use oxirush_ngap::{Error, Ie, build_ngap, encode, ie};
+use oxirush_ngap::{Containing, build_ngap, encode};
 
-pub fn context_request(amf_ue_id: u64, ran_ue_id: u32) -> Result<NGAPPDU<'static>, Error> {
-    let network = plmn("208", "93")?;
-    let sessions = session_setup_request_list()?;
+pub fn context_request(amf_ue_id: u64, ran_ue_id: u32) -> Result<NGAPPDU<'static>, Box<dyn Error>> {
+    let network = Plmn::new("208", "93")?;
     let bit_rate = UEAggregateMaximumBitRate {
         ue_aggregate_maximum_bit_rate_dl: BitRate(1_000_000_000),
         ue_aggregate_maximum_bit_rate_ul: BitRate(500_000_000),
         ie_extensions: None,
     };
-    let allowed_slice = AllowedNSSAIItem {
-        s_nssai: s_nssai(1, Some([0x00, 0x00, 0x01])),
-        ie_extensions: None,
-    };
+    let slice = s_nssai(1, Some([0x00, 0x00, 0x01]));
 
-    build_ngap!(
+    Ok(build_ngap!(
         InitialContextSetupRequest,
         // The UE, on each side of the interface
         AMF_UE_NGAP_ID(amf_ue_id),
@@ -27,155 +25,77 @@ pub fn context_request(amf_ue_id: u64, ran_ue_id: u32) -> Result<NGAPPDU<'static
         // Its bit rate, its AMF, its sessions and its slices
         UEAggregateMaximumBitRate(bit_rate),
         GUAMI(guami(network, 1, 1, 0)?),
-        PDUSessionResourceSetupListCxtReq(sessions),
-        AllowedNSSAI(vec![allowed_slice]),
+        PDUSessionResourceSetupListCxtReq(vec![session_setup_request(slice.clone())?]),
+        AllowedNSSAI(vec![AllowedNSSAIItem::new(slice)]),
         // The fixed-width security field is a placeholder for this codec example.
         UESecurityCapabilities(ue_security_capabilities(&[0xf0, 0xf0])),
         SecurityKey([0; 32]),
-    )
+    )?)
 }
 
-pub fn handover_required(amf_ue_id: u64, ran_ue_id: u32) -> Result<NGAPPDU<'static>, Error> {
-    let network = plmn("208", "93")?;
-    let target_gnb = GlobalRANNodeID::globalGNB_ID(global_gnb_id(network, 0x123456, 24)?);
-    let target_area = tai(network, [0x00, 0x00, 0x01]);
-    let target = TargetID::targetRANNodeID(TargetRANNodeID {
-        global_ran_node_id: target_gnb,
-        selected_tai: target_area,
-        ie_extensions: None,
-    });
-    let cause = Cause::radioNetwork(CauseRadioNetwork::handover_desirable_for_radio_reason);
-    let flow = QosFlowInformationItem {
-        qos_flow_identifier: QosFlowIdentifier(1),
-        dl_forwarding: None,
-        ie_extensions: None,
-    };
-    let session = PDUSessionResourceInformationItem {
-        pdu_session_id: PDUSessionID(1),
-        qos_flow_information_list: QosFlowInformationList(vec![flow]),
-        drbs_to_qos_flows_mapping_list: None,
-        ie_extensions: None,
-    };
+pub fn handover_required(
+    amf_ue_id: u64,
+    ran_ue_id: u32,
+) -> Result<NGAPPDU<'static>, Box<dyn Error>> {
+    let network = Plmn::new("208", "93")?;
+    let target_gnb = global_gnb_id(network, 0x123456, 24)?;
+    let target_area = TAI::new(network, [0x00, 0x00, 0x01]);
+    let flow = QosFlowInformationItem::new(1);
+    let session = PDUSessionResourceInformationItem::new(1, vec![flow]);
     let to_target = SourceNGRANNodeToTargetNGRANNodeTransparentContainer {
-        // A real source gNB supplies the RRC container. These bytes are a placeholder.
-        rrc_container: RRCContainer::from(vec![0x00, 0x01, 0x02]),
-        pdu_session_resource_information_list: Some(PDUSessionResourceInformationList(vec![
-            session,
-        ])),
-        e_rab_information_list: None,
-        target_cell_id: NGRANCGI::nR_CGI(nr_cgi(network, 0x123456, 24, 1)?),
-        index_to_rfsp: None,
-        ue_history_information: UEHistoryInformation(vec![visited_cell(nr_cgi(
-            network, 0x123455, 24, 1,
-        )?)]),
-        ie_extensions: None,
+        pdu_session_resource_information_list: Some(vec![session].into()),
+        ..SourceNGRANNodeToTargetNGRANNodeTransparentContainer::new(
+            // A real source gNB supplies the RRC container. These bytes are a placeholder.
+            vec![0x00, 0x01, 0x02],
+            nr_cgi(network, 0x123456, 24, 1)?,
+            vec![visited_cell(nr_cgi(network, 0x123455, 24, 1)?)],
+        )
     };
+    let transfer = Containing::of(&HandoverRequiredTransfer::new())?;
 
-    build_ngap!(
+    Ok(build_ngap!(
         HandoverRequired,
         AMF_UE_NGAP_ID(amf_ue_id),
         RAN_UE_NGAP_ID(ran_ue_id),
         // The kind of handover, its cause and its target
         HandoverType(HandoverType::intra5gs),
-        Cause(cause),
-        TargetID(target),
+        Cause(CauseRadioNetwork::handover_desirable_for_radio_reason),
+        TargetID(TargetRANNodeID::new(target_gnb, target_area)),
         // The sessions and the container that go to the target
-        PDUSessionResourceListHORqd(handover_required_sessions()?),
+        PDUSessionResourceListHORqd(vec![PDUSessionResourceItemHORqd::new(1, transfer)]),
         SourceToTarget_TransparentContainer(encode(&to_target)?),
-    )
-}
-
-pub fn tunnel(address: Ipv4Addr, teid: u32) -> UPTransportLayerInformation<'static> {
-    UPTransportLayerInformation::gTPTunnel(GTPTunnel {
-        transport_layer_address: TransportLayerAddress::from(address),
-        gtp_teid: GTPTEID(teid.to_be_bytes()),
-        ie_extensions: None,
-    })
+    )?)
 }
 
 // The AMF requests one non-GBR QoS flow. Its session requires a bit rate.
-fn session_setup_request_list() -> Result<PDUSessionResourceSetupListCxtReq<'static>, Error> {
-    type Transfer<'a> = PDUSessionResourceSetupRequestTransfer<'a>;
-    let priority = AllocationAndRetentionPriority {
-        priority_level_arp: PriorityLevelARP(8),
-        pre_emption_capability: PreEmptionCapability::shall_not_trigger_pre_emption,
-        pre_emption_vulnerability: PreEmptionVulnerability::not_pre_emptable,
-        ie_extensions: None,
-    };
-    let qos = QosCharacteristics::nonDynamic5QI(NonDynamic5QIDescriptor {
-        five_qi: FiveQI(9),
-        priority_level_qos: None,
-        averaging_window: None,
-        maximum_data_burst_volume: None,
-        ie_extensions: None,
-    });
-    let flow = QosFlowSetupRequestItem {
-        qos_flow_identifier: QosFlowIdentifier(1),
-        qos_flow_level_qos_parameters: QosFlowLevelQosParameters {
-            qos_characteristics: qos,
-            allocation_and_retention_priority: priority,
-            gbr_qos_information: None,
-            reflective_qos_attribute: None,
-            additional_qos_flow_information: None,
-            ie_extensions: None,
-        },
-        e_rab_id: None,
-        ie_extensions: None,
-    };
-    let upf = tunnel(Ipv4Addr::new(10, 0, 0, 1), 1);
+fn session_setup_request(
+    slice: SNSSAI,
+) -> Result<PDUSessionResourceSetupItemCxtReq<'static>, Box<dyn Error>> {
+    let priority = AllocationAndRetentionPriority::new(
+        8,
+        PreEmptionCapability::shall_not_trigger_pre_emption,
+        PreEmptionVulnerability::not_pre_emptable,
+    );
+    let qos = QosFlowLevelQosParameters::new(NonDynamic5QIDescriptor::new(9), priority);
     let rate = PDUSessionAggregateMaximumBitRate {
         pdu_session_aggregate_maximum_bit_rate_dl: BitRate(10_000_000),
         pdu_session_aggregate_maximum_bit_rate_ul: BitRate(5_000_000),
         ie_extensions: None,
     };
-    let transfer = Transfer {
-        protocol_ies: ProtocolIEContainer(vec![
-            ie::PDUSessionAggregateMaximumBitRate::field_of::<Transfer>(rate)?,
-            ie::UL_NGU_UP_TNLInformation::field_of::<Transfer>(upf)?,
-            ie::PDUSessionType::field_of::<Transfer>(PDUSessionType::ipv4)?,
-            ie::QosFlowSetupRequestList::field_of::<Transfer>(QosFlowSetupRequestList(vec![flow]))?,
-        ]),
-    };
-    let octets = encode(&transfer)?;
-    assert!(Transfer::check(&octets)?.is_empty());
-    let item = PDUSessionResourceSetupItemCxtReq {
-        pdu_session_id: PDUSessionID(1),
-        nas_pdu: None,
-        s_nssai: s_nssai(1, Some([0x00, 0x00, 0x01])),
-        pdu_session_resource_setup_request_transfer: octets.into(),
-        ie_extensions: None,
-    };
-    Ok(PDUSessionResourceSetupListCxtReq(vec![item]))
+    let transfer = build_ngap!(
+        PDUSessionResourceSetupRequestTransfer,
+        PDUSessionAggregateMaximumBitRate(rate),
+        UL_NGU_UP_TNLInformation(GTPTunnel::new(Ipv4Addr::new(10, 0, 0, 1), 1)),
+        PDUSessionType(PDUSessionType::ipv4),
+        QosFlowSetupRequestList(vec![QosFlowSetupRequestItem::new(1, qos)]),
+    )?;
+    assert!(PDUSessionResourceSetupRequestTransfer::check(&transfer)?.is_empty());
+    Ok(PDUSessionResourceSetupItemCxtReq::new(1, slice, transfer))
 }
 
 // The UE stayed in this cell for one minute.
 fn visited_cell(cell: NRCGI) -> LastVisitedCellItem<'static> {
-    let visited = LastVisitedNGRANCellInformation {
-        global_cell_id: NGRANCGI::nR_CGI(cell),
-        cell_type: CellType {
-            cell_size: CellSize::medium,
-            ie_extensions: None,
-        },
-        time_ue_stayed_in_cell: TimeUEStayedInCell(60),
-        time_ue_stayed_in_cell_enhanced_granularity: None,
-        ho_cause_value: None,
-        ie_extensions: None,
-    };
-    LastVisitedCellItem {
-        last_visited_cell_information: LastVisitedCellInformation::nGRANCell(visited),
-        ie_extensions: None,
-    }
-}
-
-fn handover_required_sessions() -> Result<PDUSessionResourceListHORqd<'static>, Error> {
-    let transfer = HandoverRequiredTransfer {
-        direct_forwarding_path_availability: None,
-        ie_extensions: None,
-    };
-    let item = PDUSessionResourceItemHORqd {
-        pdu_session_id: PDUSessionID(1),
-        handover_required_transfer: encode(&transfer)?.into(),
-        ie_extensions: None,
-    };
-    Ok(PDUSessionResourceListHORqd(vec![item]))
+    let kind = CellType::new(CellSize::medium);
+    let visited = LastVisitedNGRANCellInformation::new(cell, kind, 60);
+    LastVisitedCellItem::new(visited)
 }

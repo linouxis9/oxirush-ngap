@@ -1,26 +1,42 @@
-//! Build network and cell identities, slice identifiers and UE security capabilities.
+//! Build node and cell identities, slice identifiers and UE security capabilities.
 //!
 //! Use the same PLMN and gNB ID for the global node identity and the cells it serves.
 //! In this example the three-digit MNC is 410 and the tracking area code is 42.
 //!
 //! ```
-//! use oxirush_ngap::helpers::{global_gnb_id, nr_cgi, plmn, tai};
+//! use oxirush_ngap::helpers::{global_gnb_id, nr_cgi};
+//! use oxirush_ngap::identity::{Plmn, Tai5gs};
+//! use oxirush_ngap::ngap::TAI;
 //!
-//! let network = plmn("310", "410")?;
+//! let network = Plmn::new("310", "410")?;
 //! let node = global_gnb_id(network, 0x123456, 24)?;
 //! let cell = nr_cgi(network, 0x123456, 24, 1)?;
-//! let area = tai(network, [0, 0, 42]);
+//! let area = TAI::from(Tai5gs::new(network, 42)?);
 //! assert_eq!(node.plmn_identity, cell.plmn_identity);
 //! assert_eq!(area.tac.0, [0, 0, 42]);
 //! # Ok::<(), oxirush_ngap::Error>(())
 //! ```
+//!
+//! # Identities
+//!
+//! The types of [`identity`] convert to the types of the bindings. An IE of
+//! [`build_ngap!`](crate::build_ngap) takes both. A `new` function takes a [`Plmn`] too. For
+//! another identity, write `area.into()`.
+//!
+//! | From | To | Back with |
+//! |---|---|---|
+//! | [`Plmn`] | [`PLMNIdentity`] | `Plmn::try_from` |
+//! | [`Tai5gs`] | [`TAI`] | `Tai5gs::try_from` |
+//! | [`STmsi5g`] | [`FiveGSTMSI`] | `STmsi5g::try_from` |
+//! | [`Guti5g`] | [`GUAMI`] | |
+//! | `u32` | [`GTPTEID`], [`FiveGTMSI`] | `u32::from` |
 //!
 //! When the MNC has three digits, NGAP and NAS place those digits differently.
 //! The PLMN 310-410 encodes as `13 40 01` in NGAP (TS 38.413 §9.3.3.5) and
 //! `13 00 14` in NAS.
 
 use oxirush_aper::{BitString, Bits};
-use oxirush_utils::identity::Plmn;
+use oxirush_utils::identity::{self, Guti5g, Plmn, STmsi5g, Tai5gs};
 
 use crate::ngap::*;
 use crate::{Error, ErrorKind};
@@ -35,32 +51,6 @@ fn fits(what: &str, value: u64, bits: u32) -> Result<u64, Error> {
     Ok(value)
 }
 
-/// Creates the identity of a network (PLMN) from its MCC and its MNC.
-///
-/// To get the MCC and the MNC back, use [`Plmn`].
-///
-/// # Errors
-///
-/// Returns [`ErrorKind::Argument`] if `mcc` does not have 3 decimal digits, or `mnc` does not have 2 or 3.
-///
-/// # Examples
-///
-/// ```
-/// use oxirush_ngap::helpers::plmn;
-/// use oxirush_ngap::identity::Plmn;
-///
-/// let network = plmn("310", "410")?;
-/// assert_eq!(network.0, [0x13, 0x40, 0x01]);
-/// let read = Plmn::try_from(network).unwrap();
-/// assert_eq!((read.mcc(), read.mnc()), ("310", "410"));
-/// # Ok::<(), oxirush_ngap::Error>(())
-/// ```
-pub fn plmn(mcc: &str, mnc: &str) -> Result<PLMNIdentity, Error> {
-    let plmn =
-        Plmn::new(mcc, mnc).map_err(|error| Error::new(ErrorKind::Argument, error.to_string()))?;
-    Ok(PLMNIdentity::from(plmn))
-}
-
 /// Creates the identity of an AMF (GUAMI).
 ///
 /// `region_id` has 8 bits, `set_id` has 10, and `pointer` has 6.
@@ -72,21 +62,23 @@ pub fn plmn(mcc: &str, mnc: &str) -> Result<PLMNIdentity, Error> {
 /// # Examples
 ///
 /// ```
-/// use oxirush_ngap::helpers::{guami, plmn};
+/// use oxirush_ngap::helpers::guami;
+/// use oxirush_ngap::identity::Plmn;
 ///
 /// // AMF Region 1, AMF Set 1 and AMF Pointer 0, in PLMN 208-93
-/// let amf = guami(plmn("208", "93")?, 1, 1, 0)?;
+/// let network = Plmn::new("208", "93")?;
+/// let amf = guami(network, 1, 1, 0)?;
 /// assert_eq!(amf.amf_region_id.0.value(), 1);
 /// assert_eq!((amf.amf_set_id.0.value(), amf.amf_set_id.0.len()), (1, 10));
 /// assert_eq!((amf.amf_pointer.0.value(), amf.amf_pointer.0.len()), (0, 6));
 ///
 /// // An AMF Set ID of 11 bits
-/// let error = guami(plmn("208", "93")?, 1, 1024, 0).unwrap_err();
+/// let error = guami(network, 1, 1024, 0).unwrap_err();
 /// assert_eq!(error.to_string(), "the AMF Set ID 1024 does not fit in 10 bits");
 /// # Ok::<(), oxirush_ngap::Error>(())
 /// ```
 pub fn guami(
-    plmn_identity: PLMNIdentity,
+    plmn_identity: impl Into<PLMNIdentity>,
     region_id: u8,
     set_id: u16,
     pointer: u8,
@@ -94,33 +86,12 @@ pub fn guami(
     let set_id = fits("the AMF Set ID", set_id.into(), 10)?;
     let pointer = fits("the AMF Pointer", pointer.into(), 6)?;
     Ok(GUAMI {
-        plmn_identity,
+        plmn_identity: plmn_identity.into(),
         amf_region_id: AMFRegionID(Bits::from(region_id)),
         amf_set_id: AMFSetID(Bits::low(set_id, 10)),
         amf_pointer: AMFPointer(Bits::low(pointer, 6)),
         ie_extensions: None,
     })
-}
-
-/// Creates the identity of a tracking area (TAI) from its PLMN and its code (TAC).
-///
-/// # Examples
-///
-/// ```
-/// use oxirush_ngap::helpers::{plmn, tai};
-///
-/// // TAC 1 of PLMN 208-93
-/// let area = tai(plmn("208", "93")?, [0x00, 0x00, 0x01]);
-/// assert_eq!(area.plmn_identity.0, [0x02, 0xf8, 0x39]);
-/// assert_eq!(area.tac.0, [0x00, 0x00, 0x01]);
-/// # Ok::<(), oxirush_ngap::Error>(())
-/// ```
-pub fn tai(plmn_identity: PLMNIdentity, tac: [u8; 3]) -> TAI {
-    TAI {
-        plmn_identity,
-        tac: TAC(tac),
-        ie_extensions: None,
-    }
 }
 
 fn checked_gnb_id(id: u32, length: u32) -> Result<u64, Error> {
@@ -146,19 +117,21 @@ fn checked_gnb_id(id: u32, length: u32) -> Result<u64, Error> {
 /// # Examples
 ///
 /// ```
-/// use oxirush_ngap::helpers::{nr_cgi, plmn};
+/// use oxirush_ngap::helpers::nr_cgi;
+/// use oxirush_ngap::identity::Plmn;
 ///
 /// // Cell 1 of the gNB 0x123456
-/// let cell = nr_cgi(plmn("208", "93")?, 0x123456, 24, 1)?;
+/// let network = Plmn::new("208", "93")?;
+/// let cell = nr_cgi(network, 0x123456, 24, 1)?;
 /// assert_eq!(cell.nr_cell_identity.0.value(), 0x1234_5600_1);
 ///
 /// // A cell number of 13 bits
-/// let error = nr_cgi(plmn("208", "93")?, 0x123456, 24, 0x1000).unwrap_err();
+/// let error = nr_cgi(network, 0x123456, 24, 0x1000).unwrap_err();
 /// assert_eq!(error.to_string(), "the cell number 4096 does not fit in 12 bits");
 /// # Ok::<(), oxirush_ngap::Error>(())
 /// ```
 pub fn nr_cgi(
-    plmn_identity: PLMNIdentity,
+    plmn_identity: impl Into<PLMNIdentity>,
     gnb_id: u32,
     gnb_length: u32,
     cell_id: u16,
@@ -167,7 +140,7 @@ pub fn nr_cgi(
     let cell_id = fits("the cell number", cell_id.into(), 36 - gnb_length)?;
     let nci = (gnb_id << (36 - gnb_length)) | cell_id;
     Ok(NRCGI {
-        plmn_identity,
+        plmn_identity: plmn_identity.into(),
         nr_cell_identity: NRCellIdentity(Bits::low(nci, 36)),
         ie_extensions: None,
     })
@@ -182,13 +155,13 @@ pub fn nr_cgi(
 /// Returns [`ErrorKind::Argument`] if `gnb_length` is not from 22 to 32, or `gnb_id` does not fit in
 /// `gnb_length` bits.
 pub fn global_gnb_id(
-    plmn_identity: PLMNIdentity,
+    plmn_identity: impl Into<PLMNIdentity>,
     gnb_id: u32,
     gnb_length: u32,
 ) -> Result<GlobalGNBID, Error> {
     let gnb_id = checked_gnb_id(gnb_id, gnb_length)?;
     Ok(GlobalGNBID {
-        plmn_identity,
+        plmn_identity: plmn_identity.into(),
         gnb_id: GNBID::gNB_ID(Bits::low(gnb_id, gnb_length as usize)),
         ie_extensions: None,
     })
@@ -213,21 +186,22 @@ pub fn global_gnb_id(
 /// # Examples
 ///
 /// ```
-/// use oxirush_ngap::helpers::{eutra_cgi, plmn};
-/// use oxirush_ngap::{Bits, ngap::NgENBID};
+/// use oxirush_ngap::helpers::eutra_cgi;
+/// use oxirush_ngap::{Bits, identity::Plmn, ngap::NgENBID};
 ///
+/// let network = Plmn::new("208", "93")?;
 /// // Cell 7 of the macro ng-eNB 0x12345
 /// let ng_enb = NgENBID::macroNgENB_ID(Bits::new(0x12345, 20)?);
-/// let cell = eutra_cgi(plmn("208", "93")?, &ng_enb, 7)?;
+/// let cell = eutra_cgi(network, &ng_enb, 7)?;
 /// assert_eq!(cell.eutra_cell_identity.0.value(), 0x1234_507);
 ///
 /// // A cell number of 9 bits
-/// let error = eutra_cgi(plmn("208", "93")?, &ng_enb, 0x100).unwrap_err();
+/// let error = eutra_cgi(network, &ng_enb, 0x100).unwrap_err();
 /// assert_eq!(error.to_string(), "the cell number 256 does not fit in 8 bits");
 /// # Ok::<(), oxirush_ngap::Error>(())
 /// ```
 pub fn eutra_cgi(
-    plmn_identity: PLMNIdentity,
+    plmn_identity: impl Into<PLMNIdentity>,
     ng_enb_id: &NgENBID,
     cell_id: u16,
 ) -> Result<EUTRACGI, Error> {
@@ -251,7 +225,7 @@ pub fn eutra_cgi(
     let cell_id = fits("the cell number", cell_id.into(), 28 - bits)?;
     let eci = (id.value() << (28 - bits)) | cell_id;
     Ok(EUTRACGI {
-        plmn_identity,
+        plmn_identity: plmn_identity.into(),
         eutra_cell_identity: EUTRACellIdentity(Bits::low(eci, 28)),
         ie_extensions: None,
     })
@@ -316,6 +290,56 @@ pub fn ue_security_capabilities(nas: &[u8]) -> UESecurityCapabilities<'static> {
         eutra_encryption_algorithms: EUTRAencryptionAlgorithms(bitmap(2)),
         eutra_integrity_protection_algorithms: EUTRAintegrityProtectionAlgorithms(bitmap(3)),
         ie_extensions: None,
+    }
+}
+
+/// Fails if the PLMN identity has a digit that is not decimal.
+impl TryFrom<TAI> for Tai5gs {
+    type Error = identity::Error;
+
+    fn try_from(area: TAI) -> Result<Self, Self::Error> {
+        let plmn = Plmn::try_from(area.plmn_identity)?;
+        Ok(Self::from_tac_octets(plmn, area.tac.0))
+    }
+}
+
+impl From<Tai5gs> for TAI {
+    fn from(area: Tai5gs) -> Self {
+        let [_, tac @ ..] = area.tac().to_be_bytes();
+        Self::new(area.plmn(), tac)
+    }
+}
+
+impl From<STmsi5g> for FiveGSTMSI {
+    fn from(id: STmsi5g) -> Self {
+        let set_id = AMFSetID(Bits::low(id.amf_set_id().into(), 10));
+        let pointer = AMFPointer(Bits::low(id.amf_pointer().into(), 6));
+        Self::new(set_id, pointer, id.tmsi())
+    }
+}
+
+/// Fails if a value has more than the 10 bits of the AMF Set ID or the 6 of the AMF Pointer. A
+/// decoded value never has.
+impl TryFrom<FiveGSTMSI> for STmsi5g {
+    type Error = identity::Error;
+
+    fn try_from(id: FiveGSTMSI) -> Result<Self, Self::Error> {
+        let set_id = id.amf_set_id.0.value().try_into().unwrap_or(u16::MAX);
+        let pointer = id.amf_pointer.0.value().try_into().unwrap_or(u8::MAX);
+        Self::new(set_id, pointer, id.five_g_tmsi.into())
+    }
+}
+
+/// The AMF that assigned the 5G-GUTI.
+impl From<Guti5g> for GUAMI {
+    fn from(id: Guti5g) -> Self {
+        Self {
+            plmn_identity: id.plmn().into(),
+            amf_region_id: AMFRegionID(Bits::from(id.amf_region_id())),
+            amf_set_id: AMFSetID(Bits::low(id.amf_set_id().into(), 10)),
+            amf_pointer: AMFPointer(Bits::low(id.amf_pointer().into(), 6)),
+            ie_extensions: None,
+        }
     }
 }
 

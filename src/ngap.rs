@@ -8,7 +8,8 @@
     non_upper_case_globals,
     unused,
     clippy::too_many_arguments,
-    clippy::collapsible_if
+    clippy::collapsible_if,
+    clippy::new_without_default
 )]
 pub mod ngap_common_data_types {
     use super::*;
@@ -18,8 +19,8 @@ pub mod ngap_common_data_types {
     pub use oxirush_aper::Criticality;
     pub use oxirush_aper::Presence;
     use oxirush_aper::{
-        AsnType, BitString, Bits, Decode, Encode, Error, ObjectIdentifier, Octets, Reader,
-        UNBOUNDED, Writer, in_field,
+        AsnType, BitString, Bits, Containing, Decode, Encode, Error, ObjectIdentifier, Octets,
+        Reader, UNBOUNDED, Writer, in_field,
     };
     /// `PrivateIE-ID ::= CHOICE`.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -199,7 +200,8 @@ pub mod ngap_common_data_types {
     non_upper_case_globals,
     unused,
     clippy::too_many_arguments,
-    clippy::collapsible_if
+    clippy::collapsible_if,
+    clippy::new_without_default
 )]
 pub mod ngap_constants {
     use super::*;
@@ -207,8 +209,8 @@ pub mod ngap_constants {
     use alloc::borrow::Cow;
     use alloc::vec::Vec;
     use oxirush_aper::{
-        AsnType, BitString, Bits, Decode, Encode, Error, ObjectIdentifier, Octets, Reader,
-        UNBOUNDED, Writer, in_field,
+        AsnType, BitString, Bits, Containing, Decode, Encode, Error, ObjectIdentifier, Octets,
+        Reader, UNBOUNDED, Writer, in_field,
     };
     pub const ID_A2_X_PC5_QO_S_PARAMETERS: ProtocolIEID = ProtocolIEID(378);
     pub const ID_AIOTFIDENTIFIER: ProtocolIEID = ProtocolIEID(467);
@@ -916,7 +918,8 @@ pub mod ngap_constants {
     non_upper_case_globals,
     unused,
     clippy::too_many_arguments,
-    clippy::collapsible_if
+    clippy::collapsible_if,
+    clippy::new_without_default
 )]
 pub mod ngap_containers {
     use super::*;
@@ -924,8 +927,8 @@ pub mod ngap_containers {
     use alloc::borrow::Cow;
     use alloc::vec::Vec;
     use oxirush_aper::{
-        AsnType, BitString, Bits, Decode, Encode, Error, ObjectIdentifier, Octets, Reader,
-        UNBOUNDED, Writer, in_field,
+        AsnType, BitString, Bits, Containing, Decode, Encode, Error, ObjectIdentifier, Octets,
+        Reader, UNBOUNDED, Writer, in_field,
     };
     /// `ProtocolIE-Field ::= SEQUENCE`.
     #[doc = " `ProtocolIE-Field`: an IE of a protocol IE container, and a `ProtocolIE-SingleContainer`."]
@@ -1138,7 +1141,8 @@ pub mod ngap_containers {
     non_upper_case_globals,
     unused,
     clippy::too_many_arguments,
-    clippy::collapsible_if
+    clippy::collapsible_if,
+    clippy::new_without_default
 )]
 pub mod ngap_ies {
     use super::*;
@@ -1146,8 +1150,8 @@ pub mod ngap_ies {
     use alloc::borrow::Cow;
     use alloc::vec::Vec;
     use oxirush_aper::{
-        AsnType, BitString, Bits, Decode, Encode, Error, ObjectIdentifier, Octets, Reader,
-        UNBOUNDED, Writer, in_field,
+        AsnType, BitString, Bits, Containing, Decode, Encode, Error, ObjectIdentifier, Octets,
+        Reader, UNBOUNDED, Writer, in_field,
     };
     /// `A2X-PC5-FlowBitRates ::= SEQUENCE`, with an extension marker.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -1257,6 +1261,18 @@ pub mod ngap_ies {
         pub a2x_pc5_flow_bit_rates: Option<A2XPC5FlowBitRates>,
         pub a2x_range: Option<A2XPC5QoSFlowItemA2XRange>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl A2XPC5QoSFlowItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(a2x_pqi: u64) -> Self {
+            Self {
+                a2x_pqi,
+                a2x_pc5_flow_bit_rates: None,
+                a2x_range: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for A2XPC5QoSFlowItem {
         const NAME: &'static str = "A2X-PC5-QoS-Flow-Item";
@@ -1368,6 +1384,16 @@ pub mod ngap_ies {
         pub a2x_pc5_qos_flow_list: A2XPC5QoSFlowList,
         pub a2x_pc5_link_aggregate_bit_rates: Option<BitRate>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl A2XPC5QoSParameters {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(a2x_pc5_qos_flow_list: impl Into<A2XPC5QoSFlowList>) -> Self {
+            Self {
+                a2x_pc5_qos_flow_list: a2x_pc5_qos_flow_list.into(),
+                a2x_pc5_link_aggregate_bit_rates: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for A2XPC5QoSParameters {
         const NAME: &'static str = "A2X-PC5-QoS-Parameters";
@@ -1482,6 +1508,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> AIOTFName<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                aiotf_name_visible_string: None,
+                aiotf_name_utf8_string: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `AIOTFName<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> AIOTFName<'static> {
@@ -1678,6 +1713,9 @@ pub mod ngap_ies {
     impl AsnType for AIOTSessionReleaseCommandTransfer<'_> {
         const NAME: &'static str = "AIOTSessionReleaseCommandTransfer";
     }
+    impl oxirush_aper::__Contained for AIOTSessionReleaseCommandTransfer<'_> {
+        type Owned = AIOTSessionReleaseCommandTransfer<'static>;
+    }
     impl<'a> Decode<'a> for AIOTSessionReleaseCommandTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
             let present = reader.bits(1)?;
@@ -1709,8 +1747,21 @@ pub mod ngap_ies {
         pub criticality_diagnostics: Option<CriticalityDiagnostics>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AIOTSessionReleaseCompleteTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(correlation_identifier: impl Into<AIoTCorrelationIdentifier>) -> Self {
+            Self {
+                correlation_identifier: correlation_identifier.into(),
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AIOTSessionReleaseCompleteTransfer {
         const NAME: &'static str = "AIOTSessionReleaseCompleteTransfer";
+    }
+    impl oxirush_aper::__Contained for AIOTSessionReleaseCompleteTransfer {
+        type Owned = AIOTSessionReleaseCompleteTransfer;
     }
     impl<'a> Decode<'a> for AIOTSessionReleaseCompleteTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -1773,8 +1824,24 @@ pub mod ngap_ies {
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AIOTSessionReleaseRequestTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            correlation_identifier: impl Into<AIoTCorrelationIdentifier>,
+            cause: impl Into<Cause>,
+        ) -> Self {
+            Self {
+                correlation_identifier: correlation_identifier.into(),
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AIOTSessionReleaseRequestTransfer {
         const NAME: &'static str = "AIOTSessionReleaseRequestTransfer";
+    }
+    impl oxirush_aper::__Contained for AIOTSessionReleaseRequestTransfer {
+        type Owned = AIOTSessionReleaseRequestTransfer;
     }
     impl<'a> Decode<'a> for AIOTSessionReleaseRequestTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -1820,6 +1887,16 @@ pub mod ngap_ies {
     pub struct AIoTCommandAssistanceInformation {
         pub estimateof_expected_d2r_msg_size: u64,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AIoTCommandAssistanceInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(estimateof_expected_d2r_msg_size: u64) -> Self {
+            Self {
+                estimateof_expected_d2r_msg_size,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AIoTCommandAssistanceInformation {
         const NAME: &'static str = "AIoT-CommandAssistanceInformation";
@@ -1976,6 +2053,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> AIoTDeviceReportItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(aiot_nas_pdu: impl Into<AIoTNASPDU<'a>>) -> Self {
+            Self {
+                aiot_nas_pdu: aiot_nas_pdu.into(),
+                ran_aiot_device_ngap_id: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `AIoTDeviceReportItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> AIoTDeviceReportItem<'static> {
@@ -2125,6 +2210,18 @@ pub mod ngap_ies {
         pub approximate_noof_target_devices: Option<u64>,
         pub time_interval: Option<u64>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AIoTInventoryAssistanceInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(expected_d2r_msg_size: u64) -> Self {
+            Self {
+                expected_d2r_msg_size,
+                approximate_noof_target_devices: None,
+                time_interval: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AIoTInventoryAssistanceInformation {
         const NAME: &'static str = "AIoT-InventoryAssistanceInformation";
@@ -2291,6 +2388,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> AIoTReaderReportItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            reader_index: impl Into<AIoTReaderIndex>,
+            device_report_list: impl Into<AIoTDeviceReportList<'a>>,
+        ) -> Self {
+            Self {
+                reader_index: reader_index.into(),
+                device_report_list: device_report_list.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `AIoTReaderReportItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> AIoTReaderReportItem<'static> {
@@ -2435,6 +2543,16 @@ pub mod ngap_ies {
         pub reader_index: AIoTReaderIndex,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AIoTRequestedReaderItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(global_gnb_id: GlobalGNBID, reader_index: impl Into<AIoTReaderIndex>) -> Self {
+            Self {
+                global_gnb_id,
+                reader_index: reader_index.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AIoTRequestedReaderItem {
         const NAME: &'static str = "AIoT-RequestedReaderItem";
     }
@@ -2522,6 +2640,17 @@ pub mod ngap_ies {
         pub requested_reader_list: Option<AIoTRequestedReaderList>,
         pub requested_aiot_area_list: Option<AIoTRequestedAIoTAreaList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AIoTRequestedServiceAreaInformation {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                requested_reader_list: None,
+                requested_aiot_area_list: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AIoTRequestedServiceAreaInformation {
         const NAME: &'static str = "AIoT-RequestedServiceAreaInformation";
@@ -2687,6 +2816,17 @@ pub mod ngap_ies {
         pub aiot_area_code: [u8; 3],
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AIoTAreaID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, aiot_area_code: [u8; 3]) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                aiot_area_code,
+                nid: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AIoTAreaID {
         const NAME: &'static str = "AIoTAreaID";
     }
@@ -2749,6 +2889,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> AMFTNLAssociationSetupItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            amf_tnl_association_address: impl Into<CPTransportLayerInformation<'a>>,
+        ) -> Self {
+            Self {
+                amf_tnl_association_address: amf_tnl_association_address.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `AMFTNLAssociationSetupItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> AMFTNLAssociationSetupItem<'static> {
@@ -2851,6 +3000,18 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> AMFTNLAssociationToAddItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            amf_tnl_association_address: impl Into<CPTransportLayerInformation<'a>>,
+            tnl_address_weight_factor: impl Into<TNLAddressWeightFactor>,
+        ) -> Self {
+            Self {
+                amf_tnl_association_address: amf_tnl_association_address.into(),
+                tnl_address_weight_factor: tnl_address_weight_factor.into(),
+                tnl_association_usage: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `AMFTNLAssociationToAddItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> AMFTNLAssociationToAddItem<'static> {
@@ -2977,6 +3138,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> AMFTNLAssociationToRemoveItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            amf_tnl_association_address: impl Into<CPTransportLayerInformation<'a>>,
+        ) -> Self {
+            Self {
+                amf_tnl_association_address: amf_tnl_association_address.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `AMFTNLAssociationToRemoveItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> AMFTNLAssociationToRemoveItem<'static> {
@@ -3081,6 +3251,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> AMFTNLAssociationToUpdateItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            amf_tnl_association_address: impl Into<CPTransportLayerInformation<'a>>,
+        ) -> Self {
+            Self {
+                amf_tnl_association_address: amf_tnl_association_address.into(),
+                tnl_association_usage: None,
+                tnl_address_weight_factor: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `AMFTNLAssociationToUpdateItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> AMFTNLAssociationToUpdateItem<'static> {
@@ -3632,6 +3813,20 @@ pub mod ngap_ies {
             AUN3DeviceAccessInfoExistingNGConnectionwithSameLocation,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AUN3DeviceAccessInfo {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            aun3_device_access: AUN3DeviceAccessInfoAUN3DeviceAccess,
+            existing_ng_connectionwith_same_location: AUN3DeviceAccessInfoExistingNGConnectionwithSameLocation,
+        ) -> Self {
+            Self {
+                aun3_device_access,
+                existing_ng_connectionwith_same_location,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AUN3DeviceAccessInfo {
         const NAME: &'static str = "AUN3DeviceAccessInfo";
     }
@@ -3754,6 +3949,18 @@ pub mod ngap_ies {
         pub location_reporting_reference_id_to_be_cancelled: LocationReportingReferenceID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AdditionalCancelledlocationReportingReferenceIDItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            location_reporting_reference_id_to_be_cancelled: impl Into<LocationReportingReferenceID>,
+        ) -> Self {
+            Self {
+                location_reporting_reference_id_to_be_cancelled:
+                    location_reporting_reference_id_to_be_cancelled.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AdditionalCancelledlocationReportingReferenceIDItem {
         const NAME: &'static str = "AdditionalCancelledlocationReportingReferenceIDItem";
     }
@@ -3851,6 +4058,19 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> AdditionalDLUPTNLInformationForHOItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            additional_dl_ngu_up_tnl_information: impl Into<UPTransportLayerInformation<'a>>,
+            additional_qos_flow_setup_response_list: impl Into<QosFlowListWithDataForwarding>,
+        ) -> Self {
+            Self {
+                additional_dl_ngu_up_tnl_information: additional_dl_ngu_up_tnl_information.into(),
+                additional_qos_flow_setup_response_list: additional_qos_flow_setup_response_list
+                    .into(),
+                additional_dl_forwarding_up_tnl_information: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `AdditionalDLUPTNLInformationForHOItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> AdditionalDLUPTNLInformationForHOItem<'static> {
@@ -4022,6 +4242,17 @@ pub mod ngap_ies {
         pub tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AdditionalULI {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(nr_cgi: NRCGI, tai: TAI) -> Self {
+            Self {
+                nr_cgi,
+                tai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AdditionalULI {
         const NAME: &'static str = "AdditionalULI";
     }
@@ -4067,6 +4298,16 @@ pub mod ngap_ies {
         pub altitude: Altitude,
         pub time_stamp: TimeStamp,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AerialUEFlightInformationReporting {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(altitude: impl Into<Altitude>, time_stamp: impl Into<TimeStamp>) -> Self {
+            Self {
+                altitude: altitude.into(),
+                time_stamp: time_stamp.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AerialUEFlightInformationReporting {
         const NAME: &'static str = "Aerial-UE-FlightInformationReporting";
@@ -4192,6 +4433,18 @@ pub mod ngap_ies {
         pub aerial_ue_flight_information_reporting_control:
             AerialUEFlightInformationReportingControl,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AerialUEFlightInformationReportingControlItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            aerial_ue_flight_information_reporting_control: AerialUEFlightInformationReportingControl,
+        ) -> Self {
+            Self {
+                aerial_ue_flight_information_reporting_control,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AerialUEFlightInformationReportingControlItem {
         const NAME: &'static str = "Aerial-UE-FlightInformationReportingControlItem";
@@ -4380,6 +4633,21 @@ pub mod ngap_ies {
         pub pre_emption_vulnerability: PreEmptionVulnerability,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AllocationAndRetentionPriority {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            priority_level_arp: impl Into<PriorityLevelARP>,
+            pre_emption_capability: PreEmptionCapability,
+            pre_emption_vulnerability: PreEmptionVulnerability,
+        ) -> Self {
+            Self {
+                priority_level_arp: priority_level_arp.into(),
+                pre_emption_capability,
+                pre_emption_vulnerability,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AllocationAndRetentionPriority {
         const NAME: &'static str = "AllocationAndRetentionPriority";
     }
@@ -4508,6 +4776,21 @@ pub mod ngap_ies {
         pub pni_npn_restricted: AllowedPNINPNItemPNINPNRestricted,
         pub allowed_cag_list_per_plmn: AllowedCAGListPerPLMN,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AllowedPNINPNItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            pni_npn_restricted: AllowedPNINPNItemPNINPNRestricted,
+            allowed_cag_list_per_plmn: impl Into<AllowedCAGListPerPLMN>,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                pni_npn_restricted,
+                allowed_cag_list_per_plmn: allowed_cag_list_per_plmn.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AllowedPNINPNItem {
         const NAME: &'static str = "Allowed-PNI-NPN-Item";
@@ -4640,6 +4923,16 @@ pub mod ngap_ies {
     pub struct AllowedNSSAIItem {
         pub s_nssai: SNSSAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AllowedNSSAIItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(s_nssai: SNSSAI) -> Self {
+            Self {
+                s_nssai,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AllowedNSSAIItem {
         const NAME: &'static str = "AllowedNSSAI-Item";
@@ -4792,6 +5085,19 @@ pub mod ngap_ies {
         pub packet_delay_budget: Option<PacketDelayBudget>,
         pub packet_error_rate: Option<PacketErrorRate>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AlternativeQoSParaSetItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(alternative_qos_para_set_index: impl Into<AlternativeQoSParaSetIndex>) -> Self {
+            Self {
+                alternative_qos_para_set_index: alternative_qos_para_set_index.into(),
+                guaranteed_flow_bit_rate_dl: None,
+                guaranteed_flow_bit_rate_ul: None,
+                packet_delay_budget: None,
+                packet_error_rate: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AlternativeQoSParaSetItem {
         const NAME: &'static str = "AlternativeQoSParaSetItem";
@@ -5056,6 +5362,18 @@ pub mod ngap_ies {
         pub area_of_interest_ran_node_list: Option<AreaOfInterestRANNodeList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AreaOfInterest {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                area_of_interest_tai_list: None,
+                area_of_interest_cell_list: None,
+                area_of_interest_ran_node_list: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AreaOfInterest {
         const NAME: &'static str = "AreaOfInterest";
     }
@@ -5143,6 +5461,15 @@ pub mod ngap_ies {
         pub ngran_cgi: NGRANCGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AreaOfInterestCellItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ngran_cgi: impl Into<NGRANCGI>) -> Self {
+            Self {
+                ngran_cgi: ngran_cgi.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AreaOfInterestCellItem {
         const NAME: &'static str = "AreaOfInterestCellItem";
     }
@@ -5225,6 +5552,19 @@ pub mod ngap_ies {
         pub area_of_interest: AreaOfInterest,
         pub location_reporting_reference_id: LocationReportingReferenceID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AreaOfInterestItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            area_of_interest: AreaOfInterest,
+            location_reporting_reference_id: impl Into<LocationReportingReferenceID>,
+        ) -> Self {
+            Self {
+                area_of_interest,
+                location_reporting_reference_id: location_reporting_reference_id.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AreaOfInterestItem {
         const NAME: &'static str = "AreaOfInterestItem";
@@ -5315,6 +5655,15 @@ pub mod ngap_ies {
         pub global_ran_node_id: GlobalRANNodeID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AreaOfInterestRANNodeItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(global_ran_node_id: impl Into<GlobalRANNodeID>) -> Self {
+            Self {
+                global_ran_node_id: global_ran_node_id.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AreaOfInterestRANNodeItem {
         const NAME: &'static str = "AreaOfInterestRANNodeItem";
     }
@@ -5397,6 +5746,16 @@ pub mod ngap_ies {
     pub struct AreaOfInterestTAIItem {
         pub tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AreaOfInterestTAIItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(tai: TAI) -> Self {
+            Self {
+                tai,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AreaOfInterestTAIItem {
         const NAME: &'static str = "AreaOfInterestTAIItem";
@@ -5630,6 +5989,17 @@ pub mod ngap_ies {
         pub pci_list_for_mdt: Option<PCIListForMDT>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AreaScopeOfNeighCellsItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(nr_frequency_info: NRFrequencyInfo) -> Self {
+            Self {
+                nr_frequency_info,
+                pci_list_for_mdt: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AreaScopeOfNeighCellsItem {
         const NAME: &'static str = "AreaScopeOfNeighCellsItem";
     }
@@ -5805,6 +6175,17 @@ pub mod ngap_ies {
         pub paging_attempt_information: Option<PagingAttemptInformation>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AssistanceDataForPaging {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                assistance_data_for_recommended_cells: None,
+                paging_attempt_information: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AssistanceDataForPaging {
         const NAME: &'static str = "AssistanceDataForPaging";
     }
@@ -5876,6 +6257,16 @@ pub mod ngap_ies {
     pub struct AssistanceDataForRecommendedCells {
         pub recommended_cells_for_paging: RecommendedCellsForPaging,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl AssistanceDataForRecommendedCells {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(recommended_cells_for_paging: RecommendedCellsForPaging) -> Self {
+            Self {
+                recommended_cells_for_paging,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for AssistanceDataForRecommendedCells {
         const NAME: &'static str = "AssistanceDataForRecommendedCells";
@@ -6175,6 +6566,16 @@ pub mod ngap_ies {
         pub qos_flow_mapping_indication: Option<AssociatedQosFlowItemQosFlowMappingIndication>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AssociatedQosFlowItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                qos_flow_mapping_indication: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AssociatedQosFlowItem {
         const NAME: &'static str = "AssociatedQosFlowItem";
     }
@@ -6359,6 +6760,15 @@ pub mod ngap_ies {
         pub reporting_threshold: ReportingThreshold,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AvailableBitrateReportThresholdItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(reporting_threshold: impl Into<ReportingThreshold>) -> Self {
+            Self {
+                reporting_threshold: reporting_threshold.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AvailableBitrateReportThresholdItem {
         const NAME: &'static str = "AvailableBitrateReportThresholdItem";
     }
@@ -6507,6 +6917,17 @@ pub mod ngap_ies {
             Option<AvailableRANVisibleQoEMetricsPlayoutDelayForMediaStartup>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl AvailableRANVisibleQoEMetrics {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                application_layer_buffer_level_list: None,
+                playout_delay_for_media_startup: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for AvailableRANVisibleQoEMetrics {
         const NAME: &'static str = "AvailableRANVisibleQoEMetrics";
     }
@@ -6609,6 +7030,17 @@ pub mod ngap_ies {
         pub beam_measurements_report_quantity: Option<BeamMeasurementsReportQuantity>,
         pub max_nrof_rs_indexes_to_report: Option<MaxNrofRSIndexesToReport>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl BeamMeasurementsReportConfiguration {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                beam_measurements_report_quantity: None,
+                max_nrof_rs_indexes_to_report: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for BeamMeasurementsReportConfiguration {
         const NAME: &'static str = "BeamMeasurementsReportConfiguration";
@@ -6780,6 +7212,22 @@ pub mod ngap_ies {
         pub sinr: BeamMeasurementsReportQuantitySINR,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl BeamMeasurementsReportQuantity {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            rsrp: BeamMeasurementsReportQuantityRSRP,
+            rsrq: BeamMeasurementsReportQuantityRSRQ,
+            sinr: BeamMeasurementsReportQuantitySINR,
+        ) -> Self {
+            Self {
+                rsrp,
+                rsrq,
+                sinr,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for BeamMeasurementsReportQuantity {
         const NAME: &'static str = "BeamMeasurementsReportQuantity";
     }
@@ -6893,6 +7341,13 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> BluetoothMeasConfigNameItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(bluetooth_name: impl Into<BluetoothName<'a>>) -> Self {
+            Self {
+                bluetooth_name: bluetooth_name.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `BluetoothMeasConfigNameItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> BluetoothMeasConfigNameItem<'static> {
@@ -7026,6 +7481,16 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> BluetoothMeasurementConfiguration<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(bluetooth_meas_config: BluetoothMeasConfig) -> Self {
+            Self {
+                bluetooth_meas_config,
+                bluetooth_meas_config_name_list: None,
+                bt_rssi: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `BluetoothMeasurementConfiguration<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> BluetoothMeasurementConfiguration<'static> {
@@ -7372,6 +7837,19 @@ pub mod ngap_ies {
         pub tai_slice_support_list: SliceSupportList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl BroadcastPLMNItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            tai_slice_support_list: impl Into<SliceSupportList>,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                tai_slice_support_list: tai_slice_support_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for BroadcastPLMNItem {
         const NAME: &'static str = "BroadcastPLMNItem";
     }
@@ -7462,8 +7940,22 @@ pub mod ngap_ies {
         pub criticality_diagnostics: Option<CriticalityDiagnostics>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl BroadcastTransportFailureTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(mbs_session_id: MBSSessionID, cause: impl Into<Cause>) -> Self {
+            Self {
+                mbs_session_id,
+                cause: cause.into(),
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for BroadcastTransportFailureTransfer {
         const NAME: &'static str = "BroadcastTransportFailureTransfer";
+    }
+    impl oxirush_aper::__Contained for BroadcastTransportFailureTransfer {
+        type Owned = BroadcastTransportFailureTransfer;
     }
     impl<'a> Decode<'a> for BroadcastTransportFailureTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -7530,6 +8022,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> BroadcastTransportRequestTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            mbs_session_id: MBSSessionID,
+            mbs_session_tnl_info_ngran: impl Into<MBSSessionTNLInfoNGRAN<'a>>,
+        ) -> Self {
+            Self {
+                mbs_session_id,
+                mbs_session_tnl_info_ngran: mbs_session_tnl_info_ngran.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `BroadcastTransportRequestTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> BroadcastTransportRequestTransfer<'static> {
@@ -7542,6 +8045,9 @@ pub mod ngap_ies {
     }
     impl AsnType for BroadcastTransportRequestTransfer<'_> {
         const NAME: &'static str = "BroadcastTransportRequestTransfer";
+    }
+    impl oxirush_aper::__Contained for BroadcastTransportRequestTransfer<'_> {
+        type Owned = BroadcastTransportRequestTransfer<'static>;
     }
     impl<'a> Decode<'a> for BroadcastTransportRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -7591,8 +8097,21 @@ pub mod ngap_ies {
         pub mbs_session_id: MBSSessionID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl BroadcastTransportResponseTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(mbs_session_id: MBSSessionID) -> Self {
+            Self {
+                mbs_session_id,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for BroadcastTransportResponseTransfer {
         const NAME: &'static str = "BroadcastTransportResponseTransfer";
+    }
+    impl oxirush_aper::__Contained for BroadcastTransportResponseTransfer {
+        type Owned = BroadcastTransportResponseTransfer;
     }
     impl<'a> Decode<'a> for BroadcastTransportResponseTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -7861,6 +8380,16 @@ pub mod ngap_ies {
         pub cag_id: CAGID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CAGListforMDTItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_id: impl Into<PLMNIdentity>, cag_id: impl Into<CAGID>) -> Self {
+            Self {
+                plmn_id: plmn_id.into(),
+                cag_id: cag_id.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CAGListforMDTItem {
         const NAME: &'static str = "CAGListforMDTItem";
     }
@@ -8000,6 +8529,16 @@ pub mod ngap_ies {
         pub expected_ue_behaviour: Option<ExpectedUEBehaviour>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CNAssistedRANTuning {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                expected_ue_behaviour: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CNAssistedRANTuning {
         const NAME: &'static str = "CNAssistedRANTuning";
     }
@@ -8127,6 +8666,19 @@ pub mod ngap_ies {
         pub plmn_identity: PLMNIdentity,
         pub cn_type: CNTypeRestrictionsForEquivalentItemCnType,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CNTypeRestrictionsForEquivalentItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            cn_type: CNTypeRestrictionsForEquivalentItemCnType,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                cn_type,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CNTypeRestrictionsForEquivalentItem {
         const NAME: &'static str = "CNTypeRestrictionsForEquivalentItem";
@@ -8474,6 +9026,19 @@ pub mod ngap_ies {
         pub number_of_broadcasts: NumberOfBroadcasts,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CancelledCellsInEAIEUTRAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            eutra_cgi: EUTRACGI,
+            number_of_broadcasts: impl Into<NumberOfBroadcasts>,
+        ) -> Self {
+            Self {
+                eutra_cgi,
+                number_of_broadcasts: number_of_broadcasts.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CancelledCellsInEAIEUTRAItem {
         const NAME: &'static str = "CancelledCellsInEAI-EUTRA-Item";
     }
@@ -8563,6 +9128,16 @@ pub mod ngap_ies {
         pub number_of_broadcasts: NumberOfBroadcasts,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CancelledCellsInEAINRItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(nr_cgi: NRCGI, number_of_broadcasts: impl Into<NumberOfBroadcasts>) -> Self {
+            Self {
+                nr_cgi,
+                number_of_broadcasts: number_of_broadcasts.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CancelledCellsInEAINRItem {
         const NAME: &'static str = "CancelledCellsInEAI-NR-Item";
     }
@@ -8649,6 +9224,19 @@ pub mod ngap_ies {
         pub eutra_cgi: EUTRACGI,
         pub number_of_broadcasts: NumberOfBroadcasts,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CancelledCellsInTAIEUTRAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            eutra_cgi: EUTRACGI,
+            number_of_broadcasts: impl Into<NumberOfBroadcasts>,
+        ) -> Self {
+            Self {
+                eutra_cgi,
+                number_of_broadcasts: number_of_broadcasts.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CancelledCellsInTAIEUTRAItem {
         const NAME: &'static str = "CancelledCellsInTAI-EUTRA-Item";
@@ -8738,6 +9326,16 @@ pub mod ngap_ies {
         pub nr_cgi: NRCGI,
         pub number_of_broadcasts: NumberOfBroadcasts,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CancelledCellsInTAINRItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(nr_cgi: NRCGI, number_of_broadcasts: impl Into<NumberOfBroadcasts>) -> Self {
+            Self {
+                nr_cgi,
+                number_of_broadcasts: number_of_broadcasts.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CancelledCellsInTAINRItem {
         const NAME: &'static str = "CancelledCellsInTAI-NR-Item";
@@ -8843,6 +9441,16 @@ pub mod ngap_ies {
         pub candidate_cell_id: NRCGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CandidateCellID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(candidate_cell_id: NRCGI) -> Self {
+            Self {
+                candidate_cell_id,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CandidateCellID {
         const NAME: &'static str = "CandidateCellID";
     }
@@ -8886,6 +9494,15 @@ pub mod ngap_ies {
     pub struct CandidateCellItem {
         pub candidate_cell: CandidateCell,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CandidateCellItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(candidate_cell: impl Into<CandidateCell>) -> Self {
+            Self {
+                candidate_cell: candidate_cell.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CandidateCellItem {
         const NAME: &'static str = "CandidateCellItem";
@@ -9064,6 +9681,15 @@ pub mod ngap_ies {
     pub struct CandidateRelayUEInformationItem {
         pub candidate_relay_ue_id: CandidateRelayUEID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CandidateRelayUEInformationItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(candidate_relay_ue_id: impl Into<CandidateRelayUEID>) -> Self {
+            Self {
+                candidate_relay_ue_id: candidate_relay_ue_id.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CandidateRelayUEInformationItem {
         const NAME: &'static str = "CandidateRelayUEInformationItem";
@@ -9569,6 +10195,16 @@ pub mod ngap_ies {
         pub cell_cag_list: CellCAGList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CellCAGInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ngran_cgi: impl Into<NGRANCGI>, cell_cag_list: impl Into<CellCAGList>) -> Self {
+            Self {
+                ngran_cgi: ngran_cgi.into(),
+                cell_cag_list: cell_cag_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CellCAGInformation {
         const NAME: &'static str = "Cell-CAGInformation";
     }
@@ -9618,6 +10254,15 @@ pub mod ngap_ies {
         pub cell_id_listfor_mdt: CellIdListforMDTEUTRA,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CellBasedMDTEUTRA {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cell_id_listfor_mdt: impl Into<CellIdListforMDTEUTRA>) -> Self {
+            Self {
+                cell_id_listfor_mdt: cell_id_listfor_mdt.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CellBasedMDTEUTRA {
         const NAME: &'static str = "CellBasedMDT-EUTRA";
     }
@@ -9663,6 +10308,15 @@ pub mod ngap_ies {
         pub cell_id_listfor_mdt: CellIdListforMDTNR,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CellBasedMDTNR {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cell_id_listfor_mdt: impl Into<CellIdListforMDTNR>) -> Self {
+            Self {
+                cell_id_listfor_mdt: cell_id_listfor_mdt.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CellBasedMDTNR {
         const NAME: &'static str = "CellBasedMDT-NR";
     }
@@ -9707,6 +10361,15 @@ pub mod ngap_ies {
     pub struct CellBasedQMC {
         pub cell_id_listfor_qmc: CellIdListforQMC,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CellBasedQMC {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cell_id_listfor_qmc: impl Into<CellIdListforQMC>) -> Self {
+            Self {
+                cell_id_listfor_qmc: cell_id_listfor_qmc.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CellBasedQMC {
         const NAME: &'static str = "CellBasedQMC";
@@ -9829,6 +10492,16 @@ pub mod ngap_ies {
         pub eutra_cgi: EUTRACGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CellIDBroadcastEUTRAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(eutra_cgi: EUTRACGI) -> Self {
+            Self {
+                eutra_cgi,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CellIDBroadcastEUTRAItem {
         const NAME: &'static str = "CellIDBroadcastEUTRA-Item";
     }
@@ -9911,6 +10584,16 @@ pub mod ngap_ies {
         pub nr_cgi: NRCGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CellIDBroadcastNRItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(nr_cgi: NRCGI) -> Self {
+            Self {
+                nr_cgi,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CellIDBroadcastNRItem {
         const NAME: &'static str = "CellIDBroadcastNR-Item";
     }
@@ -9991,6 +10674,19 @@ pub mod ngap_ies {
         pub eutra_cgi: EUTRACGI,
         pub number_of_broadcasts: NumberOfBroadcasts,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CellIDCancelledEUTRAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            eutra_cgi: EUTRACGI,
+            number_of_broadcasts: impl Into<NumberOfBroadcasts>,
+        ) -> Self {
+            Self {
+                eutra_cgi,
+                number_of_broadcasts: number_of_broadcasts.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CellIDCancelledEUTRAItem {
         const NAME: &'static str = "CellIDCancelledEUTRA-Item";
@@ -10080,6 +10776,16 @@ pub mod ngap_ies {
         pub nr_cgi: NRCGI,
         pub number_of_broadcasts: NumberOfBroadcasts,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CellIDCancelledNRItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(nr_cgi: NRCGI, number_of_broadcasts: impl Into<NumberOfBroadcasts>) -> Self {
+            Self {
+                nr_cgi,
+                number_of_broadcasts: number_of_broadcasts.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CellIDCancelledNRItem {
         const NAME: &'static str = "CellIDCancelledNR-Item";
@@ -10334,6 +11040,16 @@ pub mod ngap_ies {
         pub cell_size: CellSize,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CellType {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(cell_size: CellSize) -> Self {
+            Self {
+                cell_size,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CellType {
         const NAME: &'static str = "CellType";
     }
@@ -10532,6 +11248,19 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> ClockQualityAcceptanceCriteria<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                synchronisation_state: None,
+                traceableto_utc: None,
+                traceableto_gnss: None,
+                clock_frequency_stability: None,
+                clock_accuracy: None,
+                parent_time_source: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `ClockQualityAcceptanceCriteria<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> ClockQualityAcceptanceCriteria<'static> {
@@ -10679,6 +11408,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> ClockQualityAcceptanceIndication<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(clock_quality_acceptance_criteria: ClockQualityAcceptanceCriteria<'a>) -> Self {
+            Self {
+                clock_quality_acceptance_criteria,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `ClockQualityAcceptanceIndication<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> ClockQualityAcceptanceIndication<'static> {
@@ -10808,6 +11545,13 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> ClockQualityReportingControlInfo<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(clock_quality_detail_level: impl Into<ClockQualityDetailLevel<'a>>) -> Self {
+            Self {
+                clock_quality_detail_level: clock_quality_detail_level.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `ClockQualityReportingControlInfo<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> ClockQualityReportingControlInfo<'static> {
@@ -10899,8 +11643,27 @@ pub mod ngap_ies {
         pub criticality_diagnostics: Option<CriticalityDiagnostics>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CommandFailureTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            correlation_identifier: AIoTCorrelationIdentifier,
+            ran_aiot_device_ngap_id: RANAIOTDeviceNGAPID,
+            cause: impl Into<Cause>,
+        ) -> Self {
+            Self {
+                correlation_identifier,
+                ran_aiot_device_ngap_id,
+                cause: cause.into(),
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CommandFailureTransfer {
         const NAME: &'static str = "CommandFailureTransfer";
+    }
+    impl oxirush_aper::__Contained for CommandFailureTransfer {
+        type Owned = CommandFailureTransfer;
     }
     impl<'a> Decode<'a> for CommandFailureTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -10989,6 +11752,9 @@ pub mod ngap_ies {
     impl AsnType for CommandRequestTransfer<'_> {
         const NAME: &'static str = "CommandRequestTransfer";
     }
+    impl oxirush_aper::__Contained for CommandRequestTransfer<'_> {
+        type Owned = CommandRequestTransfer<'static>;
+    }
     impl<'a> Decode<'a> for CommandRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
             let present = reader.bits(1)?;
@@ -11023,6 +11789,20 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> CommandResponseTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            correlation_identifier: AIoTCorrelationIdentifier,
+            ran_aiot_device_ngap_id: RANAIOTDeviceNGAPID,
+            aiot_nas_pdu: impl Into<AIoTNASPDU<'a>>,
+        ) -> Self {
+            Self {
+                correlation_identifier,
+                ran_aiot_device_ngap_id,
+                aiot_nas_pdu: aiot_nas_pdu.into(),
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `CommandResponseTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> CommandResponseTransfer<'static> {
@@ -11037,6 +11817,9 @@ pub mod ngap_ies {
     }
     impl AsnType for CommandResponseTransfer<'_> {
         const NAME: &'static str = "CommandResponseTransfer";
+    }
+    impl oxirush_aper::__Contained for CommandResponseTransfer<'_> {
+        type Owned = CommandResponseTransfer<'static>;
     }
     impl<'a> Decode<'a> for CommandResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -11199,6 +11982,16 @@ pub mod ngap_ies {
         pub eutra_cgi: EUTRACGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CompletedCellsInEAIEUTRAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(eutra_cgi: EUTRACGI) -> Self {
+            Self {
+                eutra_cgi,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CompletedCellsInEAIEUTRAItem {
         const NAME: &'static str = "CompletedCellsInEAI-EUTRA-Item";
     }
@@ -11281,6 +12074,16 @@ pub mod ngap_ies {
         pub nr_cgi: NRCGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CompletedCellsInEAINRItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(nr_cgi: NRCGI) -> Self {
+            Self {
+                nr_cgi,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CompletedCellsInEAINRItem {
         const NAME: &'static str = "CompletedCellsInEAI-NR-Item";
     }
@@ -11360,6 +12163,16 @@ pub mod ngap_ies {
     pub struct CompletedCellsInTAIEUTRAItem {
         pub eutra_cgi: EUTRACGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CompletedCellsInTAIEUTRAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(eutra_cgi: EUTRACGI) -> Self {
+            Self {
+                eutra_cgi,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CompletedCellsInTAIEUTRAItem {
         const NAME: &'static str = "CompletedCellsInTAI-EUTRA-Item";
@@ -11443,6 +12256,16 @@ pub mod ngap_ies {
         pub nr_cgi: NRCGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CompletedCellsInTAINRItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(nr_cgi: NRCGI) -> Self {
+            Self {
+                nr_cgi,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CompletedCellsInTAINRItem {
         const NAME: &'static str = "CompletedCellsInTAI-NR-Item";
     }
@@ -11485,6 +12308,17 @@ pub mod ngap_ies {
         pub cell_capacity_class_value: Option<u64>,
         pub capacity_value: u8,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CompositeAvailableCapacity {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(capacity_value: u8) -> Self {
+            Self {
+                capacity_value,
+                cell_capacity_class_value: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CompositeAvailableCapacity {
         const NAME: &'static str = "CompositeAvailableCapacity";
@@ -11760,6 +12594,24 @@ pub mod ngap_ies {
         pub expected_ue_behaviour: Option<ExpectedUEBehaviour>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CoreNetworkAssistanceInformationForInactive {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            ue_identity_index_value: UEIdentityIndexValue,
+            periodic_registration_update_timer: PeriodicRegistrationUpdateTimer,
+            tai_list_for_inactive: impl Into<TAIListForInactive>,
+        ) -> Self {
+            Self {
+                ue_identity_index_value,
+                periodic_registration_update_timer,
+                tai_list_for_inactive: tai_list_for_inactive.into(),
+                ue_specific_drx: None,
+                mico_mode_indication: None,
+                expected_ue_behaviour: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CoreNetworkAssistanceInformationForInactive {
         const NAME: &'static str = "CoreNetworkAssistanceInformationForInactive";
     }
@@ -11915,6 +12767,19 @@ pub mod ngap_ies {
         pub ies_criticality_diagnostics: Option<CriticalityDiagnosticsIEList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl CriticalityDiagnostics {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                procedure_code: None,
+                triggering_message: None,
+                procedure_criticality: None,
+                ies_criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for CriticalityDiagnostics {
         const NAME: &'static str = "CriticalityDiagnostics";
     }
@@ -12007,6 +12872,21 @@ pub mod ngap_ies {
         pub ie_id: ProtocolIEID,
         pub type_of_error: TypeOfError,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl CriticalityDiagnosticsIEItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            ie_criticality: Criticality,
+            ie_id: impl Into<ProtocolIEID>,
+            type_of_error: TypeOfError,
+        ) -> Self {
+            Self {
+                ie_criticality,
+                ie_id: ie_id.into(),
+                type_of_error,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for CriticalityDiagnosticsIEItem {
         const NAME: &'static str = "CriticalityDiagnostics-IE-Item";
@@ -12129,6 +13009,16 @@ pub mod ngap_ies {
         pub daps_indicator: DAPSRequestInfoDAPSIndicator,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl DAPSRequestInfo {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(daps_indicator: DAPSRequestInfoDAPSIndicator) -> Self {
+            Self {
+                daps_indicator,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for DAPSRequestInfo {
         const NAME: &'static str = "DAPSRequestInfo";
     }
@@ -12206,6 +13096,16 @@ pub mod ngap_ies {
         pub dapsresponseindicator: DAPSResponseInfoDapsresponseindicator,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl DAPSResponseInfo {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(dapsresponseindicator: DAPSResponseInfoDapsresponseindicator) -> Self {
+            Self {
+                dapsresponseindicator,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for DAPSResponseInfo {
         const NAME: &'static str = "DAPSResponseInfo";
     }
@@ -12251,6 +13151,16 @@ pub mod ngap_ies {
         pub drb_id: DRBID,
         pub daps_response_info: DAPSResponseInfo,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl DAPSResponseInfoItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(drb_id: impl Into<DRBID>, daps_response_info: DAPSResponseInfo) -> Self {
+            Self {
+                drb_id: drb_id.into(),
+                daps_response_info,
+                ie_extension: None,
+            }
+        }
     }
     impl AsnType for DAPSResponseInfoItem {
         const NAME: &'static str = "DAPSResponseInfoItem";
@@ -12337,6 +13247,15 @@ pub mod ngap_ies {
     pub struct DLCPSecurityInformation {
         pub dl_nas_mac: DLNASMAC,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl DLCPSecurityInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(dl_nas_mac: impl Into<DLNASMAC>) -> Self {
+            Self {
+                dl_nas_mac: dl_nas_mac.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for DLCPSecurityInformation {
         const NAME: &'static str = "DL-CP-SecurityInformation";
@@ -12540,6 +13459,17 @@ pub mod ngap_ies {
         pub drbs_subject_to_dl_discarding: DRBsSubjectToDLDiscardingList,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl DLDiscarding {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            drbs_subject_to_dl_discarding: impl Into<DRBsSubjectToDLDiscardingList>,
+        ) -> Self {
+            Self {
+                drbs_subject_to_dl_discarding: drbs_subject_to_dl_discarding.into(),
+                ie_extension: None,
+            }
+        }
+    }
     impl AsnType for DLDiscarding {
         const NAME: &'static str = "DLDiscarding";
     }
@@ -12733,6 +13663,16 @@ pub mod ngap_ies {
         pub dl_count_value: COUNTValueForPDCPSN12,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl DRBStatusDL12 {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(dl_count_value: COUNTValueForPDCPSN12) -> Self {
+            Self {
+                dl_count_value,
+                ie_extension: None,
+            }
+        }
+    }
     impl AsnType for DRBStatusDL12 {
         const NAME: &'static str = "DRBStatusDL12";
     }
@@ -12777,6 +13717,16 @@ pub mod ngap_ies {
     pub struct DRBStatusDL18 {
         pub dl_count_value: COUNTValueForPDCPSN18,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl DRBStatusDL18 {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(dl_count_value: COUNTValueForPDCPSN18) -> Self {
+            Self {
+                dl_count_value,
+                ie_extension: None,
+            }
+        }
     }
     impl AsnType for DRBStatusDL18 {
         const NAME: &'static str = "DRBStatusDL18";
@@ -12892,6 +13842,15 @@ pub mod ngap_ies {
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> DRBStatusUL12<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(ul_count_value: COUNTValueForPDCPSN12) -> Self {
+            Self {
+                ul_count_value,
+                receive_status_of_ul_pdcp_sdus: None,
+                ie_extension: None,
+            }
+        }
         /// Returns an owned `DRBStatusUL12<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> DRBStatusUL12<'static> {
@@ -12970,6 +13929,15 @@ pub mod ngap_ies {
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> DRBStatusUL18<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(ul_count_value: COUNTValueForPDCPSN18) -> Self {
+            Self {
+                ul_count_value,
+                receive_status_of_ul_pdcp_sdus: None,
+                ie_extension: None,
+            }
+        }
         /// Returns an owned `DRBStatusUL18<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> DRBStatusUL18<'static> {
@@ -13046,6 +14014,16 @@ pub mod ngap_ies {
         pub drb_id: DRBID,
         pub dl_count: DLCountChoice,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl DRBsSubjectToDLDiscardingItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(drb_id: impl Into<DRBID>, dl_count: impl Into<DLCountChoice>) -> Self {
+            Self {
+                drb_id: drb_id.into(),
+                dl_count: dl_count.into(),
+                ie_extension: None,
+            }
+        }
     }
     impl AsnType for DRBsSubjectToDLDiscardingItem {
         const NAME: &'static str = "DRBsSubjectToDLDiscarding-Item";
@@ -13130,6 +14108,16 @@ pub mod ngap_ies {
         pub drb_id: DRBID,
         pub first_dl_count: DRBStatusDL,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl DRBsSubjectToEarlyStatusTransferItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(drb_id: impl Into<DRBID>, first_dl_count: impl Into<DRBStatusDL>) -> Self {
+            Self {
+                drb_id: drb_id.into(),
+                first_dl_count: first_dl_count.into(),
+                ie_extension: None,
+            }
+        }
     }
     impl AsnType for DRBsSubjectToEarlyStatusTransferItem {
         const NAME: &'static str = "DRBsSubjectToEarlyStatusTransfer-Item";
@@ -13219,6 +14207,19 @@ pub mod ngap_ies {
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> DRBsSubjectToStatusTransferItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            drb_id: impl Into<DRBID>,
+            drb_status_ul: impl Into<DRBStatusUL<'a>>,
+            drb_status_dl: impl Into<DRBStatusDL>,
+        ) -> Self {
+            Self {
+                drb_id: drb_id.into(),
+                drb_status_ul: drb_status_ul.into(),
+                drb_status_dl: drb_status_dl.into(),
+                ie_extension: None,
+            }
+        }
         /// Returns an owned `DRBsSubjectToStatusTransferItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> DRBsSubjectToStatusTransferItem<'static> {
@@ -13329,6 +14330,19 @@ pub mod ngap_ies {
         pub drb_id: DRBID,
         pub associated_qos_flow_list: AssociatedQosFlowList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl DRBsToQosFlowsMappingItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            drb_id: impl Into<DRBID>,
+            associated_qos_flow_list: impl Into<AssociatedQosFlowList>,
+        ) -> Self {
+            Self {
+                drb_id: drb_id.into(),
+                associated_qos_flow_list: associated_qos_flow_list.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for DRBsToQosFlowsMappingItem {
         const NAME: &'static str = "DRBsToQosFlowsMappingItem";
@@ -13521,6 +14535,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> DataForwardingResponseDRBItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(drb_id: impl Into<DRBID>) -> Self {
+            Self {
+                drb_id: drb_id.into(),
+                dl_forwarding_up_tnl_information: None,
+                ul_forwarding_up_tnl_information: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `DataForwardingResponseDRBItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> DataForwardingResponseDRBItem<'static> {
@@ -13707,6 +14730,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> DataForwardingResponseERABListItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            e_rab_id: impl Into<ERABID>,
+            dl_forwarding_up_tnl_information: impl Into<UPTransportLayerInformation<'a>>,
+        ) -> Self {
+            Self {
+                e_rab_id: e_rab_id.into(),
+                dl_forwarding_up_tnl_information: dl_forwarding_up_tnl_information.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `DataForwardingResponseERABListItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> DataForwardingResponseERABListItem<'static> {
@@ -13835,6 +14869,26 @@ pub mod ngap_ies {
         pub averaging_window: Option<AveragingWindow>,
         pub maximum_data_burst_volume: Option<MaximumDataBurstVolume>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl Dynamic5QIDescriptor {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            priority_level_qos: PriorityLevelQos,
+            packet_delay_budget: PacketDelayBudget,
+            packet_error_rate: PacketErrorRate,
+        ) -> Self {
+            Self {
+                priority_level_qos,
+                packet_delay_budget,
+                packet_error_rate,
+                five_qi: None,
+                delay_critical: None,
+                averaging_window: None,
+                maximum_data_burst_volume: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for Dynamic5QIDescriptor {
         const NAME: &'static str = "Dynamic5QIDescriptor";
@@ -13971,6 +15025,16 @@ pub mod ngap_ies {
         pub e_rab_id: ERABID,
         pub dl_forwarding: Option<DLForwarding>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl ERABInformationItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(e_rab_id: impl Into<ERABID>) -> Self {
+            Self {
+                e_rab_id: e_rab_id.into(),
+                dl_forwarding: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for ERABInformationItem {
         const NAME: &'static str = "E-RABInformationItem";
@@ -14253,6 +15317,19 @@ pub mod ngap_ies {
         pub activation_status: ActivationStatus,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl ECNMarkingorCongestionInformationReportingStatusItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            qos_flow_identifier: impl Into<QosFlowIdentifier>,
+            activation_status: ActivationStatus,
+        ) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                activation_status,
+                ie_extension: None,
+            }
+        }
+    }
     impl AsnType for ECNMarkingorCongestionInformationReportingStatusItem {
         const NAME: &'static str = "ECNMarkingorCongestionInformationReportingStatus-Item";
     }
@@ -14470,6 +15547,16 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl From<u16> for EPSTAC {
+        fn from(value: u16) -> Self {
+            Self(value.to_be_bytes())
+        }
+    }
+    impl From<EPSTAC> for u16 {
+        fn from(value: EPSTAC) -> Self {
+            Self::from_be_bytes(value.0)
+        }
+    }
     impl AsnType for EPSTAC {
         const NAME: &'static str = "EPS-TAC";
     }
@@ -14492,6 +15579,16 @@ pub mod ngap_ies {
         pub plmn_identity: PLMNIdentity,
         pub eps_tac: EPSTAC,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl EPSTAI {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, eps_tac: impl Into<EPSTAC>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                eps_tac: eps_tac.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for EPSTAI {
         const NAME: &'static str = "EPS-TAI";
@@ -14571,6 +15668,19 @@ pub mod ngap_ies {
         pub plmn_identity: PLMNIdentity,
         pub eutra_cell_identity: EUTRACellIdentity,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl EUTRACGI {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            eutra_cell_identity: impl Into<EUTRACellIdentity>,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                eutra_cell_identity: eutra_cell_identity.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for EUTRACGI {
         const NAME: &'static str = "EUTRA-CGI";
@@ -14821,6 +15931,17 @@ pub mod ngap_ies {
         pub eutra_paging_time_window: Option<EUTRAPagingTimeWindow>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl EUTRAPagingeDRXInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(eutra_paging_edrx_cycle: EUTRAPagingEDRXCycle) -> Self {
+            Self {
+                eutra_paging_edrx_cycle,
+                eutra_paging_time_window: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for EUTRAPagingeDRXInformation {
         const NAME: &'static str = "EUTRA-PagingeDRXInformation";
     }
@@ -14927,6 +16048,23 @@ pub mod ngap_ies {
         pub eutran_noof_rrc_connections: Option<NGRANNoofRRCConnections>,
         pub eutran_radio_resource_status: Option<EUTRANRadioResourceStatus>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl EUTRANCellReportItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            ecgi: EUTRACGI,
+            eutran_composite_available_capacity_group: EUTRANCompositeAvailableCapacityGroup,
+        ) -> Self {
+            Self {
+                ecgi,
+                eutran_composite_available_capacity_group,
+                eutran_number_of_active_ues: None,
+                eutran_noof_rrc_connections: None,
+                eutran_radio_resource_status: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for EUTRANCellReportItem {
         const NAME: &'static str = "EUTRAN-CellReportItem";
@@ -15062,6 +16200,16 @@ pub mod ngap_ies {
     pub struct EUTRANCellToReportItem {
         pub ecgi: EUTRACGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl EUTRANCellToReportItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(ecgi: EUTRACGI) -> Self {
+            Self {
+                ecgi,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for EUTRANCellToReportItem {
         const NAME: &'static str = "EUTRAN-CellToReportItem";
@@ -15354,6 +16502,15 @@ pub mod ngap_ies {
         pub eutran_cell_report_list: EUTRANCellReportList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl EUTRANReportingStatusIEs {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(eutran_cell_report_list: impl Into<EUTRANCellReportList>) -> Self {
+            Self {
+                eutran_cell_report_list: eutran_cell_report_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for EUTRANReportingStatusIEs {
         const NAME: &'static str = "EUTRAN-ReportingStatusIEs";
     }
@@ -15398,6 +16555,15 @@ pub mod ngap_ies {
     pub struct EUTRANReportingSystemIEs {
         pub eutran_cell_to_report_list: EUTRANCellToReportList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl EUTRANReportingSystemIEs {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(eutran_cell_to_report_list: impl Into<EUTRANCellToReportList>) -> Self {
+            Self {
+                eutran_cell_to_report_list: eutran_cell_to_report_list.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for EUTRANReportingSystemIEs {
         const NAME: &'static str = "EUTRAN-ReportingSystemIEs";
@@ -15551,6 +16717,15 @@ pub mod ngap_ies {
         pub procedure_stage: ProcedureStageChoice,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl EarlyStatusTransferTransparentContainer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(procedure_stage: impl Into<ProcedureStageChoice>) -> Self {
+            Self {
+                procedure_stage: procedure_stage.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for EarlyStatusTransferTransparentContainer {
         const NAME: &'static str = "EarlyStatusTransfer-TransparentContainer";
     }
@@ -15679,6 +16854,19 @@ pub mod ngap_ies {
         pub completed_cells_in_eai_eutra: CompletedCellsInEAIEUTRA,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl EmergencyAreaIDBroadcastEUTRAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            emergency_area_id: impl Into<EmergencyAreaID>,
+            completed_cells_in_eai_eutra: impl Into<CompletedCellsInEAIEUTRA>,
+        ) -> Self {
+            Self {
+                emergency_area_id: emergency_area_id.into(),
+                completed_cells_in_eai_eutra: completed_cells_in_eai_eutra.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for EmergencyAreaIDBroadcastEUTRAItem {
         const NAME: &'static str = "EmergencyAreaIDBroadcastEUTRA-Item";
     }
@@ -15768,6 +16956,19 @@ pub mod ngap_ies {
         pub emergency_area_id: EmergencyAreaID,
         pub completed_cells_in_eai_nr: CompletedCellsInEAINR,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl EmergencyAreaIDBroadcastNRItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            emergency_area_id: impl Into<EmergencyAreaID>,
+            completed_cells_in_eai_nr: impl Into<CompletedCellsInEAINR>,
+        ) -> Self {
+            Self {
+                emergency_area_id: emergency_area_id.into(),
+                completed_cells_in_eai_nr: completed_cells_in_eai_nr.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for EmergencyAreaIDBroadcastNRItem {
         const NAME: &'static str = "EmergencyAreaIDBroadcastNR-Item";
@@ -15859,6 +17060,19 @@ pub mod ngap_ies {
         pub cancelled_cells_in_eai_eutra: CancelledCellsInEAIEUTRA,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl EmergencyAreaIDCancelledEUTRAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            emergency_area_id: impl Into<EmergencyAreaID>,
+            cancelled_cells_in_eai_eutra: impl Into<CancelledCellsInEAIEUTRA>,
+        ) -> Self {
+            Self {
+                emergency_area_id: emergency_area_id.into(),
+                cancelled_cells_in_eai_eutra: cancelled_cells_in_eai_eutra.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for EmergencyAreaIDCancelledEUTRAItem {
         const NAME: &'static str = "EmergencyAreaIDCancelledEUTRA-Item";
     }
@@ -15948,6 +17162,19 @@ pub mod ngap_ies {
         pub emergency_area_id: EmergencyAreaID,
         pub cancelled_cells_in_eai_nr: CancelledCellsInEAINR,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl EmergencyAreaIDCancelledNRItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            emergency_area_id: impl Into<EmergencyAreaID>,
+            cancelled_cells_in_eai_nr: impl Into<CancelledCellsInEAINR>,
+        ) -> Self {
+            Self {
+                emergency_area_id: emergency_area_id.into(),
+                cancelled_cells_in_eai_nr: cancelled_cells_in_eai_nr.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for EmergencyAreaIDCancelledNRItem {
         const NAME: &'static str = "EmergencyAreaIDCancelledNR-Item";
@@ -16076,6 +17303,19 @@ pub mod ngap_ies {
         pub emergency_fallback_request_indicator: EmergencyFallbackRequestIndicator,
         pub emergency_service_target_cn: Option<EmergencyServiceTargetCN>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl EmergencyFallbackIndicator {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            emergency_fallback_request_indicator: EmergencyFallbackRequestIndicator,
+        ) -> Self {
+            Self {
+                emergency_fallback_request_indicator,
+                emergency_service_target_cn: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for EmergencyFallbackIndicator {
         const NAME: &'static str = "EmergencyFallbackIndicator";
@@ -16238,6 +17478,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> EndpointIPAddressAndPort<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            endpoint_ip_address: impl Into<TransportLayerAddress<'a>>,
+            port_number: impl Into<PortNumber>,
+        ) -> Self {
+            Self {
+                endpoint_ip_address: endpoint_ip_address.into(),
+                port_number: port_number.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `EndpointIPAddressAndPort<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> EndpointIPAddressAndPort<'static> {
@@ -16364,6 +17615,16 @@ pub mod ngap_ies {
         pub plmn_identity: PLMNIdentity,
         pub nid: NID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl EquivalentSNPNsItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, nid: impl Into<NID>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                nid: nid.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for EquivalentSNPNsItem {
         const NAME: &'static str = "EquivalentSNPNsItem";
@@ -16512,6 +17773,21 @@ pub mod ngap_ies {
         pub hysteresis: Hysteresis,
         pub time_to_trigger: TimeToTrigger,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl EventL1LoggedMDTConfig {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            l1_threshold: impl Into<MeasurementThresholdL1LoggedMDT>,
+            hysteresis: impl Into<Hysteresis>,
+            time_to_trigger: TimeToTrigger,
+        ) -> Self {
+            Self {
+                l1_threshold: l1_threshold.into(),
+                hysteresis: hysteresis.into(),
+                time_to_trigger,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for EventL1LoggedMDTConfig {
         const NAME: &'static str = "EventL1LoggedMDTConfig";
@@ -16744,6 +18020,19 @@ pub mod ngap_ies {
         pub excess_packet_delay_threshold_value: ExcessPacketDelayThresholdValue,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl ExcessPacketDelayThresholdItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            five_qi: impl Into<FiveQI>,
+            excess_packet_delay_threshold_value: ExcessPacketDelayThresholdValue,
+        ) -> Self {
+            Self {
+                five_qi: five_qi.into(),
+                excess_packet_delay_threshold_value,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for ExcessPacketDelayThresholdItem {
         const NAME: &'static str = "ExcessPacketDelayThresholdItem";
     }
@@ -16970,6 +18259,18 @@ pub mod ngap_ies {
             Option<SourceOfUEActivityBehaviourInformation>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl ExpectedUEActivityBehaviour {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                expected_activity_period: None,
+                expected_idle_period: None,
+                source_of_ue_activity_behaviour_information: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for ExpectedUEActivityBehaviour {
         const NAME: &'static str = "ExpectedUEActivityBehaviour";
     }
@@ -17056,6 +18357,19 @@ pub mod ngap_ies {
         pub expected_ue_mobility: Option<ExpectedUEMobility>,
         pub expected_ue_moving_trajectory: Option<ExpectedUEMovingTrajectory>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl ExpectedUEBehaviour {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                expected_ue_activity_behaviour: None,
+                expected_ho_interval: None,
+                expected_ue_mobility: None,
+                expected_ue_moving_trajectory: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for ExpectedUEBehaviour {
         const NAME: &'static str = "ExpectedUEBehaviour";
@@ -17224,6 +18538,16 @@ pub mod ngap_ies {
         pub time_stayed_in_cell: Option<u16>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl ExpectedUEMovingTrajectoryItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ngran_cgi: impl Into<NGRANCGI>) -> Self {
+            Self {
+                ngran_cgi: ngran_cgi.into(),
+                time_stayed_in_cell: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for ExpectedUEMovingTrajectoryItem {
         const NAME: &'static str = "ExpectedUEMovingTrajectoryItem";
     }
@@ -17289,6 +18613,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> ExtendedAMFName<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                amf_name_visible_string: None,
+                amf_name_utf8_string: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `ExtendedAMFName<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> ExtendedAMFName<'static> {
@@ -17402,6 +18735,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> ExtendedRANNodeName<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                ran_node_name_visible_string: None,
+                ran_node_name_utf8_string: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `ExtendedRANNodeName<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> ExtendedRANNodeName<'static> {
@@ -17764,6 +19106,13 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> FailureIndication<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ue_rlf_report_container: impl Into<UERLFReportContainer<'a>>) -> Self {
+            Self {
+                ue_rlf_report_container: ue_rlf_report_container.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `FailureIndication<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> FailureIndication<'static> {
@@ -17818,6 +19167,17 @@ pub mod ngap_ies {
         pub drbs_subject_to_early_status_transfer: DRBsSubjectToEarlyStatusTransferList,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl FirstDLCount {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            drbs_subject_to_early_status_transfer: impl Into<DRBsSubjectToEarlyStatusTransferList>,
+        ) -> Self {
+            Self {
+                drbs_subject_to_early_status_transfer: drbs_subject_to_early_status_transfer.into(),
+                ie_extension: None,
+            }
+        }
+    }
     impl AsnType for FirstDLCount {
         const NAME: &'static str = "FirstDLCount";
     }
@@ -17867,6 +19227,20 @@ pub mod ngap_ies {
         pub five_g_prose_layer3_ue_to_network_relay: Option<FiveGProSeLayer3UEtoNetworkRelay>,
         pub five_g_prose_layer2_remote_ue: Option<FiveGProSeLayer2RemoteUE>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl FiveGProSeAuthorized {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                five_g_prose_direct_discovery: None,
+                five_g_prose_direct_communication: None,
+                five_g_prose_layer2_ue_to_network_relay: None,
+                five_g_prose_layer3_ue_to_network_relay: None,
+                five_g_prose_layer2_remote_ue: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for FiveGProSeAuthorized {
         const NAME: &'static str = "FiveG-ProSeAuthorized";
@@ -17986,6 +19360,16 @@ pub mod ngap_ies {
         pub five_g_prose_pc5_link_aggregate_bit_rates: Option<BitRate>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl FiveGProSePC5QoSParameters {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(five_g_prose_pc5_qos_flow_list: impl Into<FiveGProSePC5QoSFlowList>) -> Self {
+            Self {
+                five_g_prose_pc5_qos_flow_list: five_g_prose_pc5_qos_flow_list.into(),
+                five_g_prose_pc5_link_aggregate_bit_rates: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for FiveGProSePC5QoSParameters {
         const NAME: &'static str = "FiveG-ProSePC5QoSParameters";
     }
@@ -18050,6 +19434,21 @@ pub mod ngap_ies {
         pub amf_pointer: AMFPointer,
         pub five_g_tmsi: FiveGTMSI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl FiveGSTMSI {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            amf_set_id: AMFSetID,
+            amf_pointer: AMFPointer,
+            five_g_tmsi: impl Into<FiveGTMSI>,
+        ) -> Self {
+            Self {
+                amf_set_id,
+                amf_pointer,
+                five_g_tmsi: five_g_tmsi.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for FiveGSTMSI {
         const NAME: &'static str = "FiveG-S-TMSI";
@@ -18124,6 +19523,16 @@ pub mod ngap_ies {
     impl From<[u8; 4]> for FiveGTMSI {
         fn from(value: [u8; 4]) -> Self {
             Self(value)
+        }
+    }
+    impl From<u32> for FiveGTMSI {
+        fn from(value: u32) -> Self {
+            Self(value.to_be_bytes())
+        }
+    }
+    impl From<FiveGTMSI> for u32 {
+        fn from(value: FiveGTMSI) -> Self {
+            Self::from_be_bytes(value.0)
         }
     }
     impl AsnType for FiveGTMSI {
@@ -18642,6 +20051,17 @@ pub mod ngap_ies {
         pub five_g_prose_range: Option<Range>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl FiveGProSePC5QoSFlowItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(five_g_prose_pqi: impl Into<FiveQI>) -> Self {
+            Self {
+                five_g_prose_pqi: five_g_prose_pqi.into(),
+                five_g_prose_pc5_flow_bit_rates: None,
+                five_g_prose_range: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for FiveGProSePC5QoSFlowItem {
         const NAME: &'static str = "FiveGProSePC5QoSFlowItem";
     }
@@ -18823,6 +20243,19 @@ pub mod ngap_ies {
         pub forbidden_tacs: ForbiddenTACs,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl ForbiddenAreaInformationItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            forbidden_tacs: impl Into<ForbiddenTACs>,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                forbidden_tacs: forbidden_tacs.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for ForbiddenAreaInformationItem {
         const NAME: &'static str = "ForbiddenAreaInformation-Item";
     }
@@ -18912,6 +20345,20 @@ pub mod ngap_ies {
         pub target_ngran_node_id: IntersystemSONNGRANnodeID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl FromEUTRANtoNGRAN {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            source_enb_id: IntersystemSONeNBID,
+            target_ngran_node_id: IntersystemSONNGRANnodeID,
+        ) -> Self {
+            Self {
+                source_enb_id,
+                target_ngran_node_id,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for FromEUTRANtoNGRAN {
         const NAME: &'static str = "FromEUTRANtoNGRAN";
     }
@@ -18960,6 +20407,20 @@ pub mod ngap_ies {
         pub source_ngran_node_id: IntersystemSONNGRANnodeID,
         pub target_enb_id: IntersystemSONeNBID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl FromNGRANtoEUTRAN {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            source_ngran_node_id: IntersystemSONNGRANnodeID,
+            target_enb_id: IntersystemSONeNBID,
+        ) -> Self {
+            Self {
+                source_ngran_node_id,
+                target_enb_id,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for FromNGRANtoEUTRAN {
         const NAME: &'static str = "FromNGRANtoEUTRAN";
@@ -19274,6 +20735,16 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl From<u32> for GTPTEID {
+        fn from(value: u32) -> Self {
+            Self(value.to_be_bytes())
+        }
+    }
+    impl From<GTPTEID> for u32 {
+        fn from(value: GTPTEID) -> Self {
+            Self::from_be_bytes(value.0)
+        }
+    }
     impl AsnType for GTPTEID {
         const NAME: &'static str = "GTP-TEID";
     }
@@ -19298,6 +20769,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> GTPTunnel<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            transport_layer_address: impl Into<TransportLayerAddress<'a>>,
+            gtp_teid: impl Into<GTPTEID>,
+        ) -> Self {
+            Self {
+                transport_layer_address: transport_layer_address.into(),
+                gtp_teid: gtp_teid.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `GTPTunnel<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> GTPTunnel<'static> {
@@ -19358,6 +20840,23 @@ pub mod ngap_ies {
         pub amf_set_id: AMFSetID,
         pub amf_pointer: AMFPointer,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl GUAMI {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            amf_region_id: AMFRegionID,
+            amf_set_id: AMFSetID,
+            amf_pointer: AMFPointer,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                amf_region_id,
+                amf_set_id,
+                amf_pointer,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for GUAMI {
         const NAME: &'static str = "GUAMI";
@@ -19455,6 +20954,16 @@ pub mod ngap_ies {
     pub struct GUAMIListItem {
         pub guami: GUAMI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl GUAMIListItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(guami: GUAMI) -> Self {
+            Self {
+                guami,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for GUAMIListItem {
         const NAME: &'static str = "GUAMIList-Item";
@@ -19563,6 +21072,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> GeographyBasedMDT<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ntn_geographical_area: impl Into<NTNGeographicalAreaList<'a>>) -> Self {
+            Self {
+                ntn_geographical_area: ntn_geographical_area.into(),
+                ntn_plmn_list: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `GeographyBasedMDT<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> GeographyBasedMDT<'static> {
@@ -19685,6 +21202,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> GlobalCableIDNew<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(global_cable_id: impl Into<GlobalCableID<'a>>, tai: TAI) -> Self {
+            Self {
+                global_cable_id: global_cable_id.into(),
+                tai,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `GlobalCableIDNew<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> GlobalCableIDNew<'static> {
@@ -19744,6 +21269,16 @@ pub mod ngap_ies {
         pub enb_id: ENBID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl GlobalENBID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, enb_id: ENBID) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                enb_id,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for GlobalENBID {
         const NAME: &'static str = "GlobalENB-ID";
     }
@@ -19791,6 +21326,16 @@ pub mod ngap_ies {
         pub plmn_identity: PLMNIdentity,
         pub gnb_id: GNBID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl GlobalGNBID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, gnb_id: impl Into<GNBID>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                gnb_id: gnb_id.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for GlobalGNBID {
         const NAME: &'static str = "GlobalGNB-ID";
@@ -19841,6 +21386,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> GlobalLineID<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(global_line_identity: impl Into<GlobalLineIdentity<'a>>) -> Self {
+            Self {
+                global_line_identity: global_line_identity.into(),
+                line_type: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `GlobalLineID<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> GlobalLineID<'static> {
@@ -19961,6 +21514,16 @@ pub mod ngap_ies {
         pub n3iwf_id: N3IWFID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl GlobalN3IWFID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, n3iwf_id: impl Into<N3IWFID>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                n3iwf_id: n3iwf_id.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for GlobalN3IWFID {
         const NAME: &'static str = "GlobalN3IWF-ID";
     }
@@ -20008,6 +21571,16 @@ pub mod ngap_ies {
         pub plmn_identity: PLMNIdentity,
         pub ng_enb_id: NgENBID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl GlobalNgENBID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, ng_enb_id: NgENBID) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                ng_enb_id,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for GlobalNgENBID {
         const NAME: &'static str = "GlobalNgENB-ID";
@@ -20127,6 +21700,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> GlobalTNGFID<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, tngf_id: impl Into<TNGFID<'a>>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                tngf_id: tngf_id.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `GlobalTNGFID<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> GlobalTNGFID<'static> {
@@ -20186,6 +21767,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> GlobalTWIFID<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, twif_id: impl Into<TWIFID<'a>>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                twif_id: twif_id.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `GlobalTWIFID<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> GlobalTWIFID<'static> {
@@ -20245,6 +21834,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> GlobalWAGFID<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            w_agf_id: impl Into<WAGFID<'a>>,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                w_agf_id: w_agf_id.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `GlobalWAGFID<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> GlobalWAGFID<'static> {
@@ -20356,6 +21956,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> HFCNodeIDNew<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(hfc_node_id: impl Into<HFCNodeID<'a>>, tai: TAI) -> Self {
+            Self {
+                hfc_node_id: hfc_node_id.into(),
+                tai,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `HFCNodeIDNew<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> HFCNodeIDNew<'static> {
@@ -20413,6 +22021,18 @@ pub mod ngap_ies {
         pub nr_paging_long_edrx_information_for_rrc_inactive:
             NRPagingLongEDRXInformationForRRCINACTIVE,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl HLComActivate {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            nr_paging_long_edrx_information_for_rrc_inactive: NRPagingLongEDRXInformationForRRCINACTIVE,
+        ) -> Self {
+            Self {
+                nr_paging_long_edrx_information_for_rrc_inactive,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for HLComActivate {
         const NAME: &'static str = "HLComActivate";
@@ -20490,6 +22110,16 @@ pub mod ngap_ies {
     pub struct HLComDeactivate {
         pub ue_reachability_indication: HLComDeactivateUEReachabilityIndication,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl HLComDeactivate {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(ue_reachability_indication: HLComDeactivateUEReachabilityIndication) -> Self {
+            Self {
+                ue_reachability_indication,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for HLComDeactivate {
         const NAME: &'static str = "HLComDeactivate";
@@ -20738,6 +22368,16 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> HandoverCommandTransfer<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                dl_forwarding_up_tnl_information: None,
+                qos_flow_to_be_forwarded_list: None,
+                data_forwarding_response_drb_list: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `HandoverCommandTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> HandoverCommandTransfer<'static> {
@@ -20755,6 +22395,9 @@ pub mod ngap_ies {
     }
     impl AsnType for HandoverCommandTransfer<'_> {
         const NAME: &'static str = "HandoverCommandTransfer";
+    }
+    impl oxirush_aper::__Contained for HandoverCommandTransfer<'_> {
+        type Owned = HandoverCommandTransfer<'static>;
     }
     impl<'a> Decode<'a> for HandoverCommandTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -20871,8 +22514,20 @@ pub mod ngap_ies {
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl HandoverPreparationUnsuccessfulTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cause: impl Into<Cause>) -> Self {
+            Self {
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for HandoverPreparationUnsuccessfulTransfer {
         const NAME: &'static str = "HandoverPreparationUnsuccessfulTransfer";
+    }
+    impl oxirush_aper::__Contained for HandoverPreparationUnsuccessfulTransfer {
+        type Owned = HandoverPreparationUnsuccessfulTransfer;
     }
     impl<'a> Decode<'a> for HandoverPreparationUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -20920,6 +22575,21 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> HandoverRequestAcknowledgeTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            dl_ngu_up_tnl_information: impl Into<UPTransportLayerInformation<'a>>,
+            qos_flow_setup_response_list: impl Into<QosFlowListWithDataForwarding>,
+        ) -> Self {
+            Self {
+                dl_ngu_up_tnl_information: dl_ngu_up_tnl_information.into(),
+                qos_flow_setup_response_list: qos_flow_setup_response_list.into(),
+                dl_forwarding_up_tnl_information: None,
+                security_result: None,
+                qos_flow_failed_to_setup_list: None,
+                data_forwarding_response_drb_list: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `HandoverRequestAcknowledgeTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> HandoverRequestAcknowledgeTransfer<'static> {
@@ -20940,6 +22610,9 @@ pub mod ngap_ies {
     }
     impl AsnType for HandoverRequestAcknowledgeTransfer<'_> {
         const NAME: &'static str = "HandoverRequestAcknowledgeTransfer";
+    }
+    impl oxirush_aper::__Contained for HandoverRequestAcknowledgeTransfer<'_> {
+        type Owned = HandoverRequestAcknowledgeTransfer<'static>;
     }
     impl<'a> Decode<'a> for HandoverRequestAcknowledgeTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -21047,8 +22720,21 @@ pub mod ngap_ies {
         pub direct_forwarding_path_availability: Option<DirectForwardingPathAvailability>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl HandoverRequiredTransfer {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                direct_forwarding_path_availability: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for HandoverRequiredTransfer {
         const NAME: &'static str = "HandoverRequiredTransfer";
+    }
+    impl oxirush_aper::__Contained for HandoverRequiredTransfer {
+        type Owned = HandoverRequiredTransfer;
     }
     impl<'a> Decode<'a> for HandoverRequiredTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -21105,8 +22791,21 @@ pub mod ngap_ies {
         pub criticality_diagnostics: Option<CriticalityDiagnostics>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl HandoverResourceAllocationUnsuccessfulTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cause: impl Into<Cause>) -> Self {
+            Self {
+                cause: cause.into(),
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for HandoverResourceAllocationUnsuccessfulTransfer {
         const NAME: &'static str = "HandoverResourceAllocationUnsuccessfulTransfer";
+    }
+    impl oxirush_aper::__Contained for HandoverResourceAllocationUnsuccessfulTransfer {
+        type Owned = HandoverResourceAllocationUnsuccessfulTransfer;
     }
     impl<'a> Decode<'a> for HandoverResourceAllocationUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -21470,6 +23169,22 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> ImmediateMDTNr<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(measurements_to_activate: impl Into<MeasurementsToActivate>) -> Self {
+            Self {
+                measurements_to_activate: measurements_to_activate.into(),
+                m1_configuration: None,
+                m4_configuration: None,
+                m5_configuration: None,
+                m6_configuration: None,
+                m7_configuration: None,
+                bluetooth_measurement_configuration: None,
+                wlan_measurement_configuration: None,
+                mdt_location_info: None,
+                sensor_measurement_configuration: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `ImmediateMDTNr<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> ImmediateMDTNr<'static> {
@@ -21740,6 +23455,20 @@ pub mod ngap_ies {
         pub recommend_ran_nodes_for_paging: RecommendedRANNodesForPaging,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl InfoOnRecommendedCellsAndRANNodesForPaging {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            recommended_cells_for_paging: RecommendedCellsForPaging,
+            recommend_ran_nodes_for_paging: RecommendedRANNodesForPaging,
+        ) -> Self {
+            Self {
+                recommended_cells_for_paging,
+                recommend_ran_nodes_for_paging,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for InfoOnRecommendedCellsAndRANNodesForPaging {
         const NAME: &'static str = "InfoOnRecommendedCellsAndRANNodesForPaging";
     }
@@ -21941,6 +23670,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> InterSystemFailureIndication<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                ue_rlf_report_container: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `InterSystemFailureIndication<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> InterSystemFailureIndication<'static> {
@@ -22010,6 +23747,13 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> InterSystemHOReport<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(handover_report_type: impl Into<InterSystemHandoverReportType<'a>>) -> Self {
+            Self {
+                handover_report_type: handover_report_type.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `InterSystemHOReport<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> InterSystemHOReport<'static> {
@@ -22178,6 +23922,16 @@ pub mod ngap_ies {
         pub activation_id: u64,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl IntersystemCellActivationReply {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(activated_cell_list: impl Into<ActivatedCellList>, activation_id: u64) -> Self {
+            Self {
+                activated_cell_list: activated_cell_list.into(),
+                activation_id,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for IntersystemCellActivationReply {
         const NAME: &'static str = "IntersystemCellActivationReply";
     }
@@ -22231,6 +23985,19 @@ pub mod ngap_ies {
         pub cells_to_activate_list: CellsToActivateList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl IntersystemCellActivationRequest {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            activation_id: u64,
+            cells_to_activate_list: impl Into<CellsToActivateList>,
+        ) -> Self {
+            Self {
+                activation_id,
+                cells_to_activate_list: cells_to_activate_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for IntersystemCellActivationRequest {
         const NAME: &'static str = "IntersystemCellActivationRequest";
     }
@@ -22283,6 +24050,15 @@ pub mod ngap_ies {
         pub notification_cell_list: NotificationCellList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl IntersystemCellStateIndication {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(notification_cell_list: impl Into<NotificationCellList>) -> Self {
+            Self {
+                notification_cell_list: notification_cell_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for IntersystemCellStateIndication {
         const NAME: &'static str = "IntersystemCellStateIndication";
     }
@@ -22332,6 +24108,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> IntersystemMobilityFailureforVoiceFallback<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(sourcecell_id: NGRANCGI, targetcell_id: EUTRACGI) -> Self {
+            Self {
+                sourcecell_id,
+                targetcell_id,
+                reconnect_cell_id: None,
+                ue_rlf_report_container: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `IntersystemMobilityFailureforVoiceFallback<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> IntersystemMobilityFailureforVoiceFallback<'static> {
@@ -22427,6 +24214,15 @@ pub mod ngap_ies {
         pub reportingsystem: ReportingSystem,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl IntersystemResourceStatusReply {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(reportingsystem: impl Into<ReportingSystem>) -> Self {
+            Self {
+                reportingsystem: reportingsystem.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for IntersystemResourceStatusReply {
         const NAME: &'static str = "IntersystemResourceStatusReply";
     }
@@ -22471,6 +24267,15 @@ pub mod ngap_ies {
     pub struct IntersystemResourceStatusReport {
         pub reporting_system: ResourceStatusReportingSystem,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl IntersystemResourceStatusReport {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(reporting_system: impl Into<ResourceStatusReportingSystem>) -> Self {
+            Self {
+                reporting_system: reporting_system.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for IntersystemResourceStatusReport {
         const NAME: &'static str = "IntersystemResourceStatusReport";
@@ -22518,6 +24323,21 @@ pub mod ngap_ies {
         pub report_characteristics: ReportCharacteristics,
         pub report_type: ReportType,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl IntersystemResourceStatusRequest {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            reporting_system: impl Into<ReportingSystem>,
+            report_characteristics: impl Into<ReportCharacteristics>,
+            report_type: impl Into<ReportType>,
+        ) -> Self {
+            Self {
+                reporting_system: reporting_system.into(),
+                report_characteristics: report_characteristics.into(),
+                report_type: report_type.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for IntersystemResourceStatusRequest {
         const NAME: &'static str = "IntersystemResourceStatusRequest";
@@ -22607,6 +24427,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> IntersystemSONConfigurationTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            transfer_type: impl Into<IntersystemSONTransferType>,
+            intersystem_son_information: impl Into<IntersystemSONInformation<'a>>,
+        ) -> Self {
+            Self {
+                transfer_type: transfer_type.into(),
+                intersystem_son_information: intersystem_son_information.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `IntersystemSONConfigurationTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> IntersystemSONConfigurationTransfer<'static> {
@@ -22919,6 +24750,16 @@ pub mod ngap_ies {
         pub selected_tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl IntersystemSONNGRANnodeID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(global_ran_node_id: impl Into<GlobalRANNodeID>, selected_tai: TAI) -> Self {
+            Self {
+                global_ran_node_id: global_ran_node_id.into(),
+                selected_tai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for IntersystemSONNGRANnodeID {
         const NAME: &'static str = "IntersystemSONNGRANnodeID";
     }
@@ -23026,6 +24867,17 @@ pub mod ngap_ies {
         pub selected_eps_tai: EPSTAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl IntersystemSONeNBID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(global_enb_id: GlobalENBID, selected_eps_tai: EPSTAI) -> Self {
+            Self {
+                global_enb_id,
+                selected_eps_tai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for IntersystemSONeNBID {
         const NAME: &'static str = "IntersystemSONeNBID";
     }
@@ -23110,6 +24962,23 @@ pub mod ngap_ies {
         pub candidate_cell_list: CandidateCellList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl IntersystemUnnecessaryHO {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            sourcecell_id: NGRANCGI,
+            targetcell_id: EUTRACGI,
+            early_irat_ho: IntersystemUnnecessaryHOEarlyIRATHO,
+            candidate_cell_list: impl Into<CandidateCellList>,
+        ) -> Self {
+            Self {
+                sourcecell_id,
+                targetcell_id,
+                early_irat_ho,
+                candidate_cell_list: candidate_cell_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for IntersystemUnnecessaryHO {
         const NAME: &'static str = "IntersystemUnnecessaryHO";
     }
@@ -23173,8 +25042,25 @@ pub mod ngap_ies {
         pub criticality_diagnostics: Option<CriticalityDiagnostics>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl InventoryFailureTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            correlation_identifier: impl Into<AIoTCorrelationIdentifier>,
+            cause: impl Into<Cause>,
+        ) -> Self {
+            Self {
+                correlation_identifier: correlation_identifier.into(),
+                cause: cause.into(),
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for InventoryFailureTransfer {
         const NAME: &'static str = "InventoryFailureTransfer";
+    }
+    impl oxirush_aper::__Contained for InventoryFailureTransfer {
+        type Owned = InventoryFailureTransfer;
     }
     impl<'a> Decode<'a> for InventoryFailureTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -23275,6 +25161,19 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> InventoryReportTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            correlation_identifier: impl Into<AIoTCorrelationIdentifier>,
+            global_gnb_id: GlobalGNBID,
+        ) -> Self {
+            Self {
+                correlation_identifier: correlation_identifier.into(),
+                global_gnb_id,
+                reader_report_list: None,
+                inventory_complete_indication: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `InventoryReportTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> InventoryReportTransfer<'static> {
@@ -23289,6 +25188,9 @@ pub mod ngap_ies {
     }
     impl AsnType for InventoryReportTransfer<'_> {
         const NAME: &'static str = "InventoryReportTransfer";
+    }
+    impl oxirush_aper::__Contained for InventoryReportTransfer<'_> {
+        type Owned = InventoryReportTransfer<'static>;
     }
     impl<'a> Decode<'a> for InventoryReportTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -23387,6 +25289,9 @@ pub mod ngap_ies {
     impl AsnType for InventoryRequestTransfer<'_> {
         const NAME: &'static str = "InventoryRequestTransfer";
     }
+    impl oxirush_aper::__Contained for InventoryRequestTransfer<'_> {
+        type Owned = InventoryRequestTransfer<'static>;
+    }
     impl<'a> Decode<'a> for InventoryRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
             let present = reader.bits(1)?;
@@ -23418,8 +25323,21 @@ pub mod ngap_ies {
         pub criticality_diagnostics: Option<CriticalityDiagnostics>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl InventoryResponseTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(correlation_identifier: impl Into<AIoTCorrelationIdentifier>) -> Self {
+            Self {
+                correlation_identifier: correlation_identifier.into(),
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for InventoryResponseTransfer {
         const NAME: &'static str = "InventoryResponseTransfer";
+    }
+    impl oxirush_aper::__Contained for InventoryResponseTransfer {
+        type Owned = InventoryResponseTransfer;
     }
     impl<'a> Decode<'a> for InventoryResponseTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -23502,6 +25420,16 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl From<u16> for LAC {
+        fn from(value: u16) -> Self {
+            Self(value.to_be_bytes())
+        }
+    }
+    impl From<LAC> for u16 {
+        fn from(value: LAC) -> Self {
+            Self::from_be_bytes(value.0)
+        }
+    }
     impl AsnType for LAC {
         const NAME: &'static str = "LAC";
     }
@@ -23524,6 +25452,16 @@ pub mod ngap_ies {
         pub plmn_identity: PLMNIdentity,
         pub lac: LAC,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl LAI {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, lac: impl Into<LAC>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                lac: lac.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for LAI {
         const NAME: &'static str = "LAI";
@@ -23632,6 +25570,15 @@ pub mod ngap_ies {
     pub struct LPWUSPSAssistanceInformation {
         pub lpwus_cn_subgroup_id: LPWUSCNsubgroupID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl LPWUSPSAssistanceInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(lpwus_cn_subgroup_id: impl Into<LPWUSCNsubgroupID>) -> Self {
+            Self {
+                lpwus_cn_subgroup_id: lpwus_cn_subgroup_id.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for LPWUSPSAssistanceInformation {
         const NAME: &'static str = "LPWUSPSAssistanceInformation";
@@ -23742,6 +25689,17 @@ pub mod ngap_ies {
         pub aerial_ue: Option<LTEA2XServicesAuthorizedAerialUE>,
         pub aerial_controller_ue: Option<LTEA2XServicesAuthorizedAerialControllerUE>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl LTEA2XServicesAuthorized {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                aerial_ue: None,
+                aerial_controller_ue: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for LTEA2XServicesAuthorized {
         const NAME: &'static str = "LTE-A2X-ServicesAuthorized";
@@ -23896,6 +25854,16 @@ pub mod ngap_ies {
         pub ue_sidelink_aggregate_maximum_bit_rate: BitRate,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl LTEUESidelinkAggregateMaximumBitrate {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ue_sidelink_aggregate_maximum_bit_rate: impl Into<BitRate>) -> Self {
+            Self {
+                ue_sidelink_aggregate_maximum_bit_rate: ue_sidelink_aggregate_maximum_bit_rate
+                    .into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for LTEUESidelinkAggregateMaximumBitrate {
         const NAME: &'static str = "LTEUESidelinkAggregateMaximumBitrate";
     }
@@ -23941,6 +25909,17 @@ pub mod ngap_ies {
         pub vehicle_ue: Option<VehicleUE>,
         pub pedestrian_ue: Option<PedestrianUE>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl LTEV2XServicesAuthorized {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                vehicle_ue: None,
+                pedestrian_ue: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for LTEV2XServicesAuthorized {
         const NAME: &'static str = "LTEV2XServicesAuthorized";
@@ -24100,6 +26079,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> LastVisitedCellItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            last_visited_cell_information: impl Into<LastVisitedCellInformation<'a>>,
+        ) -> Self {
+            Self {
+                last_visited_cell_information: last_visited_cell_information.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `LastVisitedCellItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> LastVisitedCellItem<'static> {
@@ -24263,6 +26251,23 @@ pub mod ngap_ies {
         pub ho_cause_value: Option<Cause>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl LastVisitedNGRANCellInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            global_cell_id: impl Into<NGRANCGI>,
+            cell_type: CellType,
+            time_ue_stayed_in_cell: impl Into<TimeUEStayedInCell>,
+        ) -> Self {
+            Self {
+                global_cell_id: global_cell_id.into(),
+                cell_type,
+                time_ue_stayed_in_cell: time_ue_stayed_in_cell.into(),
+                time_ue_stayed_in_cell_enhanced_granularity: None,
+                ho_cause_value: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for LastVisitedNGRANCellInformation {
         const NAME: &'static str = "LastVisitedNGRANCellInformation";
     }
@@ -24346,6 +26351,17 @@ pub mod ngap_ies {
         pub ps_cell_id: Option<NGRANCGI>,
         pub time_stay: u16,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl LastVisitedPSCellInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(time_stay: u16) -> Self {
+            Self {
+                time_stay,
+                ps_cell_id: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for LastVisitedPSCellInformation {
         const NAME: &'static str = "LastVisitedPSCellInformation";
@@ -24625,6 +26641,19 @@ pub mod ngap_ies {
         pub location_reporting_reference_id_to_be_cancelled: Option<LocationReportingReferenceID>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl LocationReportingRequestType {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(event_type: EventType, report_area: ReportArea) -> Self {
+            Self {
+                event_type,
+                report_area,
+                area_of_interest_list: None,
+                location_reporting_reference_id_to_be_cancelled: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for LocationReportingRequestType {
         const NAME: &'static str = "LocationReportingRequestType";
     }
@@ -24717,6 +26746,23 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> LoggedMDTNr<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            logging_interval: LoggingInterval,
+            logging_duration: LoggingDuration,
+            logged_mdt_trigger: impl Into<LoggedMDTTrigger>,
+        ) -> Self {
+            Self {
+                logging_interval,
+                logging_duration,
+                logged_mdt_trigger: logged_mdt_trigger.into(),
+                bluetooth_measurement_configuration: None,
+                wlan_measurement_configuration: None,
+                sensor_measurement_configuration: None,
+                area_scope_of_neigh_cells_list: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `LoggedMDTNr<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> LoggedMDTNr<'static> {
@@ -25009,6 +27055,18 @@ pub mod ngap_ies {
         pub m1_periodic_reporting: Option<M1PeriodicReporting>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl M1Configuration {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(m1_reporting_trigger: M1ReportingTrigger) -> Self {
+            Self {
+                m1_reporting_trigger,
+                m1_threshold_event_a2: None,
+                m1_periodic_reporting: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for M1Configuration {
         const NAME: &'static str = "M1Configuration";
     }
@@ -25087,6 +27145,17 @@ pub mod ngap_ies {
         pub report_interval: ReportIntervalMDT,
         pub report_amount: ReportAmountMDT,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl M1PeriodicReporting {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(report_interval: ReportIntervalMDT, report_amount: ReportAmountMDT) -> Self {
+            Self {
+                report_interval,
+                report_amount,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for M1PeriodicReporting {
         const NAME: &'static str = "M1PeriodicReporting";
@@ -25175,6 +27244,15 @@ pub mod ngap_ies {
     pub struct M1ThresholdEventA2 {
         pub m1_threshold_type: M1ThresholdType,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl M1ThresholdEventA2 {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(m1_threshold_type: impl Into<M1ThresholdType>) -> Self {
+            Self {
+                m1_threshold_type: m1_threshold_type.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for M1ThresholdEventA2 {
         const NAME: &'static str = "M1ThresholdEventA2";
@@ -25290,6 +27368,17 @@ pub mod ngap_ies {
         pub m4_period: M4period,
         pub m4_links_to_log: LinksToLog,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl M4Configuration {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(m4_period: M4period, m4_links_to_log: LinksToLog) -> Self {
+            Self {
+                m4_period,
+                m4_links_to_log,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for M4Configuration {
         const NAME: &'static str = "M4Configuration";
@@ -25430,6 +27519,17 @@ pub mod ngap_ies {
         pub m5_links_to_log: LinksToLog,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl M5Configuration {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(m5_period: M5period, m5_links_to_log: LinksToLog) -> Self {
+            Self {
+                m5_period,
+                m5_links_to_log,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for M5Configuration {
         const NAME: &'static str = "M5Configuration";
     }
@@ -25568,6 +27668,17 @@ pub mod ngap_ies {
         pub m6_report_interval: M6reportInterval,
         pub m6_links_to_log: LinksToLog,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl M6Configuration {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(m6_report_interval: M6reportInterval, m6_links_to_log: LinksToLog) -> Self {
+            Self {
+                m6_report_interval,
+                m6_links_to_log,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for M6Configuration {
         const NAME: &'static str = "M6Configuration";
@@ -25727,6 +27838,16 @@ pub mod ngap_ies {
         pub m7_links_to_log: LinksToLog,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl M7Configuration {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(m7_period: impl Into<M7period>, m7_links_to_log: LinksToLog) -> Self {
+            Self {
+                m7_period: m7_period.into(),
+                m7_links_to_log,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for M7Configuration {
         const NAME: &'static str = "M7Configuration";
     }
@@ -25858,6 +27979,22 @@ pub mod ngap_ies {
         pub mbs_mappingand_data_forwarding_request_list:
             Option<MBSMappingandDataForwardingRequestList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl MBSActiveSessionInformationSourcetoTargetItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            mbs_session_id: MBSSessionID,
+            mbs_qos_flows_to_be_setup_list: impl Into<MBSQoSFlowsToBeSetupList>,
+        ) -> Self {
+            Self {
+                mbs_session_id,
+                mbs_qos_flows_to_be_setup_list: mbs_qos_flows_to_be_setup_list.into(),
+                mbs_area_session_id: None,
+                mbs_service_area: None,
+                mbs_mappingand_data_forwarding_request_list: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for MBSActiveSessionInformationSourcetoTargetItem {
         const NAME: &'static str = "MBS-ActiveSessionInformation-SourcetoTargetItem";
@@ -26000,6 +28137,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MBSActiveSessionInformationTargettoSourceItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(mbs_session_id: MBSSessionID) -> Self {
+            Self {
+                mbs_session_id,
+                mbs_data_forwarding_response_mrb_list: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MBSActiveSessionInformationTargettoSourceItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MBSActiveSessionInformationTargettoSourceItem<'static> {
@@ -26234,6 +28380,18 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MBSDataForwardingResponseMRBItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            mrb_id: impl Into<MRBID>,
+            dl_forwarding_up_tnl_information: impl Into<UPTransportLayerInformation<'a>>,
+        ) -> Self {
+            Self {
+                mrb_id: mrb_id.into(),
+                dl_forwarding_up_tnl_information: dl_forwarding_up_tnl_information.into(),
+                mrb_progress_information: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MBSDataForwardingResponseMRBItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MBSDataForwardingResponseMRBItem<'static> {
@@ -26364,6 +28522,16 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MBSDistributionReleaseRequestTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(mbs_session_id: MBSSessionID, cause: impl Into<Cause>) -> Self {
+            Self {
+                mbs_session_id,
+                cause: cause.into(),
+                mbs_area_session_id: None,
+                shared_ngu_unicast_tnl_information: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MBSDistributionReleaseRequestTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MBSDistributionReleaseRequestTransfer<'static> {
@@ -26380,6 +28548,9 @@ pub mod ngap_ies {
     }
     impl AsnType for MBSDistributionReleaseRequestTransfer<'_> {
         const NAME: &'static str = "MBS-DistributionReleaseRequestTransfer";
+    }
+    impl oxirush_aper::__Contained for MBSDistributionReleaseRequestTransfer<'_> {
+        type Owned = MBSDistributionReleaseRequestTransfer<'static>;
     }
     impl<'a> Decode<'a> for MBSDistributionReleaseRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -26459,6 +28630,16 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MBSDistributionSetupRequestTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(mbs_session_id: MBSSessionID) -> Self {
+            Self {
+                mbs_session_id,
+                mbs_area_session_id: None,
+                shared_ngu_unicast_tnl_information: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MBSDistributionSetupRequestTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MBSDistributionSetupRequestTransfer<'static> {
@@ -26474,6 +28655,9 @@ pub mod ngap_ies {
     }
     impl AsnType for MBSDistributionSetupRequestTransfer<'_> {
         const NAME: &'static str = "MBS-DistributionSetupRequestTransfer";
+    }
+    impl oxirush_aper::__Contained for MBSDistributionSetupRequestTransfer<'_> {
+        type Owned = MBSDistributionSetupRequestTransfer<'static>;
     }
     impl<'a> Decode<'a> for MBSDistributionSetupRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -26553,6 +28737,22 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MBSDistributionSetupResponseTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            mbs_session_id: MBSSessionID,
+            mbs_qos_flows_to_be_setup_list: impl Into<MBSQoSFlowsToBeSetupList>,
+            mbs_session_status: MBSSessionStatus,
+        ) -> Self {
+            Self {
+                mbs_session_id,
+                mbs_qos_flows_to_be_setup_list: mbs_qos_flows_to_be_setup_list.into(),
+                mbs_session_status,
+                mbs_area_session_id: None,
+                shared_ngu_multicast_tnl_information: None,
+                mbs_service_area: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MBSDistributionSetupResponseTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MBSDistributionSetupResponseTransfer<'static> {
@@ -26571,6 +28771,9 @@ pub mod ngap_ies {
     }
     impl AsnType for MBSDistributionSetupResponseTransfer<'_> {
         const NAME: &'static str = "MBS-DistributionSetupResponseTransfer";
+    }
+    impl oxirush_aper::__Contained for MBSDistributionSetupResponseTransfer<'_> {
+        type Owned = MBSDistributionSetupResponseTransfer<'static>;
     }
     impl<'a> Decode<'a> for MBSDistributionSetupResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -26669,8 +28872,23 @@ pub mod ngap_ies {
         pub criticality_diagnostics: Option<CriticalityDiagnostics>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MBSDistributionSetupUnsuccessfulTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(mbs_session_id: MBSSessionID, cause: impl Into<Cause>) -> Self {
+            Self {
+                mbs_session_id,
+                cause: cause.into(),
+                mbs_area_session_id: None,
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MBSDistributionSetupUnsuccessfulTransfer {
         const NAME: &'static str = "MBS-DistributionSetupUnsuccessfulTransfer";
+    }
+    impl oxirush_aper::__Contained for MBSDistributionSetupUnsuccessfulTransfer {
+        type Owned = MBSDistributionSetupUnsuccessfulTransfer;
     }
     impl<'a> Decode<'a> for MBSDistributionSetupUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -26812,6 +29030,17 @@ pub mod ngap_ies {
         pub mbs_qos_flow_list: MBSQoSFlowList,
         pub mrb_progress_information: Option<MRBProgressInformation>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl MBSMappingandDataForwardingRequestItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(mrb_id: impl Into<MRBID>, mbs_qos_flow_list: impl Into<MBSQoSFlowList>) -> Self {
+            Self {
+                mrb_id: mrb_id.into(),
+                mbs_qos_flow_list: mbs_qos_flow_list.into(),
+                mrb_progress_information: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for MBSMappingandDataForwardingRequestItem {
         const NAME: &'static str = "MBS-MappingandDataForwardingRequestItem";
@@ -27014,6 +29243,19 @@ pub mod ngap_ies {
         pub mbs_qos_flow_level_qos_parameters: QosFlowLevelQosParameters,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MBSQoSFlowsToBeSetupItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            mbs_qos_flow_identifier: impl Into<QosFlowIdentifier>,
+            mbs_qos_flow_level_qos_parameters: QosFlowLevelQosParameters,
+        ) -> Self {
+            Self {
+                mbs_qos_flow_identifier: mbs_qos_flow_identifier.into(),
+                mbs_qos_flow_level_qos_parameters,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MBSQoSFlowsToBeSetupItem {
         const NAME: &'static str = "MBS-QoSFlowsToBeSetupItem";
     }
@@ -27198,6 +29440,17 @@ pub mod ngap_ies {
         pub mbs_service_area_tai_list: Option<MBSServiceAreaTAIList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MBSServiceAreaInformation {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                mbs_service_area_cell_list: None,
+                mbs_service_area_tai_list: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MBSServiceAreaInformation {
         const NAME: &'static str = "MBS-ServiceAreaInformation";
     }
@@ -27270,6 +29523,19 @@ pub mod ngap_ies {
         pub mbs_area_session_id: MBSAreaSessionID,
         pub mbs_service_area_information: MBSServiceAreaInformation,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl MBSServiceAreaInformationItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            mbs_area_session_id: impl Into<MBSAreaSessionID>,
+            mbs_service_area_information: MBSServiceAreaInformation,
+        ) -> Self {
+            Self {
+                mbs_area_session_id: mbs_area_session_id.into(),
+                mbs_service_area_information,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for MBSServiceAreaInformationItem {
         const NAME: &'static str = "MBS-ServiceAreaInformationItem";
@@ -27480,6 +29746,16 @@ pub mod ngap_ies {
         pub nid: Option<NID>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MBSSessionID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(tmgi: impl Into<TMGI>) -> Self {
+            Self {
+                tmgi: tmgi.into(),
+                nid: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MBSSessionID {
         const NAME: &'static str = "MBS-SessionID";
     }
@@ -27607,6 +29883,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MBSSessionTNLInfo5GCItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            mbs_area_session_id: impl Into<MBSAreaSessionID>,
+            shared_ngu_multicast_tnl_information: SharedNGUMulticastTNLInformation<'a>,
+        ) -> Self {
+            Self {
+                mbs_area_session_id: mbs_area_session_id.into(),
+                shared_ngu_multicast_tnl_information,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MBSSessionTNLInfo5GCItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MBSSessionTNLInfo5GCItem<'static> {
@@ -27789,6 +30076,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MBSSessionTNLInfoNGRANItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(mbs_area_session_id: impl Into<MBSAreaSessionID>) -> Self {
+            Self {
+                mbs_area_session_id: mbs_area_session_id.into(),
+                shared_ngu_unicast_tnl_information: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MBSSessionTNLInfoNGRANItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MBSSessionTNLInfoNGRANItem<'static> {
@@ -27976,6 +30271,19 @@ pub mod ngap_ies {
         pub mbs_up_failure_indication: MBSUPFailureIndication,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MBSUPFailureIndicationItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            mbs_area_session_id: impl Into<MBSAreaSessionID>,
+            mbs_up_failure_indication: MBSUPFailureIndication,
+        ) -> Self {
+            Self {
+                mbs_area_session_id: mbs_area_session_id.into(),
+                mbs_up_failure_indication,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MBSUPFailureIndicationItem {
         const NAME: &'static str = "MBS-UP-FailureIndicationItem";
     }
@@ -28066,6 +30374,17 @@ pub mod ngap_ies {
         pub mbs_area_session_id: Option<MBSAreaSessionID>,
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl MBSSessionFailedtoSetupItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(mbs_session_id: MBSSessionID, cause: impl Into<Cause>) -> Self {
+            Self {
+                mbs_session_id,
+                cause: cause.into(),
+                mbs_area_session_id: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for MBSSessionFailedtoSetupItem {
         const NAME: &'static str = "MBSSessionFailedtoSetupItem";
@@ -28169,6 +30488,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MBSSessionReleaseResponseTransfer<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                mbs_session_tnl_info_ngran: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MBSSessionReleaseResponseTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MBSSessionReleaseResponseTransfer<'static> {
@@ -28182,6 +30509,9 @@ pub mod ngap_ies {
     }
     impl AsnType for MBSSessionReleaseResponseTransfer<'_> {
         const NAME: &'static str = "MBSSessionReleaseResponseTransfer";
+    }
+    impl oxirush_aper::__Contained for MBSSessionReleaseResponseTransfer<'_> {
+        type Owned = MBSSessionReleaseResponseTransfer<'static>;
     }
     impl<'a> Decode<'a> for MBSSessionReleaseResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -28238,8 +30568,21 @@ pub mod ngap_ies {
         pub criticality_diagnostics: Option<CriticalityDiagnostics>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MBSSessionSetupOrModFailureTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cause: impl Into<Cause>) -> Self {
+            Self {
+                cause: cause.into(),
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MBSSessionSetupOrModFailureTransfer {
         const NAME: &'static str = "MBSSessionSetupOrModFailureTransfer";
+    }
+    impl oxirush_aper::__Contained for MBSSessionSetupOrModFailureTransfer {
+        type Owned = MBSSessionSetupOrModFailureTransfer;
     }
     impl<'a> Decode<'a> for MBSSessionSetupOrModFailureTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -28317,6 +30660,9 @@ pub mod ngap_ies {
     impl AsnType for MBSSessionSetupOrModRequestTransfer<'_> {
         const NAME: &'static str = "MBSSessionSetupOrModRequestTransfer";
     }
+    impl oxirush_aper::__Contained for MBSSessionSetupOrModRequestTransfer<'_> {
+        type Owned = MBSSessionSetupOrModRequestTransfer<'static>;
+    }
     impl<'a> Decode<'a> for MBSSessionSetupOrModRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
             let present = reader.bits(1)?;
@@ -28348,6 +30694,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MBSSessionSetupOrModResponseTransfer<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                mbs_session_tnl_info_ngran: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MBSSessionSetupOrModResponseTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MBSSessionSetupOrModResponseTransfer<'static> {
@@ -28361,6 +30715,9 @@ pub mod ngap_ies {
     }
     impl AsnType for MBSSessionSetupOrModResponseTransfer<'_> {
         const NAME: &'static str = "MBSSessionSetupOrModResponseTransfer";
+    }
+    impl oxirush_aper::__Contained for MBSSessionSetupOrModResponseTransfer<'_> {
+        type Owned = MBSSessionSetupOrModResponseTransfer<'static>;
     }
     impl<'a> Decode<'a> for MBSSessionSetupOrModResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -28418,6 +30775,18 @@ pub mod ngap_ies {
         pub associated_mbs_qos_flow_setup_request_list:
             Option<AssociatedMBSQosFlowSetupRequestList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl MBSSessionSetupRequestItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(mbs_session_id: MBSSessionID) -> Self {
+            Self {
+                mbs_session_id,
+                mbs_area_session_id: None,
+                associated_mbs_qos_flow_setup_request_list: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for MBSSessionSetupRequestItem {
         const NAME: &'static str = "MBSSessionSetupRequestItem";
@@ -28533,6 +30902,17 @@ pub mod ngap_ies {
         pub mbs_area_session_id: Option<MBSAreaSessionID>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MBSSessionSetupResponseItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(mbs_session_id: MBSSessionID) -> Self {
+            Self {
+                mbs_session_id,
+                mbs_area_session_id: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MBSSessionSetupResponseItem {
         const NAME: &'static str = "MBSSessionSetupResponseItem";
     }
@@ -28634,6 +31014,19 @@ pub mod ngap_ies {
             Option<AssociatedMBSQosFlowSetuporModifyRequestList>,
         pub mbs_qos_flow_to_release_list: Option<QosFlowListWithCause>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl MBSSessionSetuporModifyRequestItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(mbs_session_id: MBSSessionID) -> Self {
+            Self {
+                mbs_session_id,
+                mbs_area_session_id: None,
+                associated_mbs_qos_flow_setupor_modify_request_list: None,
+                mbs_qos_flow_to_release_list: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for MBSSessionSetuporModifyRequestItem {
         const NAME: &'static str = "MBSSessionSetuporModifyRequestItem";
@@ -28799,6 +31192,16 @@ pub mod ngap_ies {
         pub mbs_session_id: MBSSessionID,
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl MBSSessionToReleaseItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(mbs_session_id: MBSSessionID, cause: impl Into<Cause>) -> Self {
+            Self {
+                mbs_session_id,
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for MBSSessionToReleaseItem {
         const NAME: &'static str = "MBSSessionToReleaseItem";
@@ -28972,6 +31375,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MDTConfiguration<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                mdt_config_nr: None,
+                mdt_config_eutra: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MDTConfiguration<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MDTConfiguration<'static> {
@@ -29048,6 +31460,20 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MDTConfigurationEUTRA<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            mdt_activation: MDTActivation,
+            area_scope_of_mdt: impl Into<AreaScopeOfMDTEUTRA>,
+            mdt_mode: impl Into<MDTModeEutra<'a>>,
+        ) -> Self {
+            Self {
+                mdt_activation,
+                area_scope_of_mdt: area_scope_of_mdt.into(),
+                mdt_mode: mdt_mode.into(),
+                signalling_based_mdt_plmn_list: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MDTConfigurationEUTRA<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MDTConfigurationEUTRA<'static> {
@@ -29136,6 +31562,20 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MDTConfigurationNR<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            mdt_activation: MDTActivation,
+            area_scope_of_mdt: impl Into<AreaScopeOfMDTNR>,
+            mdt_mode_nr: impl Into<MDTModeNr<'a>>,
+        ) -> Self {
+            Self {
+                mdt_activation,
+                area_scope_of_mdt: area_scope_of_mdt.into(),
+                mdt_mode_nr: mdt_mode_nr.into(),
+                signalling_based_mdt_plmn_list: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MDTConfigurationNR<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MDTConfigurationNR<'static> {
@@ -29221,6 +31661,15 @@ pub mod ngap_ies {
     pub struct MDTLocationInfo {
         pub mdt_location_information: MDTLocationInformation,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl MDTLocationInfo {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(mdt_location_information: impl Into<MDTLocationInformation>) -> Self {
+            Self {
+                mdt_location_information: mdt_location_information.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for MDTLocationInfo {
         const NAME: &'static str = "MDT-Location-Info";
@@ -29309,6 +31758,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MDTCircle<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(reference_location: impl Into<Octets<'a>>, distance_radius: u16) -> Self {
+            Self {
+                reference_location: reference_location.into(),
+                distance_radius,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MDTCircle<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MDTCircle<'static> {
@@ -30146,6 +32603,17 @@ pub mod ngap_ies {
         pub tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MobileIABMTUserLocationInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(nr_cgi: NRCGI, tai: TAI) -> Self {
+            Self {
+                nr_cgi,
+                tai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MobileIABMTUserLocationInformation {
         const NAME: &'static str = "MobileIAB-MTUserLocationInformation";
     }
@@ -30298,6 +32766,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> MobilityRestrictionList<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(serving_plmn: impl Into<PLMNIdentity>) -> Self {
+            Self {
+                serving_plmn: serving_plmn.into(),
+                equivalent_plmns: None,
+                rat_restrictions: None,
+                forbidden_area_information: None,
+                service_area_information: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `MobilityRestrictionList<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> MobilityRestrictionList<'static> {
@@ -30444,6 +32923,18 @@ pub mod ngap_ies {
         pub ul_available_bitrate_report_thresholds: Option<AvailableBitrateReportThresholdList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MonitoringRequestonAvailableBitrate {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(monitoring_request: MonitoringRequest) -> Self {
+            Self {
+                monitoring_request,
+                dl_available_bitrate_report_thresholds: None,
+                ul_available_bitrate_report_thresholds: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MonitoringRequestonAvailableBitrate {
         const NAME: &'static str = "MonitoringRequestonAvailableBitrate";
     }
@@ -30522,6 +33013,15 @@ pub mod ngap_ies {
         pub mbs_area_tai_list: MBSAreaTAIList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MulticastGroupPagingArea {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(mbs_area_tai_list: impl Into<MBSAreaTAIList>) -> Self {
+            Self {
+                mbs_area_tai_list: mbs_area_tai_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MulticastGroupPagingArea {
         const NAME: &'static str = "MulticastGroupPagingArea";
     }
@@ -30567,6 +33067,17 @@ pub mod ngap_ies {
         pub multicast_group_paging_area: MulticastGroupPagingArea,
         pub ue_paging_list: Option<UEPagingList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl MulticastGroupPagingAreaItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(multicast_group_paging_area: MulticastGroupPagingArea) -> Self {
+            Self {
+                multicast_group_paging_area,
+                ue_paging_list: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for MulticastGroupPagingAreaItem {
         const NAME: &'static str = "MulticastGroupPagingAreaItem";
@@ -30664,8 +33175,21 @@ pub mod ngap_ies {
         pub mbs_session_id: MBSSessionID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MulticastSessionActivationRequestTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(mbs_session_id: MBSSessionID) -> Self {
+            Self {
+                mbs_session_id,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MulticastSessionActivationRequestTransfer {
         const NAME: &'static str = "MulticastSessionActivationRequestTransfer";
+    }
+    impl oxirush_aper::__Contained for MulticastSessionActivationRequestTransfer {
+        type Owned = MulticastSessionActivationRequestTransfer;
     }
     impl<'a> Decode<'a> for MulticastSessionActivationRequestTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -30711,8 +33235,21 @@ pub mod ngap_ies {
         pub mbs_session_id: MBSSessionID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl MulticastSessionDeactivationRequestTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(mbs_session_id: MBSSessionID) -> Self {
+            Self {
+                mbs_session_id,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for MulticastSessionDeactivationRequestTransfer {
         const NAME: &'static str = "MulticastSessionDeactivationRequestTransfer";
+    }
+    impl oxirush_aper::__Contained for MulticastSessionDeactivationRequestTransfer {
+        type Owned = MulticastSessionDeactivationRequestTransfer;
     }
     impl<'a> Decode<'a> for MulticastSessionDeactivationRequestTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -30777,6 +33314,9 @@ pub mod ngap_ies {
     }
     impl AsnType for MulticastSessionUpdateRequestTransfer<'_> {
         const NAME: &'static str = "MulticastSessionUpdateRequestTransfer";
+    }
+    impl oxirush_aper::__Contained for MulticastSessionUpdateRequestTransfer<'_> {
+        type Owned = MulticastSessionUpdateRequestTransfer<'static>;
     }
     impl<'a> Decode<'a> for MulticastSessionUpdateRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -31172,6 +33712,17 @@ pub mod ngap_ies {
         pub nb_iot_paging_time_window: Option<NBIoTPagingTimeWindow>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl NBIoTPagingEDRXInfo {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(nb_iot_paging_edrx_cycle: NBIoTPagingEDRXCycle) -> Self {
+            Self {
+                nb_iot_paging_edrx_cycle,
+                nb_iot_paging_time_window: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for NBIoTPagingEDRXInfo {
         const NAME: &'static str = "NB-IoT-Paging-eDRXInfo";
     }
@@ -31307,6 +33858,15 @@ pub mod ngap_ies {
     pub struct NGAPIESupportInformationRequestItem {
         pub ngap_protocol_ie_id: ProtocolIEID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NGAPIESupportInformationRequestItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ngap_protocol_ie_id: impl Into<ProtocolIEID>) -> Self {
+            Self {
+                ngap_protocol_ie_id: ngap_protocol_ie_id.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for NGAPIESupportInformationRequestItem {
         const NAME: &'static str = "NGAPIESupportInformationRequestItem";
@@ -31458,6 +34018,21 @@ pub mod ngap_ies {
         pub ngap_protocol_ie_presence_info:
             NGAPIESupportInformationResponseItemNgapProtocolIEPresenceInfo,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NGAPIESupportInformationResponseItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            ngap_protocol_ie_id: impl Into<ProtocolIEID>,
+            ngap_protocol_ie_support_info: NGAPIESupportInformationResponseItemNgapProtocolIESupportInfo,
+            ngap_protocol_ie_presence_info: NGAPIESupportInformationResponseItemNgapProtocolIEPresenceInfo,
+        ) -> Self {
+            Self {
+                ngap_protocol_ie_id: ngap_protocol_ie_id.into(),
+                ngap_protocol_ie_support_info,
+                ngap_protocol_ie_presence_info,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for NGAPIESupportInformationResponseItem {
         const NAME: &'static str = "NGAPIESupportInformationResponseItem";
@@ -31616,6 +34191,22 @@ pub mod ngap_ies {
         pub ngran_radio_resource_status: Option<NGRANRadioResourceStatus>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl NGRANCellReportItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            ngran_cgi: impl Into<NGRANCGI>,
+            ngran_composite_available_capacity_group: EUTRANCompositeAvailableCapacityGroup,
+        ) -> Self {
+            Self {
+                ngran_cgi: ngran_cgi.into(),
+                ngran_composite_available_capacity_group,
+                ngran_number_of_active_ues: None,
+                ngran_noof_rrc_connections: None,
+                ngran_radio_resource_status: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for NGRANCellReportItem {
         const NAME: &'static str = "NGRAN-CellReportItem";
     }
@@ -31752,6 +34343,15 @@ pub mod ngap_ies {
     pub struct NGRANCellToReportItem {
         pub ngran_cgi: NGRANCGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NGRANCellToReportItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ngran_cgi: impl Into<NGRANCGI>) -> Self {
+            Self {
+                ngran_cgi: ngran_cgi.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for NGRANCellToReportItem {
         const NAME: &'static str = "NGRAN-CellToReportItem";
@@ -31987,6 +34587,15 @@ pub mod ngap_ies {
         pub ngran_cell_report_list: NGRANCellReportList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl NGRANReportingStatusIEs {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ngran_cell_report_list: impl Into<NGRANCellReportList>) -> Self {
+            Self {
+                ngran_cell_report_list: ngran_cell_report_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for NGRANReportingStatusIEs {
         const NAME: &'static str = "NGRAN-ReportingStatusIEs";
     }
@@ -32031,6 +34640,15 @@ pub mod ngap_ies {
     pub struct NGRANReportingSystemIEs {
         pub ngran_cell_to_report_list: NGRANCellToReportList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NGRANReportingSystemIEs {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ngran_cell_to_report_list: impl Into<NGRANCellToReportList>) -> Self {
+            Self {
+                ngran_cell_to_report_list: ngran_cell_to_report_list.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for NGRANReportingSystemIEs {
         const NAME: &'static str = "NGRAN-ReportingSystemIEs";
@@ -32079,6 +34697,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> NGRANTNLAssociationToRemoveItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            tnl_association_transport_layer_address: impl Into<CPTransportLayerInformation<'a>>,
+        ) -> Self {
+            Self {
+                tnl_association_transport_layer_address: tnl_association_transport_layer_address
+                    .into(),
+                tnl_association_transport_layer_address_amf: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `NGRANTNLAssociationToRemoveItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> NGRANTNLAssociationToRemoveItem<'static> {
@@ -32542,6 +35171,17 @@ pub mod ngap_ies {
         pub aerial_controller_ue: Option<NRA2XServicesAuthorizedAerialControllerUE>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl NRA2XServicesAuthorized {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                aerial_ue: None,
+                aerial_controller_ue: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for NRA2XServicesAuthorized {
         const NAME: &'static str = "NR-A2X-ServicesAuthorized";
     }
@@ -32612,6 +35252,19 @@ pub mod ngap_ies {
         pub plmn_identity: PLMNIdentity,
         pub nr_cell_identity: NRCellIdentity,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NRCGI {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            nr_cell_identity: impl Into<NRCellIdentity>,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                nr_cell_identity: nr_cell_identity.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for NRCGI {
         const NAME: &'static str = "NR-CGI";
@@ -32820,6 +35473,20 @@ pub mod ngap_ies {
         pub nr_paging_long_edrx_cycle_for_rrc_inactive: NRPagingLongEDRXCycleForRRCINACTIVE,
         pub nr_paging_time_window_for_rrc_inactive: NRPagingTimeWindowForRRCINACTIVE,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NRPagingLongEDRXInformationForRRCINACTIVE {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            nr_paging_long_edrx_cycle_for_rrc_inactive: NRPagingLongEDRXCycleForRRCINACTIVE,
+            nr_paging_time_window_for_rrc_inactive: NRPagingTimeWindowForRRCINACTIVE,
+        ) -> Self {
+            Self {
+                nr_paging_long_edrx_cycle_for_rrc_inactive,
+                nr_paging_time_window_for_rrc_inactive,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for NRPagingLongEDRXInformationForRRCINACTIVE {
         const NAME: &'static str = "NR-Paging-Long-eDRX-Information-for-RRC-INACTIVE";
@@ -33124,6 +35791,17 @@ pub mod ngap_ies {
         pub nr_paging_time_window: Option<NRPagingTimeWindow>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl NRPagingeDRXInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(nr_paging_edrx_cycle: NRPagingEDRXCycle) -> Self {
+            Self {
+                nr_paging_edrx_cycle,
+                nr_paging_time_window: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for NRPagingeDRXInformation {
         const NAME: &'static str = "NR-PagingeDRXInformation";
     }
@@ -33325,6 +36003,15 @@ pub mod ngap_ies {
         pub nr_frequency_band: NRFrequencyBand,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl NRFrequencyBandItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(nr_frequency_band: impl Into<NRFrequencyBand>) -> Self {
+            Self {
+                nr_frequency_band: nr_frequency_band.into(),
+                ie_extension: None,
+            }
+        }
+    }
     impl AsnType for NRFrequencyBandItem {
         const NAME: &'static str = "NRFrequencyBandItem";
     }
@@ -33370,6 +36057,19 @@ pub mod ngap_ies {
         pub nr_arfcn: NRARFCN,
         pub frequency_band_list: NRFrequencyBandList,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NRFrequencyInfo {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            nr_arfcn: impl Into<NRARFCN>,
+            frequency_band_list: impl Into<NRFrequencyBandList>,
+        ) -> Self {
+            Self {
+                nr_arfcn: nr_arfcn.into(),
+                frequency_band_list: frequency_band_list.into(),
+                ie_extension: None,
+            }
+        }
     }
     impl AsnType for NRFrequencyInfo {
         const NAME: &'static str = "NRFrequencyInfo";
@@ -33472,6 +36172,20 @@ pub mod ngap_ies {
         pub tac_list_in_nr_ntn: TACListInNRNTN,
         pub ue_location_derived_tac_in_nr_ntn: Option<TAC>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NRNTNTAIInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            serving_plmn: impl Into<PLMNIdentity>,
+            tac_list_in_nr_ntn: impl Into<TACListInNRNTN>,
+        ) -> Self {
+            Self {
+                serving_plmn: serving_plmn.into(),
+                tac_list_in_nr_ntn: tac_list_in_nr_ntn.into(),
+                ue_location_derived_tac_in_nr_ntn: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for NRNTNTAIInformation {
         const NAME: &'static str = "NRNTNTAIInformation";
@@ -33642,6 +36356,16 @@ pub mod ngap_ies {
         pub ue_sidelink_aggregate_maximum_bit_rate: BitRate,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl NRUESidelinkAggregateMaximumBitrate {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ue_sidelink_aggregate_maximum_bit_rate: impl Into<BitRate>) -> Self {
+            Self {
+                ue_sidelink_aggregate_maximum_bit_rate: ue_sidelink_aggregate_maximum_bit_rate
+                    .into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for NRUESidelinkAggregateMaximumBitrate {
         const NAME: &'static str = "NRUESidelinkAggregateMaximumBitrate";
     }
@@ -33687,6 +36411,17 @@ pub mod ngap_ies {
         pub vehicle_ue: Option<VehicleUE>,
         pub pedestrian_ue: Option<PedestrianUE>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NRV2XServicesAuthorized {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                vehicle_ue: None,
+                pedestrian_ue: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for NRV2XServicesAuthorized {
         const NAME: &'static str = "NRV2XServicesAuthorized";
@@ -34030,6 +36765,15 @@ pub mod ngap_ies {
         pub network_slice_listfor_mdt: NetworkSliceListforMDT,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl NetworkSliceAreaScopeofMDT {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(network_slice_listfor_mdt: impl Into<NetworkSliceListforMDT>) -> Self {
+            Self {
+                network_slice_listfor_mdt: network_slice_listfor_mdt.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for NetworkSliceAreaScopeofMDT {
         const NAME: &'static str = "NetworkSliceAreaScopeofMDT";
     }
@@ -34075,6 +36819,19 @@ pub mod ngap_ies {
         pub plmn_id: PLMNIdentity,
         pub slice_mdt_list: SliceMDTList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NetworkSliceItemforMDT {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_id: impl Into<PLMNIdentity>,
+            slice_mdt_list: impl Into<SliceMDTList>,
+        ) -> Self {
+            Self {
+                plmn_id: plmn_id.into(),
+                slice_mdt_list: slice_mdt_list.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for NetworkSliceItemforMDT {
         const NAME: &'static str = "NetworkSliceItemforMDT";
@@ -34343,6 +37100,18 @@ pub mod ngap_ies {
         pub maximum_data_burst_volume: Option<MaximumDataBurstVolume>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl NonDynamic5QIDescriptor {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(five_qi: impl Into<FiveQI>) -> Self {
+            Self {
+                five_qi: five_qi.into(),
+                priority_level_qos: None,
+                averaging_window: None,
+                maximum_data_burst_volume: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for NonDynamic5QIDescriptor {
         const NAME: &'static str = "NonDynamic5QIDescriptor";
     }
@@ -34534,6 +37303,19 @@ pub mod ngap_ies {
         pub ngran_cgi: NGRANCGI,
         pub notify_flag: NotificationCellItemNotifyFlag,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl NotificationCellItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            ngran_cgi: impl Into<NGRANCGI>,
+            notify_flag: NotificationCellItemNotifyFlag,
+        ) -> Self {
+            Self {
+                ngran_cgi: ngran_cgi.into(),
+                notify_flag,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for NotificationCellItem {
         const NAME: &'static str = "NotificationCell-Item";
@@ -34901,6 +37683,17 @@ pub mod ngap_ies {
         pub slice_traffic_load_reduction_indication: Option<TrafficLoadReductionIndication>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl OverloadStartNSSAIItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(slice_overload_list: impl Into<SliceOverloadList>) -> Self {
+            Self {
+                slice_overload_list: slice_overload_list.into(),
+                slice_overload_response: None,
+                slice_traffic_load_reduction_indication: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for OverloadStartNSSAIItem {
         const NAME: &'static str = "OverloadStartNSSAIItem";
     }
@@ -35071,6 +37864,17 @@ pub mod ngap_ies {
         pub range: Option<Range>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PC5QoSFlowItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(pqi: impl Into<FiveQI>) -> Self {
+            Self {
+                pqi: pqi.into(),
+                pc5_flow_bit_rates: None,
+                range: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PC5QoSFlowItem {
         const NAME: &'static str = "PC5QoSFlowItem";
     }
@@ -35176,6 +37980,16 @@ pub mod ngap_ies {
         pub pc5_qos_flow_list: PC5QoSFlowList,
         pub pc5_link_aggregate_bit_rates: Option<BitRate>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl PC5QoSParameters {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(pc5_qos_flow_list: impl Into<PC5QoSFlowList>) -> Self {
+            Self {
+                pc5_qos_flow_list: pc5_qos_flow_list.into(),
+                pc5_link_aggregate_bit_rates: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for PC5QoSParameters {
         const NAME: &'static str = "PC5QoSParameters";
@@ -35327,6 +38141,19 @@ pub mod ngap_ies {
         pub pdu_session_id: PDUSessionID,
         pub paging_policy_differentiation_list: PagingPolicyDifferentiationList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl PDUSessionForPagingItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            paging_policy_differentiation_list: impl Into<PagingPolicyDifferentiationList>,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                paging_policy_differentiation_list: paging_policy_differentiation_list.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for PDUSessionForPagingItem {
         const NAME: &'static str = "PDUSessionForPagingItem";
@@ -35486,6 +38313,15 @@ pub mod ngap_ies {
         pub pdu_session_id: PDUSessionID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionListMTCommHReqItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(pdu_session_id: impl Into<PDUSessionID>) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionListMTCommHReqItem {
         const NAME: &'static str = "PDUSessionListMTCommHReq-Item";
     }
@@ -35559,11 +38395,24 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceAdmittedItem<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`HandoverRequestAcknowledgeTransfer`].
-        pub handover_request_acknowledge_transfer: Octets<'a>,
+        pub handover_request_acknowledge_transfer:
+            Containing<'a, HandoverRequestAcknowledgeTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceAdmittedItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            handover_request_acknowledge_transfer: impl Into<
+                Containing<'a, HandoverRequestAcknowledgeTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                handover_request_acknowledge_transfer: handover_request_acknowledge_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceAdmittedItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceAdmittedItem<'static> {
@@ -35584,9 +38433,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let handover_request_acknowledge_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("handover_request_acknowledge_transfer"))?;
+            let handover_request_acknowledge_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("handover_request_acknowledge_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceAdmittedItem);
@@ -35678,11 +38529,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceFailedToModifyItemModCfm<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceModifyIndicationUnsuccessfulTransfer`].
-        pub pdu_session_resource_modify_indication_unsuccessful_transfer: Octets<'a>,
+        pub pdu_session_resource_modify_indication_unsuccessful_transfer:
+            Containing<'a, PDUSessionResourceModifyIndicationUnsuccessfulTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceFailedToModifyItemModCfm<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_modify_indication_unsuccessful_transfer: impl Into<
+                Containing<'a, PDUSessionResourceModifyIndicationUnsuccessfulTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_modify_indication_unsuccessful_transfer:
+                    pdu_session_resource_modify_indication_unsuccessful_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceFailedToModifyItemModCfm<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceFailedToModifyItemModCfm<'static> {
@@ -35704,9 +38569,9 @@ pub mod ngap_ies {
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_modify_indication_unsuccessful_transfer =
-                reader.octet_string(0, UNBOUNDED, false).map_err(in_field(
+                Containing::from(reader.octet_string(0, UNBOUNDED, false).map_err(in_field(
                     "pdu_session_resource_modify_indication_unsuccessful_transfer",
-                ))?;
+                ))?);
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(
@@ -35755,11 +38620,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceFailedToModifyItemModRes<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceModifyUnsuccessfulTransfer`].
-        pub pdu_session_resource_modify_unsuccessful_transfer: Octets<'a>,
+        pub pdu_session_resource_modify_unsuccessful_transfer:
+            Containing<'a, PDUSessionResourceModifyUnsuccessfulTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceFailedToModifyItemModRes<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_modify_unsuccessful_transfer: impl Into<
+                Containing<'a, PDUSessionResourceModifyUnsuccessfulTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_modify_unsuccessful_transfer:
+                    pdu_session_resource_modify_unsuccessful_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceFailedToModifyItemModRes<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceFailedToModifyItemModRes<'static> {
@@ -35781,9 +38660,9 @@ pub mod ngap_ies {
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let pdu_session_resource_modify_unsuccessful_transfer =
-                reader.octet_string(0, UNBOUNDED, false).map_err(in_field(
+                Containing::from(reader.octet_string(0, UNBOUNDED, false).map_err(in_field(
                     "pdu_session_resource_modify_unsuccessful_transfer",
-                ))?;
+                ))?);
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(
@@ -35941,6 +38820,16 @@ pub mod ngap_ies {
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionResourceFailedToResumeItemRESReq {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(pdu_session_id: impl Into<PDUSessionID>, cause: impl Into<Cause>) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionResourceFailedToResumeItemRESReq {
         const NAME: &'static str = "PDUSessionResourceFailedToResumeItemRESReq";
     }
@@ -35991,6 +38880,16 @@ pub mod ngap_ies {
         pub pdu_session_id: PDUSessionID,
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl PDUSessionResourceFailedToResumeItemRESRes {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(pdu_session_id: impl Into<PDUSessionID>, cause: impl Into<Cause>) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for PDUSessionResourceFailedToResumeItemRESRes {
         const NAME: &'static str = "PDUSessionResourceFailedToResumeItemRESRes";
@@ -36128,11 +39027,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceFailedToSetupItemCxtFail<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceSetupUnsuccessfulTransfer`].
-        pub pdu_session_resource_setup_unsuccessful_transfer: Octets<'a>,
+        pub pdu_session_resource_setup_unsuccessful_transfer:
+            Containing<'a, PDUSessionResourceSetupUnsuccessfulTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceFailedToSetupItemCxtFail<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_setup_unsuccessful_transfer: impl Into<
+                Containing<'a, PDUSessionResourceSetupUnsuccessfulTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_setup_unsuccessful_transfer:
+                    pdu_session_resource_setup_unsuccessful_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceFailedToSetupItemCxtFail<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceFailedToSetupItemCxtFail<'static> {
@@ -36153,9 +39066,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_setup_unsuccessful_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_setup_unsuccessful_transfer"))?;
+            let pdu_session_resource_setup_unsuccessful_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_setup_unsuccessful_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(
@@ -36202,11 +39117,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceFailedToSetupItemCxtRes<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceSetupUnsuccessfulTransfer`].
-        pub pdu_session_resource_setup_unsuccessful_transfer: Octets<'a>,
+        pub pdu_session_resource_setup_unsuccessful_transfer:
+            Containing<'a, PDUSessionResourceSetupUnsuccessfulTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceFailedToSetupItemCxtRes<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_setup_unsuccessful_transfer: impl Into<
+                Containing<'a, PDUSessionResourceSetupUnsuccessfulTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_setup_unsuccessful_transfer:
+                    pdu_session_resource_setup_unsuccessful_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceFailedToSetupItemCxtRes<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceFailedToSetupItemCxtRes<'static> {
@@ -36227,9 +39156,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_setup_unsuccessful_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_setup_unsuccessful_transfer"))?;
+            let pdu_session_resource_setup_unsuccessful_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_setup_unsuccessful_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(
@@ -36276,11 +39207,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceFailedToSetupItemHOAck<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`HandoverResourceAllocationUnsuccessfulTransfer`].
-        pub handover_resource_allocation_unsuccessful_transfer: Octets<'a>,
+        pub handover_resource_allocation_unsuccessful_transfer:
+            Containing<'a, HandoverResourceAllocationUnsuccessfulTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceFailedToSetupItemHOAck<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            handover_resource_allocation_unsuccessful_transfer: impl Into<
+                Containing<'a, HandoverResourceAllocationUnsuccessfulTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                handover_resource_allocation_unsuccessful_transfer:
+                    handover_resource_allocation_unsuccessful_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceFailedToSetupItemHOAck<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceFailedToSetupItemHOAck<'static> {
@@ -36302,9 +39247,9 @@ pub mod ngap_ies {
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let handover_resource_allocation_unsuccessful_transfer =
-                reader.octet_string(0, UNBOUNDED, false).map_err(in_field(
+                Containing::from(reader.octet_string(0, UNBOUNDED, false).map_err(in_field(
                     "handover_resource_allocation_unsuccessful_transfer",
-                ))?;
+                ))?);
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader
@@ -36352,11 +39297,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceFailedToSetupItemPSReq<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PathSwitchRequestSetupFailedTransfer`].
-        pub path_switch_request_setup_failed_transfer: Octets<'a>,
+        pub path_switch_request_setup_failed_transfer:
+            Containing<'a, PathSwitchRequestSetupFailedTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceFailedToSetupItemPSReq<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            path_switch_request_setup_failed_transfer: impl Into<
+                Containing<'a, PathSwitchRequestSetupFailedTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                path_switch_request_setup_failed_transfer:
+                    path_switch_request_setup_failed_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceFailedToSetupItemPSReq<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceFailedToSetupItemPSReq<'static> {
@@ -36377,9 +39336,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let path_switch_request_setup_failed_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("path_switch_request_setup_failed_transfer"))?;
+            let path_switch_request_setup_failed_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("path_switch_request_setup_failed_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader
@@ -36425,11 +39386,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceFailedToSetupItemSURes<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceSetupUnsuccessfulTransfer`].
-        pub pdu_session_resource_setup_unsuccessful_transfer: Octets<'a>,
+        pub pdu_session_resource_setup_unsuccessful_transfer:
+            Containing<'a, PDUSessionResourceSetupUnsuccessfulTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceFailedToSetupItemSURes<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_setup_unsuccessful_transfer: impl Into<
+                Containing<'a, PDUSessionResourceSetupUnsuccessfulTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_setup_unsuccessful_transfer:
+                    pdu_session_resource_setup_unsuccessful_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceFailedToSetupItemSURes<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceFailedToSetupItemSURes<'static> {
@@ -36450,9 +39425,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_setup_unsuccessful_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_setup_unsuccessful_transfer"))?;
+            let pdu_session_resource_setup_unsuccessful_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_setup_unsuccessful_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader
@@ -36763,11 +39740,21 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceHandoverItem<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`HandoverCommandTransfer`].
-        pub handover_command_transfer: Octets<'a>,
+        pub handover_command_transfer: Containing<'a, HandoverCommandTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceHandoverItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            handover_command_transfer: impl Into<Containing<'a, HandoverCommandTransfer<'a>>>,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                handover_command_transfer: handover_command_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceHandoverItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceHandoverItem<'static> {
@@ -36786,9 +39773,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let handover_command_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("handover_command_transfer"))?;
+            let handover_command_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("handover_command_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceHandoverItem);
@@ -36878,6 +39867,20 @@ pub mod ngap_ies {
         pub qos_flow_information_list: QosFlowInformationList,
         pub drbs_to_qos_flows_mapping_list: Option<DRBsToQosFlowsMappingList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl PDUSessionResourceInformationItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            qos_flow_information_list: impl Into<QosFlowInformationList>,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                qos_flow_information_list: qos_flow_information_list.into(),
+                drbs_to_qos_flows_mapping_list: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for PDUSessionResourceInformationItem {
         const NAME: &'static str = "PDUSessionResourceInformationItem";
@@ -36986,6 +39989,15 @@ pub mod ngap_ies {
         pub pdu_session_id: PDUSessionID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionResourceItemCxtRelCpl {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(pdu_session_id: impl Into<PDUSessionID>) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionResourceItemCxtRelCpl {
         const NAME: &'static str = "PDUSessionResourceItemCxtRelCpl";
     }
@@ -37031,6 +40043,15 @@ pub mod ngap_ies {
         pub pdu_session_id: PDUSessionID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionResourceItemCxtRelReq {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(pdu_session_id: impl Into<PDUSessionID>) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionResourceItemCxtRelReq {
         const NAME: &'static str = "PDUSessionResourceItemCxtRelReq";
     }
@@ -37074,11 +40095,21 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceItemHORqd<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`HandoverRequiredTransfer`].
-        pub handover_required_transfer: Octets<'a>,
+        pub handover_required_transfer: Containing<'a, HandoverRequiredTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceItemHORqd<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            handover_required_transfer: impl Into<Containing<'a, HandoverRequiredTransfer>>,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                handover_required_transfer: handover_required_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceItemHORqd<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceItemHORqd<'static> {
@@ -37097,9 +40128,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let handover_required_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("handover_required_transfer"))?;
+            let handover_required_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("handover_required_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceItemHORqd);
@@ -37266,6 +40299,19 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceModifyConfirmTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            qos_flow_modify_confirm_list: impl Into<QosFlowModifyConfirmList>,
+            ul_ngu_up_tnl_information: impl Into<UPTransportLayerInformation<'a>>,
+        ) -> Self {
+            Self {
+                qos_flow_modify_confirm_list: qos_flow_modify_confirm_list.into(),
+                ul_ngu_up_tnl_information: ul_ngu_up_tnl_information.into(),
+                additional_ng_u_up_tnl_information: None,
+                qos_flow_failed_to_modify_list: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceModifyConfirmTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceModifyConfirmTransfer<'static> {
@@ -37282,6 +40328,9 @@ pub mod ngap_ies {
     }
     impl AsnType for PDUSessionResourceModifyConfirmTransfer<'_> {
         const NAME: &'static str = "PDUSessionResourceModifyConfirmTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceModifyConfirmTransfer<'_> {
+        type Owned = PDUSessionResourceModifyConfirmTransfer<'static>;
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyConfirmTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -37367,6 +40416,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceModifyIndicationTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(dl_qos_flow_per_tnl_information: QosFlowPerTNLInformation<'a>) -> Self {
+            Self {
+                dl_qos_flow_per_tnl_information,
+                additional_dl_qos_flow_per_tnl_information: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceModifyIndicationTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceModifyIndicationTransfer<'static> {
@@ -37381,6 +40439,9 @@ pub mod ngap_ies {
     }
     impl AsnType for PDUSessionResourceModifyIndicationTransfer<'_> {
         const NAME: &'static str = "PDUSessionResourceModifyIndicationTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceModifyIndicationTransfer<'_> {
+        type Owned = PDUSessionResourceModifyIndicationTransfer<'static>;
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyIndicationTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -37444,8 +40505,20 @@ pub mod ngap_ies {
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionResourceModifyIndicationUnsuccessfulTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cause: impl Into<Cause>) -> Self {
+            Self {
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionResourceModifyIndicationUnsuccessfulTransfer {
         const NAME: &'static str = "PDUSessionResourceModifyIndicationUnsuccessfulTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceModifyIndicationUnsuccessfulTransfer {
+        type Owned = PDUSessionResourceModifyIndicationUnsuccessfulTransfer;
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyIndicationUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -37486,11 +40559,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceModifyItemModCfm<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceModifyConfirmTransfer`].
-        pub pdu_session_resource_modify_confirm_transfer: Octets<'a>,
+        pub pdu_session_resource_modify_confirm_transfer:
+            Containing<'a, PDUSessionResourceModifyConfirmTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceModifyItemModCfm<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_modify_confirm_transfer: impl Into<
+                Containing<'a, PDUSessionResourceModifyConfirmTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_modify_confirm_transfer:
+                    pdu_session_resource_modify_confirm_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceModifyItemModCfm<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceModifyItemModCfm<'static> {
@@ -37511,9 +40598,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_modify_confirm_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_modify_confirm_transfer"))?;
+            let pdu_session_resource_modify_confirm_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_modify_confirm_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceModifyItemModCfm);
@@ -37558,11 +40647,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceModifyItemModInd<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceModifyIndicationTransfer`].
-        pub pdu_session_resource_modify_indication_transfer: Octets<'a>,
+        pub pdu_session_resource_modify_indication_transfer:
+            Containing<'a, PDUSessionResourceModifyIndicationTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceModifyItemModInd<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_modify_indication_transfer: impl Into<
+                Containing<'a, PDUSessionResourceModifyIndicationTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_modify_indication_transfer:
+                    pdu_session_resource_modify_indication_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceModifyItemModInd<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceModifyItemModInd<'static> {
@@ -37583,9 +40686,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_modify_indication_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_modify_indication_transfer"))?;
+            let pdu_session_resource_modify_indication_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_modify_indication_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceModifyItemModInd);
@@ -37631,11 +40736,26 @@ pub mod ngap_ies {
     pub struct PDUSessionResourceModifyItemModReq<'a> {
         pub pdu_session_id: PDUSessionID,
         pub nas_pdu: Option<NASPDU<'a>>,
-        /// The octets of a [`PDUSessionResourceModifyRequestTransfer`].
-        pub pdu_session_resource_modify_request_transfer: Octets<'a>,
+        pub pdu_session_resource_modify_request_transfer:
+            Containing<'a, PDUSessionResourceModifyRequestTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceModifyItemModReq<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_modify_request_transfer: impl Into<
+                Containing<'a, PDUSessionResourceModifyRequestTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_modify_request_transfer:
+                    pdu_session_resource_modify_request_transfer.into(),
+                nas_pdu: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceModifyItemModReq<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceModifyItemModReq<'static> {
@@ -37662,9 +40782,11 @@ pub mod ngap_ies {
             } else {
                 None
             };
-            let pdu_session_resource_modify_request_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_modify_request_transfer"))?;
+            let pdu_session_resource_modify_request_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_modify_request_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceModifyItemModReq);
@@ -37716,11 +40838,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceModifyItemModRes<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceModifyResponseTransfer`].
-        pub pdu_session_resource_modify_response_transfer: Octets<'a>,
+        pub pdu_session_resource_modify_response_transfer:
+            Containing<'a, PDUSessionResourceModifyResponseTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceModifyItemModRes<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_modify_response_transfer: impl Into<
+                Containing<'a, PDUSessionResourceModifyResponseTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_modify_response_transfer:
+                    pdu_session_resource_modify_response_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceModifyItemModRes<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceModifyItemModRes<'static> {
@@ -37741,9 +40877,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_modify_response_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_modify_response_transfer"))?;
+            let pdu_session_resource_modify_response_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_modify_response_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceModifyItemModRes);
@@ -38030,6 +41168,9 @@ pub mod ngap_ies {
     impl AsnType for PDUSessionResourceModifyRequestTransfer<'_> {
         const NAME: &'static str = "PDUSessionResourceModifyRequestTransfer";
     }
+    impl oxirush_aper::__Contained for PDUSessionResourceModifyRequestTransfer<'_> {
+        type Owned = PDUSessionResourceModifyRequestTransfer<'static>;
+    }
     impl<'a> Decode<'a> for PDUSessionResourceModifyRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
             let present = reader.bits(1)?;
@@ -38065,6 +41206,18 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceModifyResponseTransfer<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                dl_ngu_up_tnl_information: None,
+                ul_ngu_up_tnl_information: None,
+                qos_flow_add_or_modify_response_list: None,
+                additional_dl_qos_flow_per_tnl_information: None,
+                qos_flow_failed_to_add_or_modify_list: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceModifyResponseTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceModifyResponseTransfer<'static> {
@@ -38086,6 +41239,9 @@ pub mod ngap_ies {
     }
     impl AsnType for PDUSessionResourceModifyResponseTransfer<'_> {
         const NAME: &'static str = "PDUSessionResourceModifyResponseTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceModifyResponseTransfer<'_> {
+        type Owned = PDUSessionResourceModifyResponseTransfer<'static>;
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -38203,8 +41359,21 @@ pub mod ngap_ies {
         pub criticality_diagnostics: Option<CriticalityDiagnostics>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionResourceModifyUnsuccessfulTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cause: impl Into<Cause>) -> Self {
+            Self {
+                cause: cause.into(),
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionResourceModifyUnsuccessfulTransfer {
         const NAME: &'static str = "PDUSessionResourceModifyUnsuccessfulTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceModifyUnsuccessfulTransfer {
+        type Owned = PDUSessionResourceModifyUnsuccessfulTransfer;
     }
     impl<'a> Decode<'a> for PDUSessionResourceModifyUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -38263,11 +41432,23 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceNotifyItem<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceNotifyTransfer`].
-        pub pdu_session_resource_notify_transfer: Octets<'a>,
+        pub pdu_session_resource_notify_transfer: Containing<'a, PDUSessionResourceNotifyTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceNotifyItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_notify_transfer: impl Into<
+                Containing<'a, PDUSessionResourceNotifyTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_notify_transfer: pdu_session_resource_notify_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceNotifyItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceNotifyItem<'static> {
@@ -38288,9 +41469,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_notify_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_notify_transfer"))?;
+            let pdu_session_resource_notify_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_notify_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceNotifyItem);
@@ -38382,8 +41565,20 @@ pub mod ngap_ies {
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionResourceNotifyReleasedTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cause: impl Into<Cause>) -> Self {
+            Self {
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionResourceNotifyReleasedTransfer {
         const NAME: &'static str = "PDUSessionResourceNotifyReleasedTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceNotifyReleasedTransfer {
+        type Owned = PDUSessionResourceNotifyReleasedTransfer;
     }
     impl<'a> Decode<'a> for PDUSessionResourceNotifyReleasedTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -38426,8 +41621,22 @@ pub mod ngap_ies {
         pub qos_flow_released_list: Option<QosFlowListWithCause>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionResourceNotifyTransfer {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                qos_flow_notify_list: None,
+                qos_flow_released_list: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionResourceNotifyTransfer {
         const NAME: &'static str = "PDUSessionResourceNotifyTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceNotifyTransfer {
+        type Owned = PDUSessionResourceNotifyTransfer;
     }
     impl<'a> Decode<'a> for PDUSessionResourceNotifyTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -38495,8 +41704,20 @@ pub mod ngap_ies {
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionResourceReleaseCommandTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cause: impl Into<Cause>) -> Self {
+            Self {
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionResourceReleaseCommandTransfer {
         const NAME: &'static str = "PDUSessionResourceReleaseCommandTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceReleaseCommandTransfer {
+        type Owned = PDUSessionResourceReleaseCommandTransfer;
     }
     impl<'a> Decode<'a> for PDUSessionResourceReleaseCommandTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -38537,8 +41758,20 @@ pub mod ngap_ies {
     pub struct PDUSessionResourceReleaseResponseTransfer {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionResourceReleaseResponseTransfer {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionResourceReleaseResponseTransfer {
         const NAME: &'static str = "PDUSessionResourceReleaseResponseTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceReleaseResponseTransfer {
+        type Owned = PDUSessionResourceReleaseResponseTransfer;
     }
     impl<'a> Decode<'a> for PDUSessionResourceReleaseResponseTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -38574,11 +41807,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceReleasedItemNot<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceNotifyReleasedTransfer`].
-        pub pdu_session_resource_notify_released_transfer: Octets<'a>,
+        pub pdu_session_resource_notify_released_transfer:
+            Containing<'a, PDUSessionResourceNotifyReleasedTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceReleasedItemNot<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_notify_released_transfer: impl Into<
+                Containing<'a, PDUSessionResourceNotifyReleasedTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_notify_released_transfer:
+                    pdu_session_resource_notify_released_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceReleasedItemNot<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceReleasedItemNot<'static> {
@@ -38599,9 +41846,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_notify_released_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_notify_released_transfer"))?;
+            let pdu_session_resource_notify_released_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_notify_released_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceReleasedItemNot);
@@ -38646,11 +41895,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceReleasedItemPSAck<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PathSwitchRequestUnsuccessfulTransfer`].
-        pub path_switch_request_unsuccessful_transfer: Octets<'a>,
+        pub path_switch_request_unsuccessful_transfer:
+            Containing<'a, PathSwitchRequestUnsuccessfulTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceReleasedItemPSAck<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            path_switch_request_unsuccessful_transfer: impl Into<
+                Containing<'a, PathSwitchRequestUnsuccessfulTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                path_switch_request_unsuccessful_transfer:
+                    path_switch_request_unsuccessful_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceReleasedItemPSAck<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceReleasedItemPSAck<'static> {
@@ -38671,9 +41934,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let path_switch_request_unsuccessful_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("path_switch_request_unsuccessful_transfer"))?;
+            let path_switch_request_unsuccessful_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("path_switch_request_unsuccessful_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceReleasedItemPSAck);
@@ -38718,11 +41983,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceReleasedItemPSFail<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PathSwitchRequestUnsuccessfulTransfer`].
-        pub path_switch_request_unsuccessful_transfer: Octets<'a>,
+        pub path_switch_request_unsuccessful_transfer:
+            Containing<'a, PathSwitchRequestUnsuccessfulTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceReleasedItemPSFail<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            path_switch_request_unsuccessful_transfer: impl Into<
+                Containing<'a, PathSwitchRequestUnsuccessfulTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                path_switch_request_unsuccessful_transfer:
+                    path_switch_request_unsuccessful_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceReleasedItemPSFail<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceReleasedItemPSFail<'static> {
@@ -38743,9 +42022,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let path_switch_request_unsuccessful_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("path_switch_request_unsuccessful_transfer"))?;
+            let path_switch_request_unsuccessful_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("path_switch_request_unsuccessful_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceReleasedItemPSFail);
@@ -38790,11 +42071,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceReleasedItemRelRes<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceReleaseResponseTransfer`].
-        pub pdu_session_resource_release_response_transfer: Octets<'a>,
+        pub pdu_session_resource_release_response_transfer:
+            Containing<'a, PDUSessionResourceReleaseResponseTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceReleasedItemRelRes<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_release_response_transfer: impl Into<
+                Containing<'a, PDUSessionResourceReleaseResponseTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_release_response_transfer:
+                    pdu_session_resource_release_response_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceReleasedItemRelRes<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceReleasedItemRelRes<'static> {
@@ -38815,9 +42110,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_release_response_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_release_response_transfer"))?;
+            let pdu_session_resource_release_response_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_release_response_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceReleasedItemRelRes);
@@ -39074,11 +42371,23 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceResumeItemRESReq<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`UEContextResumeRequestTransfer`].
-        pub ue_context_resume_request_transfer: Octets<'a>,
+        pub ue_context_resume_request_transfer: Containing<'a, UEContextResumeRequestTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceResumeItemRESReq<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            ue_context_resume_request_transfer: impl Into<
+                Containing<'a, UEContextResumeRequestTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                ue_context_resume_request_transfer: ue_context_resume_request_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceResumeItemRESReq<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceResumeItemRESReq<'static> {
@@ -39099,9 +42408,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let ue_context_resume_request_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("ue_context_resume_request_transfer"))?;
+            let ue_context_resume_request_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("ue_context_resume_request_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceResumeItemRESReq);
@@ -39146,11 +42457,23 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceResumeItemRESRes<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`UEContextResumeResponseTransfer`].
-        pub ue_context_resume_response_transfer: Octets<'a>,
+        pub ue_context_resume_response_transfer: Containing<'a, UEContextResumeResponseTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceResumeItemRESRes<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            ue_context_resume_response_transfer: impl Into<
+                Containing<'a, UEContextResumeResponseTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                ue_context_resume_response_transfer: ue_context_resume_response_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceResumeItemRESRes<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceResumeItemRESRes<'static> {
@@ -39171,9 +42494,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let ue_context_resume_response_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("ue_context_resume_response_transfer"))?;
+            let ue_context_resume_response_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("ue_context_resume_response_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceResumeItemRESRes);
@@ -39324,11 +42649,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceSecondaryRATUsageItem<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`SecondaryRATDataUsageReportTransfer`].
-        pub secondary_rat_data_usage_report_transfer: Octets<'a>,
+        pub secondary_rat_data_usage_report_transfer:
+            Containing<'a, SecondaryRATDataUsageReportTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceSecondaryRATUsageItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            secondary_rat_data_usage_report_transfer: impl Into<
+                Containing<'a, SecondaryRATDataUsageReportTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                secondary_rat_data_usage_report_transfer: secondary_rat_data_usage_report_transfer
+                    .into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceSecondaryRATUsageItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceSecondaryRATUsageItem<'static> {
@@ -39349,9 +42688,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let secondary_rat_data_usage_report_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("secondary_rat_data_usage_report_transfer"))?;
+            let secondary_rat_data_usage_report_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("secondary_rat_data_usage_report_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader
@@ -39452,11 +42793,28 @@ pub mod ngap_ies {
         pub pdu_session_id: PDUSessionID,
         pub nas_pdu: Option<NASPDU<'a>>,
         pub s_nssai: SNSSAI,
-        /// The octets of a [`PDUSessionResourceSetupRequestTransfer`].
-        pub pdu_session_resource_setup_request_transfer: Octets<'a>,
+        pub pdu_session_resource_setup_request_transfer:
+            Containing<'a, PDUSessionResourceSetupRequestTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceSetupItemCxtReq<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            s_nssai: SNSSAI,
+            pdu_session_resource_setup_request_transfer: impl Into<
+                Containing<'a, PDUSessionResourceSetupRequestTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                s_nssai,
+                pdu_session_resource_setup_request_transfer:
+                    pdu_session_resource_setup_request_transfer.into(),
+                nas_pdu: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceSetupItemCxtReq<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceSetupItemCxtReq<'static> {
@@ -39485,9 +42843,11 @@ pub mod ngap_ies {
                 None
             };
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
-            let pdu_session_resource_setup_request_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_setup_request_transfer"))?;
+            let pdu_session_resource_setup_request_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_setup_request_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceSetupItemCxtReq);
@@ -39541,11 +42901,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceSetupItemCxtRes<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceSetupResponseTransfer`].
-        pub pdu_session_resource_setup_response_transfer: Octets<'a>,
+        pub pdu_session_resource_setup_response_transfer:
+            Containing<'a, PDUSessionResourceSetupResponseTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceSetupItemCxtRes<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_setup_response_transfer: impl Into<
+                Containing<'a, PDUSessionResourceSetupResponseTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_setup_response_transfer:
+                    pdu_session_resource_setup_response_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceSetupItemCxtRes<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceSetupItemCxtRes<'static> {
@@ -39566,9 +42940,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_setup_response_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_setup_response_transfer"))?;
+            let pdu_session_resource_setup_response_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_setup_response_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceSetupItemCxtRes);
@@ -39614,11 +42990,25 @@ pub mod ngap_ies {
     pub struct PDUSessionResourceSetupItemHOReq<'a> {
         pub pdu_session_id: PDUSessionID,
         pub s_nssai: SNSSAI,
-        /// The octets of a [`PDUSessionResourceSetupRequestTransfer`].
-        pub handover_request_transfer: Octets<'a>,
+        pub handover_request_transfer: Containing<'a, PDUSessionResourceSetupRequestTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceSetupItemHOReq<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            s_nssai: SNSSAI,
+            handover_request_transfer: impl Into<
+                Containing<'a, PDUSessionResourceSetupRequestTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                s_nssai,
+                handover_request_transfer: handover_request_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceSetupItemHOReq<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceSetupItemHOReq<'static> {
@@ -39639,9 +43029,11 @@ pub mod ngap_ies {
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
-            let handover_request_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("handover_request_transfer"))?;
+            let handover_request_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("handover_request_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceSetupItemHOReq);
@@ -39685,11 +43077,28 @@ pub mod ngap_ies {
         pub pdu_session_id: PDUSessionID,
         pub pdu_session_nas_pdu: Option<NASPDU<'a>>,
         pub s_nssai: SNSSAI,
-        /// The octets of a [`PDUSessionResourceSetupRequestTransfer`].
-        pub pdu_session_resource_setup_request_transfer: Octets<'a>,
+        pub pdu_session_resource_setup_request_transfer:
+            Containing<'a, PDUSessionResourceSetupRequestTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceSetupItemSUReq<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            s_nssai: SNSSAI,
+            pdu_session_resource_setup_request_transfer: impl Into<
+                Containing<'a, PDUSessionResourceSetupRequestTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                s_nssai,
+                pdu_session_resource_setup_request_transfer:
+                    pdu_session_resource_setup_request_transfer.into(),
+                pdu_session_nas_pdu: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceSetupItemSUReq<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceSetupItemSUReq<'static> {
@@ -39718,9 +43127,11 @@ pub mod ngap_ies {
                 None
             };
             let s_nssai = SNSSAI::decode(reader).map_err(in_field("s_nssai"))?;
-            let pdu_session_resource_setup_request_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_setup_request_transfer"))?;
+            let pdu_session_resource_setup_request_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_setup_request_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceSetupItemSUReq);
@@ -39777,11 +43188,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceSetupItemSURes<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceSetupResponseTransfer`].
-        pub pdu_session_resource_setup_response_transfer: Octets<'a>,
+        pub pdu_session_resource_setup_response_transfer:
+            Containing<'a, PDUSessionResourceSetupResponseTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceSetupItemSURes<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_setup_response_transfer: impl Into<
+                Containing<'a, PDUSessionResourceSetupResponseTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_setup_response_transfer:
+                    pdu_session_resource_setup_response_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceSetupItemSURes<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceSetupItemSURes<'static> {
@@ -39802,9 +43227,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_setup_response_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_setup_response_transfer"))?;
+            let pdu_session_resource_setup_response_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_setup_response_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceSetupItemSURes);
@@ -40128,6 +43555,9 @@ pub mod ngap_ies {
     impl AsnType for PDUSessionResourceSetupRequestTransfer<'_> {
         const NAME: &'static str = "PDUSessionResourceSetupRequestTransfer";
     }
+    impl oxirush_aper::__Contained for PDUSessionResourceSetupRequestTransfer<'_> {
+        type Owned = PDUSessionResourceSetupRequestTransfer<'static>;
+    }
     impl<'a> Decode<'a> for PDUSessionResourceSetupRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
             let present = reader.bits(1)?;
@@ -40162,6 +43592,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceSetupResponseTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(dl_qos_flow_per_tnl_information: QosFlowPerTNLInformation<'a>) -> Self {
+            Self {
+                dl_qos_flow_per_tnl_information,
+                additional_dl_qos_flow_per_tnl_information: None,
+                security_result: None,
+                qos_flow_failed_to_setup_list: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceSetupResponseTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceSetupResponseTransfer<'static> {
@@ -40178,6 +43619,9 @@ pub mod ngap_ies {
     }
     impl AsnType for PDUSessionResourceSetupResponseTransfer<'_> {
         const NAME: &'static str = "PDUSessionResourceSetupResponseTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceSetupResponseTransfer<'_> {
+        type Owned = PDUSessionResourceSetupResponseTransfer<'static>;
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupResponseTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -40266,8 +43710,21 @@ pub mod ngap_ies {
         pub criticality_diagnostics: Option<CriticalityDiagnostics>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionResourceSetupUnsuccessfulTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cause: impl Into<Cause>) -> Self {
+            Self {
+                cause: cause.into(),
+                criticality_diagnostics: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionResourceSetupUnsuccessfulTransfer {
         const NAME: &'static str = "PDUSessionResourceSetupUnsuccessfulTransfer";
+    }
+    impl oxirush_aper::__Contained for PDUSessionResourceSetupUnsuccessfulTransfer {
+        type Owned = PDUSessionResourceSetupUnsuccessfulTransfer;
     }
     impl<'a> Decode<'a> for PDUSessionResourceSetupUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -40326,11 +43783,23 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceSuspendItemSUSReq<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`UEContextSuspendRequestTransfer`].
-        pub ue_context_suspend_request_transfer: Octets<'a>,
+        pub ue_context_suspend_request_transfer: Containing<'a, UEContextSuspendRequestTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceSuspendItemSUSReq<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            ue_context_suspend_request_transfer: impl Into<
+                Containing<'a, UEContextSuspendRequestTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                ue_context_suspend_request_transfer: ue_context_suspend_request_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceSuspendItemSUSReq<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceSuspendItemSUSReq<'static> {
@@ -40351,9 +43820,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let ue_context_suspend_request_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("ue_context_suspend_request_transfer"))?;
+            let ue_context_suspend_request_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("ue_context_suspend_request_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceSuspendItemSUSReq);
@@ -40451,11 +43922,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceSwitchedItem<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PathSwitchRequestAcknowledgeTransfer`].
-        pub path_switch_request_acknowledge_transfer: Octets<'a>,
+        pub path_switch_request_acknowledge_transfer:
+            Containing<'a, PathSwitchRequestAcknowledgeTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceSwitchedItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            path_switch_request_acknowledge_transfer: impl Into<
+                Containing<'a, PathSwitchRequestAcknowledgeTransfer<'a>>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                path_switch_request_acknowledge_transfer: path_switch_request_acknowledge_transfer
+                    .into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceSwitchedItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceSwitchedItem<'static> {
@@ -40476,9 +43961,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let path_switch_request_acknowledge_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("path_switch_request_acknowledge_transfer"))?;
+            let path_switch_request_acknowledge_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("path_switch_request_acknowledge_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceSwitchedItem);
@@ -40570,11 +44057,21 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceToBeSwitchedDLItem<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PathSwitchRequestTransfer`].
-        pub path_switch_request_transfer: Octets<'a>,
+        pub path_switch_request_transfer: Containing<'a, PathSwitchRequestTransfer<'a>>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceToBeSwitchedDLItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            path_switch_request_transfer: impl Into<Containing<'a, PathSwitchRequestTransfer<'a>>>,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                path_switch_request_transfer: path_switch_request_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceToBeSwitchedDLItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceToBeSwitchedDLItem<'static> {
@@ -40593,9 +44090,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let path_switch_request_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("path_switch_request_transfer"))?;
+            let path_switch_request_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("path_switch_request_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceToBeSwitchedDLItem);
@@ -40688,11 +44187,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceToReleaseItemHOCmd<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`HandoverPreparationUnsuccessfulTransfer`].
-        pub handover_preparation_unsuccessful_transfer: Octets<'a>,
+        pub handover_preparation_unsuccessful_transfer:
+            Containing<'a, HandoverPreparationUnsuccessfulTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceToReleaseItemHOCmd<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            handover_preparation_unsuccessful_transfer: impl Into<
+                Containing<'a, HandoverPreparationUnsuccessfulTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                handover_preparation_unsuccessful_transfer:
+                    handover_preparation_unsuccessful_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceToReleaseItemHOCmd<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceToReleaseItemHOCmd<'static> {
@@ -40713,9 +44226,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let handover_preparation_unsuccessful_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("handover_preparation_unsuccessful_transfer"))?;
+            let handover_preparation_unsuccessful_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("handover_preparation_unsuccessful_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceToReleaseItemHOCmd);
@@ -40760,11 +44275,25 @@ pub mod ngap_ies {
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct PDUSessionResourceToReleaseItemRelCmd<'a> {
         pub pdu_session_id: PDUSessionID,
-        /// The octets of a [`PDUSessionResourceReleaseCommandTransfer`].
-        pub pdu_session_resource_release_command_transfer: Octets<'a>,
+        pub pdu_session_resource_release_command_transfer:
+            Containing<'a, PDUSessionResourceReleaseCommandTransfer>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PDUSessionResourceToReleaseItemRelCmd<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            pdu_session_id: impl Into<PDUSessionID>,
+            pdu_session_resource_release_command_transfer: impl Into<
+                Containing<'a, PDUSessionResourceReleaseCommandTransfer>,
+            >,
+        ) -> Self {
+            Self {
+                pdu_session_id: pdu_session_id.into(),
+                pdu_session_resource_release_command_transfer:
+                    pdu_session_resource_release_command_transfer.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PDUSessionResourceToReleaseItemRelCmd<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PDUSessionResourceToReleaseItemRelCmd<'static> {
@@ -40785,9 +44314,11 @@ pub mod ngap_ies {
             let present = reader.bits(2)?;
             let pdu_session_id =
                 PDUSessionID::decode(reader).map_err(in_field("pdu_session_id"))?;
-            let pdu_session_resource_release_command_transfer = reader
-                .octet_string(0, UNBOUNDED, false)
-                .map_err(in_field("pdu_session_resource_release_command_transfer"))?;
+            let pdu_session_resource_release_command_transfer = Containing::from(
+                reader
+                    .octet_string(0, UNBOUNDED, false)
+                    .map_err(in_field("pdu_session_resource_release_command_transfer"))?,
+            );
             let ie_extensions = if present & 1 != 0 {
                 Some({
                     reader.extension_container(&extensions::PDUSessionResourceToReleaseItemRelCmd);
@@ -41021,6 +44552,19 @@ pub mod ngap_ies {
         pub pdu_session_timed_report_list: VolumeTimedReportList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUSessionUsageReport {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            rat_type: PDUSessionUsageReportRATType,
+            pdu_session_timed_report_list: impl Into<VolumeTimedReportList>,
+        ) -> Self {
+            Self {
+                rat_type,
+                pdu_session_timed_report_list: pdu_session_timed_report_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUSessionUsageReport {
         const NAME: &'static str = "PDUSessionUsageReport";
     }
@@ -41136,6 +44680,18 @@ pub mod ngap_ies {
             Option<PDUsetQoSInformationPduSetIntegratedHandlingInformation>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUsetQoSInformation {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                pdu_set_delay_budget: None,
+                pdu_set_error_rate: None,
+                pdu_set_integrated_handling_information: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUsetQoSInformation {
         const NAME: &'static str = "PDUsetQoSInformation";
     }
@@ -41221,6 +44777,17 @@ pub mod ngap_ies {
         pub dl_pdu_set_qos_information: Option<PDUsetQoSInformation>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PDUsetQoSParameters {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                ul_pdu_set_qos_information: None,
+                dl_pdu_set_qos_information: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PDUsetQoSParameters {
         const NAME: &'static str = "PDUsetQoSParameters";
     }
@@ -41293,6 +44860,15 @@ pub mod ngap_ies {
         pub cn_subgroup_id: CNsubgroupID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PEIPSassistanceInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cn_subgroup_id: impl Into<CNsubgroupID>) -> Self {
+            Self {
+                cn_subgroup_id: cn_subgroup_id.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PEIPSassistanceInformation {
         const NAME: &'static str = "PEIPSassistanceInformation";
     }
@@ -41337,6 +44913,15 @@ pub mod ngap_ies {
     pub struct PLMNAreaBasedQMC {
         pub plmn_listfor_qmc: PLMNListforQMC,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl PLMNAreaBasedQMC {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_listfor_qmc: impl Into<PLMNListforQMC>) -> Self {
+            Self {
+                plmn_listfor_qmc: plmn_listfor_qmc.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for PLMNAreaBasedQMC {
         const NAME: &'static str = "PLMNAreaBasedQMC";
@@ -41416,11 +45001,6 @@ pub mod ngap_ies {
             value.0
         }
     }
-    impl From<[u8; 3]> for PLMNIdentity {
-        fn from(value: [u8; 3]) -> Self {
-            Self(value)
-        }
-    }
     impl AsnType for PLMNIdentity {
         const NAME: &'static str = "PLMNIdentity";
     }
@@ -41481,6 +45061,19 @@ pub mod ngap_ies {
         pub plmn_identity: PLMNIdentity,
         pub slice_support_list: SliceSupportList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl PLMNSupportItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            slice_support_list: impl Into<SliceSupportList>,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                slice_support_list: slice_support_list.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for PLMNSupportItem {
         const NAME: &'static str = "PLMNSupportItem";
@@ -41570,6 +45163,15 @@ pub mod ngap_ies {
         pub cag_listfor_mdt: CAGListforMDT,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PNINPNAreaScopeofMDT {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cag_listfor_mdt: impl Into<CAGListforMDT>) -> Self {
+            Self {
+                cag_listfor_mdt: cag_listfor_mdt.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PNINPNAreaScopeofMDT {
         const NAME: &'static str = "PNI-NPN-AreaScopeofMDT";
     }
@@ -41615,6 +45217,15 @@ pub mod ngap_ies {
         pub allowed_pni_npi_list: AllowedPNINPNList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PNINPNMobilityInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(allowed_pni_npi_list: impl Into<AllowedPNINPNList>) -> Self {
+            Self {
+                allowed_pni_npi_list: allowed_pni_npi_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PNINPNMobilityInformation {
         const NAME: &'static str = "PNI-NPN-MobilityInformation";
     }
@@ -41659,6 +45270,15 @@ pub mod ngap_ies {
     pub struct PNINPNBasedMDT {
         pub cag_listfor_mdt: CAGListforMDT,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl PNINPNBasedMDT {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cag_listfor_mdt: impl Into<CAGListforMDT>) -> Self {
+            Self {
+                cag_listfor_mdt: cag_listfor_mdt.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for PNINPNBasedMDT {
         const NAME: &'static str = "PNI-NPNBasedMDT";
@@ -41877,6 +45497,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PagingAssisDataforCEcapabUE<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            eutra_cgi: EUTRACGI,
+            coverage_enhancement_level: impl Into<CoverageEnhancementLevel<'a>>,
+        ) -> Self {
+            Self {
+                eutra_cgi,
+                coverage_enhancement_level: coverage_enhancement_level.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PagingAssisDataforCEcapabUE<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PagingAssisDataforCEcapabUE<'static> {
@@ -41968,6 +45599,21 @@ pub mod ngap_ies {
         pub intended_number_of_paging_attempts: IntendedNumberOfPagingAttempts,
         pub next_paging_area_scope: Option<NextPagingAreaScope>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl PagingAttemptInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            paging_attempt_count: PagingAttemptCount,
+            intended_number_of_paging_attempts: IntendedNumberOfPagingAttempts,
+        ) -> Self {
+            Self {
+                paging_attempt_count,
+                intended_number_of_paging_attempts,
+                next_paging_area_scope: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for PagingAttemptInformation {
         const NAME: &'static str = "PagingAttemptInformation";
@@ -42165,6 +45811,15 @@ pub mod ngap_ies {
         pub pdu_session_for_paging_list: PDUSessionForPagingList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PagingPolicyDifferentiation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(pdu_session_for_paging_list: impl Into<PDUSessionForPagingList>) -> Self {
+            Self {
+                pdu_session_for_paging_list: pdu_session_for_paging_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PagingPolicyDifferentiation {
         const NAME: &'static str = "PagingPolicyDifferentiation";
     }
@@ -42213,6 +45868,20 @@ pub mod ngap_ies {
         pub five_qi: Option<FiveQI>,
         pub dl_data_size: Option<u64>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl PagingPolicyDifferentiationItem {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                qos_flow_identifier: None,
+                paging_policy_indicator: None,
+                allocation_and_retention_priority: None,
+                five_qi: None,
+                dl_data_size: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for PagingPolicyDifferentiationItem {
         const NAME: &'static str = "PagingPolicyDifferentiationItem";
@@ -42599,6 +46268,16 @@ pub mod ngap_ies {
         pub s_nssai: SNSSAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PartiallyAllowedNSSAIItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(s_nssai: SNSSAI) -> Self {
+            Self {
+                s_nssai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PartiallyAllowedNSSAIItem {
         const NAME: &'static str = "PartiallyAllowedNSSAI-Item";
     }
@@ -42643,6 +46322,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PathSwitchRequestAcknowledgeTransfer<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                ul_ngu_up_tnl_information: None,
+                security_indication: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PathSwitchRequestAcknowledgeTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PathSwitchRequestAcknowledgeTransfer<'static> {
@@ -42657,6 +46345,9 @@ pub mod ngap_ies {
     }
     impl AsnType for PathSwitchRequestAcknowledgeTransfer<'_> {
         const NAME: &'static str = "PathSwitchRequestAcknowledgeTransfer";
+    }
+    impl oxirush_aper::__Contained for PathSwitchRequestAcknowledgeTransfer<'_> {
+        type Owned = PathSwitchRequestAcknowledgeTransfer<'static>;
     }
     impl<'a> Decode<'a> for PathSwitchRequestAcknowledgeTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -42724,8 +46415,20 @@ pub mod ngap_ies {
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PathSwitchRequestSetupFailedTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cause: impl Into<Cause>) -> Self {
+            Self {
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PathSwitchRequestSetupFailedTransfer {
         const NAME: &'static str = "PathSwitchRequestSetupFailedTransfer";
+    }
+    impl oxirush_aper::__Contained for PathSwitchRequestSetupFailedTransfer {
+        type Owned = PathSwitchRequestSetupFailedTransfer;
     }
     impl<'a> Decode<'a> for PathSwitchRequestSetupFailedTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -42770,6 +46473,19 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> PathSwitchRequestTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            dl_ngu_up_tnl_information: impl Into<UPTransportLayerInformation<'a>>,
+            qos_flow_accepted_list: impl Into<QosFlowAcceptedList>,
+        ) -> Self {
+            Self {
+                dl_ngu_up_tnl_information: dl_ngu_up_tnl_information.into(),
+                qos_flow_accepted_list: qos_flow_accepted_list.into(),
+                dl_ngu_tnl_information_reused: None,
+                user_plane_security_information: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `PathSwitchRequestTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> PathSwitchRequestTransfer<'static> {
@@ -42784,6 +46500,9 @@ pub mod ngap_ies {
     }
     impl AsnType for PathSwitchRequestTransfer<'_> {
         const NAME: &'static str = "PathSwitchRequestTransfer";
+    }
+    impl oxirush_aper::__Contained for PathSwitchRequestTransfer<'_> {
+        type Owned = PathSwitchRequestTransfer<'static>;
     }
     impl<'a> Decode<'a> for PathSwitchRequestTransfer<'a> {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -42866,8 +46585,20 @@ pub mod ngap_ies {
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PathSwitchRequestUnsuccessfulTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(cause: impl Into<Cause>) -> Self {
+            Self {
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PathSwitchRequestUnsuccessfulTransfer {
         const NAME: &'static str = "PathSwitchRequestUnsuccessfulTransfer";
+    }
+    impl oxirush_aper::__Contained for PathSwitchRequestUnsuccessfulTransfer {
+        type Owned = PathSwitchRequestUnsuccessfulTransfer;
     }
     impl<'a> Decode<'a> for PathSwitchRequestUnsuccessfulTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -42979,6 +46710,16 @@ pub mod ngap_ies {
     pub struct PeriodicReportingIEs {
         pub reporting_periodicity: ReportingPeriodicity,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl PeriodicReportingIEs {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(reporting_periodicity: ReportingPeriodicity) -> Self {
+            Self {
+                reporting_periodicity,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for PeriodicReportingIEs {
         const NAME: &'static str = "PeriodicReportingIEs";
@@ -43107,6 +46848,15 @@ pub mod ngap_ies {
         pub allowed_periodicity_list: AllowedPeriodicityList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl PeriodicityList {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(allowed_periodicity_list: impl Into<AllowedPeriodicityList>) -> Self {
+            Self {
+                allowed_periodicity_list: allowed_periodicity_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for PeriodicityList {
         const NAME: &'static str = "PeriodicityList";
     }
@@ -43227,6 +46977,16 @@ pub mod ngap_ies {
     impl From<[u8; 2]> for PortNumber {
         fn from(value: [u8; 2]) -> Self {
             Self(value)
+        }
+    }
+    impl From<u16> for PortNumber {
+        fn from(value: u16) -> Self {
+            Self(value.to_be_bytes())
+        }
+    }
+    impl From<PortNumber> for u16 {
+        fn from(value: PortNumber) -> Self {
+            Self::from_be_bytes(value.0)
         }
     }
     impl AsnType for PortNumber {
@@ -43456,6 +47216,13 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> QMCConfigInfo<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ue_app_layer_meas_info_list: impl Into<UEAppLayerMeasInfoList<'a>>) -> Self {
+            Self {
+                ue_app_layer_meas_info_list: ue_app_layer_meas_info_list.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `QMCConfigInfo<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> QMCConfigInfo<'static> {
@@ -43509,6 +47276,15 @@ pub mod ngap_ies {
     pub struct QMCDeactivation {
         pub qoe_reference_list: QoEReferenceList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl QMCDeactivation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qoe_reference_list: impl Into<QoEReferenceList>) -> Self {
+            Self {
+                qoe_reference_list: qoe_reference_list.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for QMCDeactivation {
         const NAME: &'static str = "QMCDeactivation";
@@ -43619,6 +47395,17 @@ pub mod ngap_ies {
         pub qoe_reporting_path: Option<QoERVQoEReportingPathsQoEReportingPath>,
         pub rv_qoe_reporting_path: Option<QoERVQoEReportingPathsRVQoEReportingPath>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl QoERVQoEReportingPaths {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                qoe_reporting_path: None,
+                rv_qoe_reporting_path: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for QoERVQoEReportingPaths {
         const NAME: &'static str = "QoERVQoEReportingPaths";
@@ -43813,6 +47600,17 @@ pub mod ngap_ies {
         pub an_packet_delay_budget_ul: Option<ExtendedPacketDelayBudget>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl QoSFlowTSCItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                tsc_traffic_characteristics_feedback: None,
+                an_packet_delay_budget_ul: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for QoSFlowTSCItem {
         const NAME: &'static str = "QoSFlowTSCItem";
     }
@@ -43970,6 +47768,21 @@ pub mod ngap_ies {
         pub qos_flows_timed_report_list: VolumeTimedReportList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl QoSFlowsUsageReportItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            qos_flow_identifier: impl Into<QosFlowIdentifier>,
+            rat_type: QoSFlowsUsageReportItemRATType,
+            qos_flows_timed_report_list: impl Into<VolumeTimedReportList>,
+        ) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                rat_type,
+                qos_flows_timed_report_list: qos_flows_timed_report_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for QoSFlowsUsageReportItem {
         const NAME: &'static str = "QoSFlowsUsageReport-Item";
     }
@@ -44119,6 +47932,15 @@ pub mod ngap_ies {
         pub qos_flow_identifier: QosFlowIdentifier,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl QosFlowAcceptedItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for QosFlowAcceptedItem {
         const NAME: &'static str = "QosFlowAcceptedItem";
     }
@@ -44203,6 +48025,17 @@ pub mod ngap_ies {
         pub qos_flow_level_qos_parameters: Option<QosFlowLevelQosParameters>,
         pub e_rab_id: Option<ERABID>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl QosFlowAddOrModifyRequestItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                qos_flow_level_qos_parameters: None,
+                e_rab_id: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for QosFlowAddOrModifyRequestItem {
         const NAME: &'static str = "QosFlowAddOrModifyRequestItem";
@@ -44315,6 +48148,15 @@ pub mod ngap_ies {
         pub qos_flow_identifier: QosFlowIdentifier,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl QosFlowAddOrModifyResponseItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for QosFlowAddOrModifyResponseItem {
         const NAME: &'static str = "QosFlowAddOrModifyResponseItem";
     }
@@ -44400,6 +48242,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> QosFlowAdditionalInfoItemRelCom<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                downlink_tl_container: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `QosFlowAdditionalInfoItemRelCom<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> QosFlowAdditionalInfoItemRelCom<'static> {
@@ -44472,6 +48322,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> QosFlowAdditionalInfoItemRelRes<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                uplink_tl_container: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `QosFlowAdditionalInfoItemRelRes<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> QosFlowAdditionalInfoItemRelRes<'static> {
@@ -44640,6 +48498,16 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> QosFlowFeedbackItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                update_feedback: None,
+                cn_packet_delay_budget_dl: None,
+                cn_packet_delay_budget_ul: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `QosFlowFeedbackItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> QosFlowFeedbackItem<'static> {
@@ -44816,6 +48684,16 @@ pub mod ngap_ies {
         pub dl_forwarding: Option<DLForwarding>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl QosFlowInformationItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                dl_forwarding: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for QosFlowInformationItem {
         const NAME: &'static str = "QosFlowInformationItem";
     }
@@ -44913,6 +48791,16 @@ pub mod ngap_ies {
         pub data_forwarding_accepted: Option<DataForwardingAccepted>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl QosFlowItemWithDataForwarding {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                data_forwarding_accepted: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for QosFlowItemWithDataForwarding {
         const NAME: &'static str = "QosFlowItemWithDataForwarding";
     }
@@ -44979,6 +48867,22 @@ pub mod ngap_ies {
         pub reflective_qos_attribute: Option<ReflectiveQosAttribute>,
         pub additional_qos_flow_information: Option<AdditionalQosFlowInformation>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl QosFlowLevelQosParameters {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            qos_characteristics: impl Into<QosCharacteristics>,
+            allocation_and_retention_priority: AllocationAndRetentionPriority,
+        ) -> Self {
+            Self {
+                qos_characteristics: qos_characteristics.into(),
+                allocation_and_retention_priority,
+                gbr_qos_information: None,
+                reflective_qos_attribute: None,
+                additional_qos_flow_information: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for QosFlowLevelQosParameters {
         const NAME: &'static str = "QosFlowLevelQosParameters";
@@ -45152,6 +49056,15 @@ pub mod ngap_ies {
         pub qos_flow_identifier: QosFlowIdentifier,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl QosFlowModifyConfirmItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for QosFlowModifyConfirmItem {
         const NAME: &'static str = "QosFlowModifyConfirmItem";
     }
@@ -45235,6 +49148,19 @@ pub mod ngap_ies {
         pub qos_flow_identifier: QosFlowIdentifier,
         pub notification_cause: NotificationCause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl QosFlowNotifyItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            qos_flow_identifier: impl Into<QosFlowIdentifier>,
+            notification_cause: NotificationCause,
+        ) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                notification_cause,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for QosFlowNotifyItem {
         const NAME: &'static str = "QosFlowNotifyItem";
@@ -45325,6 +49251,16 @@ pub mod ngap_ies {
         pub qos_flow_identifier: QosFlowIdentifier,
         pub alternative_qos_para_set_list: Option<AlternativeQoSParaSetList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl QosFlowParametersItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                alternative_qos_para_set_list: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for QosFlowParametersItem {
         const NAME: &'static str = "QosFlowParametersItem";
@@ -45429,6 +49365,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> QosFlowPerTNLInformation<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            up_transport_layer_information: impl Into<UPTransportLayerInformation<'a>>,
+            associated_qos_flow_list: impl Into<AssociatedQosFlowList>,
+        ) -> Self {
+            Self {
+                up_transport_layer_information: up_transport_layer_information.into(),
+                associated_qos_flow_list: associated_qos_flow_list.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `QosFlowPerTNLInformation<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> QosFlowPerTNLInformation<'static> {
@@ -45491,6 +49438,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> QosFlowPerTNLInformationItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(qos_flow_per_tnl_information: QosFlowPerTNLInformation<'a>) -> Self {
+            Self {
+                qos_flow_per_tnl_information,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `QosFlowPerTNLInformationItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> QosFlowPerTNLInformationItem<'static> {
@@ -45591,6 +49546,20 @@ pub mod ngap_ies {
         pub qos_flow_level_qos_parameters: QosFlowLevelQosParameters,
         pub e_rab_id: Option<ERABID>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl QosFlowSetupRequestItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            qos_flow_identifier: impl Into<QosFlowIdentifier>,
+            qos_flow_level_qos_parameters: QosFlowLevelQosParameters,
+        ) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                qos_flow_level_qos_parameters,
+                e_rab_id: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for QosFlowSetupRequestItem {
         const NAME: &'static str = "QosFlowSetupRequestItem";
@@ -45693,6 +49662,15 @@ pub mod ngap_ies {
         pub qos_flow_identifier: QosFlowIdentifier,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl QosFlowToBeForwardedItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(qos_flow_identifier: impl Into<QosFlowIdentifier>) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for QosFlowToBeForwardedItem {
         const NAME: &'static str = "QosFlowToBeForwardedItem";
     }
@@ -45776,6 +49754,19 @@ pub mod ngap_ies {
         pub qos_flow_identifier: QosFlowIdentifier,
         pub cause: Cause,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl QosFlowWithCauseItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            qos_flow_identifier: impl Into<QosFlowIdentifier>,
+            cause: impl Into<Cause>,
+        ) -> Self {
+            Self {
+                qos_flow_identifier: qos_flow_identifier.into(),
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for QosFlowWithCauseItem {
         const NAME: &'static str = "QosFlowWithCauseItem";
@@ -46212,6 +50203,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> RANStatusTransferTransparentContainer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            drbs_subject_to_status_transfer_list: impl Into<DRBsSubjectToStatusTransferList<'a>>,
+        ) -> Self {
+            Self {
+                drbs_subject_to_status_transfer_list: drbs_subject_to_status_transfer_list.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `RANStatusTransferTransparentContainer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> RANStatusTransferTransparentContainer<'static> {
@@ -46268,6 +50268,16 @@ pub mod ngap_ies {
     pub struct RANTSSCellItem {
         pub nr_cgi: NRCGI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl RANTSSCellItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(nr_cgi: NRCGI) -> Self {
+            Self {
+                nr_cgi,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for RANTSSCellItem {
         const NAME: &'static str = "RANTSSCellItem";
@@ -46451,6 +50461,21 @@ pub mod ngap_ies {
         pub parent_time_source: Option<ParentTImeSource>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl RANTimingSynchronisationStatusInfo {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                synchronisation_state: None,
+                traceableto_utc: None,
+                traceableto_gnss: None,
+                clock_frequency_stability: None,
+                clock_accuracy: None,
+                parent_time_source: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for RANTimingSynchronisationStatusInfo {
         const NAME: &'static str = "RANTimingSynchronisationStatusInfo";
     }
@@ -46629,6 +50654,17 @@ pub mod ngap_ies {
         pub periodicity_range: Option<PeriodicityRange>,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl RANfeedbacktypeProactive {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(burst_arrival_time_window: BurstArrivalTimeWindow) -> Self {
+            Self {
+                burst_arrival_time_window,
+                periodicity_range: None,
+                ie_extension: None,
+            }
+        }
+    }
     impl AsnType for RANfeedbacktypeProactive {
         const NAME: &'static str = "RANfeedbacktype-proactive";
     }
@@ -46719,6 +50755,18 @@ pub mod ngap_ies {
     pub struct RANfeedbacktypeReactive {
         pub capability_for_bat_adaptation: RANfeedbacktypeReactiveCapabilityForBATAdaptation,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl RANfeedbacktypeReactive {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            capability_for_bat_adaptation: RANfeedbacktypeReactiveCapabilityForBATAdaptation,
+        ) -> Self {
+            Self {
+                capability_for_bat_adaptation,
+                ie_extension: None,
+            }
+        }
     }
     impl AsnType for RANfeedbacktypeReactive {
         const NAME: &'static str = "RANfeedbacktype-reactive";
@@ -46894,6 +50942,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> RATRestrictionsItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            rat_restriction_information: impl Into<RATRestrictionInformation<'a>>,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                rat_restriction_information: rat_restriction_information.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `RATRestrictionsItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> RATRestrictionsItem<'static> {
@@ -47039,6 +51098,19 @@ pub mod ngap_ies {
         pub rim_rs_detection: RIMInformationRIMRSDetection,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl RIMInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            target_gnb_set_id: impl Into<GNBSetID>,
+            rim_rs_detection: RIMInformationRIMRSDetection,
+        ) -> Self {
+            Self {
+                target_gnb_set_id: target_gnb_set_id.into(),
+                rim_rs_detection,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for RIMInformation {
         const NAME: &'static str = "RIMInformation";
     }
@@ -47091,6 +51163,22 @@ pub mod ngap_ies {
         pub source_ran_node_id: SourceRANNodeID,
         pub rim_information: RIMInformation,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl RIMInformationTransfer {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            target_ran_node_id_rim: TargetRANNodeIDRIM,
+            source_ran_node_id: SourceRANNodeID,
+            rim_information: RIMInformation,
+        ) -> Self {
+            Self {
+                target_ran_node_id_rim,
+                source_ran_node_id,
+                rim_information,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for RIMInformationTransfer {
         const NAME: &'static str = "RIMInformationTransfer";
@@ -47441,6 +51529,17 @@ pub mod ngap_ies {
         pub range: Option<Range>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl RSPPQoSFlowItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(pqi: impl Into<FiveQI>) -> Self {
+            Self {
+                pqi: pqi.into(),
+                rspp_flow_bit_rates: None,
+                range: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for RSPPQoSFlowItem {
         const NAME: &'static str = "RSPPQoSFlowItem";
     }
@@ -47596,6 +51695,16 @@ pub mod ngap_ies {
         pub time_stayed_in_cell: Option<u16>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl RecommendedCellItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ngran_cgi: impl Into<NGRANCGI>) -> Self {
+            Self {
+                ngran_cgi: ngran_cgi.into(),
+                time_stayed_in_cell: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for RecommendedCellItem {
         const NAME: &'static str = "RecommendedCellItem";
     }
@@ -47697,6 +51806,15 @@ pub mod ngap_ies {
         pub recommended_cell_list: RecommendedCellList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl RecommendedCellsForPaging {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(recommended_cell_list: impl Into<RecommendedCellList>) -> Self {
+            Self {
+                recommended_cell_list: recommended_cell_list.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for RecommendedCellsForPaging {
         const NAME: &'static str = "RecommendedCellsForPaging";
     }
@@ -47741,6 +51859,15 @@ pub mod ngap_ies {
     pub struct RecommendedRANNodeItem {
         pub amf_paging_target: AMFPagingTarget,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl RecommendedRANNodeItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(amf_paging_target: impl Into<AMFPagingTarget>) -> Self {
+            Self {
+                amf_paging_target: amf_paging_target.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for RecommendedRANNodeItem {
         const NAME: &'static str = "RecommendedRANNodeItem";
@@ -47824,6 +51951,15 @@ pub mod ngap_ies {
     pub struct RecommendedRANNodesForPaging {
         pub recommended_ran_node_list: RecommendedRANNodeList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl RecommendedRANNodesForPaging {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(recommended_ran_node_list: impl Into<RecommendedRANNodeList>) -> Self {
+            Self {
+                recommended_ran_node_list: recommended_ran_node_list.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for RecommendedRANNodesForPaging {
         const NAME: &'static str = "RecommendedRANNodesForPaging";
@@ -47932,6 +52068,16 @@ pub mod ngap_ies {
     pub struct RedundantPDUSessionInformation {
         pub rsn: RSN,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl RedundantPDUSessionInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(rsn: RSN) -> Self {
+            Self {
+                rsn,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for RedundantPDUSessionInformation {
         const NAME: &'static str = "RedundantPDUSessionInformation";
@@ -48586,6 +52732,16 @@ pub mod ngap_ies {
         pub s_nssai: SNSSAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl RequestedNSSAIItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(s_nssai: SNSSAI) -> Self {
+            Self {
+                s_nssai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for RequestedNSSAIItem {
         const NAME: &'static str = "RequestedNSSAIItem";
     }
@@ -48627,6 +52783,15 @@ pub mod ngap_ies {
     pub struct RequestedTNLInfo {
         pub plmn_identity: PLMNIdentity,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl RequestedTNLInfo {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for RequestedTNLInfo {
         const NAME: &'static str = "RequestedTNLInfo";
@@ -48868,6 +53033,16 @@ pub mod ngap_ies {
         pub sd: Option<SD>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SNSSAI {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(sst: impl Into<SST>) -> Self {
+            Self {
+                sst: sst.into(),
+                sd: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SNSSAI {
         const NAME: &'static str = "S-NSSAI";
     }
@@ -49073,6 +53248,16 @@ pub mod ngap_ies {
         pub rspp_link_aggregate_bit_rates: Option<BitRate>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SLPositioningRangingQoSParameters {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(rspp_qos_flow_list: impl Into<RSPPQoSFlowList>) -> Self {
+            Self {
+                rspp_qos_flow_list: rspp_qos_flow_list.into(),
+                rspp_link_aggregate_bit_rates: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SLPositioningRangingQoSParameters {
         const NAME: &'static str = "SLPositioningRangingQoSParameters";
     }
@@ -49133,6 +53318,17 @@ pub mod ngap_ies {
         pub sl_positioning_ranging_authorized: SLPositioningRangingAuthorized,
         pub sl_positioning_ranging_qos_parameters: Option<SLPositioningRangingQoSParameters>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SLPositioningRangingServiceInfo {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(sl_positioning_ranging_authorized: SLPositioningRangingAuthorized) -> Self {
+            Self {
+                sl_positioning_ranging_authorized,
+                sl_positioning_ranging_qos_parameters: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for SLPositioningRangingServiceInfo {
         const NAME: &'static str = "SLPositioningRangingServiceInfo";
@@ -49197,6 +53393,15 @@ pub mod ngap_ies {
         pub snpn_listfor_mdt: SNPNListforMDT,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SNPNBasedMDT {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(snpn_listfor_mdt: impl Into<SNPNListforMDT>) -> Self {
+            Self {
+                snpn_listfor_mdt: snpn_listfor_mdt.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SNPNBasedMDT {
         const NAME: &'static str = "SNPN-BasedMDT";
     }
@@ -49241,6 +53446,15 @@ pub mod ngap_ies {
     pub struct SNPNCellBasedMDT {
         pub snpn_cell_id_listfor_mdt: SNPNCellIdListforMDT,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SNPNCellBasedMDT {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(snpn_cell_id_listfor_mdt: impl Into<SNPNCellIdListforMDT>) -> Self {
+            Self {
+                snpn_cell_id_listfor_mdt: snpn_cell_id_listfor_mdt.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for SNPNCellBasedMDT {
         const NAME: &'static str = "SNPN-CellBasedMDT";
@@ -49287,6 +53501,15 @@ pub mod ngap_ies {
         pub serving_nid: NID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SNPNMobilityInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(serving_nid: impl Into<NID>) -> Self {
+            Self {
+                serving_nid: serving_nid.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SNPNMobilityInformation {
         const NAME: &'static str = "SNPN-MobilityInformation";
     }
@@ -49330,6 +53553,15 @@ pub mod ngap_ies {
     pub struct SNPNTAIBasedMDT {
         pub snpn_tai_listfor_mdt: SNPNTAIListforMDT,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SNPNTAIBasedMDT {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(snpn_tai_listfor_mdt: impl Into<SNPNTAIListforMDT>) -> Self {
+            Self {
+                snpn_tai_listfor_mdt: snpn_tai_listfor_mdt.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for SNPNTAIBasedMDT {
         const NAME: &'static str = "SNPN-TAIBasedMDT";
@@ -49415,6 +53647,16 @@ pub mod ngap_ies {
         pub nid: NID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SNPNCellIdListforMDTItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(nr_cgi: NRCGI, nid: impl Into<NID>) -> Self {
+            Self {
+                nr_cgi,
+                nid: nid.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SNPNCellIdListforMDTItem {
         const NAME: &'static str = "SNPNCellIdListforMDTItem";
     }
@@ -49498,6 +53740,16 @@ pub mod ngap_ies {
         pub plmn_identity: PLMNIdentity,
         pub nid: NID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SNPNListforMDTItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, nid: impl Into<NID>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                nid: nid.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for SNPNListforMDTItem {
         const NAME: &'static str = "SNPNListforMDTItem";
@@ -49585,6 +53837,16 @@ pub mod ngap_ies {
         pub nid: NID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SNPNTAIListforMDTItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(tai: TAI, nid: impl Into<NID>) -> Self {
+            Self {
+                tai,
+                nid: nid.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SNPNTAIListforMDTItem {
         const NAME: &'static str = "SNPNTAIListforMDTItem";
     }
@@ -49634,6 +53896,20 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> SONConfigurationTransfer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            target_ran_node_id_son: TargetRANNodeIDSON,
+            source_ran_node_id: SourceRANNodeID,
+            son_information: impl Into<SONInformation<'a>>,
+        ) -> Self {
+            Self {
+                target_ran_node_id_son,
+                source_ran_node_id,
+                son_information: son_information.into(),
+                xn_tnl_configuration_info: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `SONConfigurationTransfer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> SONConfigurationTransfer<'static> {
@@ -49793,6 +54069,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> SONInformationReply<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                xn_tnl_configuration_info: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `SONInformationReply<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> SONInformationReply<'static> {
@@ -50018,6 +54302,16 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl From<u8> for SST {
+        fn from(value: u8) -> Self {
+            Self(value.to_be_bytes())
+        }
+    }
+    impl From<SST> for u8 {
+        fn from(value: SST) -> Self {
+            Self::from_be_bytes(value.0)
+        }
+    }
     impl AsnType for SST {
         const NAME: &'static str = "SST";
     }
@@ -50041,6 +54335,18 @@ pub mod ngap_ies {
         pub timeof_day_start: Option<u64>,
         pub timeof_day_end: Option<u64>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl ScheduledCommunicationTime {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                dayof_week: None,
+                timeof_day_start: None,
+                timeof_day_end: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for ScheduledCommunicationTime {
         const NAME: &'static str = "ScheduledCommunicationTime";
@@ -50128,8 +54434,21 @@ pub mod ngap_ies {
         pub secondary_rat_usage_information: Option<SecondaryRATUsageInformation>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SecondaryRATDataUsageReportTransfer {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                secondary_rat_usage_information: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SecondaryRATDataUsageReportTransfer {
         const NAME: &'static str = "SecondaryRATDataUsageReportTransfer";
+    }
+    impl oxirush_aper::__Contained for SecondaryRATDataUsageReportTransfer {
+        type Owned = SecondaryRATDataUsageReportTransfer;
     }
     impl<'a> Decode<'a> for SecondaryRATDataUsageReportTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -50185,6 +54504,17 @@ pub mod ngap_ies {
         pub pdu_session_usage_report: Option<PDUSessionUsageReport>,
         pub qos_flows_usage_report_list: Option<QoSFlowsUsageReportList>,
         pub ie_extension: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SecondaryRATUsageInformation {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                pdu_session_usage_report: None,
+                qos_flows_usage_report_list: None,
+                ie_extension: None,
+            }
+        }
     }
     impl AsnType for SecondaryRATUsageInformation {
         const NAME: &'static str = "SecondaryRATUsageInformation";
@@ -50260,6 +54590,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> SecurityContext<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            next_hop_chaining_count: impl Into<NextHopChainingCount>,
+            next_hop_nh: impl Into<SecurityKey<'a>>,
+        ) -> Self {
+            Self {
+                next_hop_chaining_count: next_hop_chaining_count.into(),
+                next_hop_nh: next_hop_nh.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `SecurityContext<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> SecurityContext<'static> {
@@ -50321,6 +54662,21 @@ pub mod ngap_ies {
         pub confidentiality_protection_indication: ConfidentialityProtectionIndication,
         pub maximum_integrity_protected_data_rate_ul: Option<MaximumIntegrityProtectedDataRate>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SecurityIndication {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            integrity_protection_indication: IntegrityProtectionIndication,
+            confidentiality_protection_indication: ConfidentialityProtectionIndication,
+        ) -> Self {
+            Self {
+                integrity_protection_indication,
+                confidentiality_protection_indication,
+                maximum_integrity_protected_data_rate_ul: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for SecurityIndication {
         const NAME: &'static str = "SecurityIndication";
@@ -50441,6 +54797,20 @@ pub mod ngap_ies {
         pub confidentiality_protection_result: ConfidentialityProtectionResult,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SecurityResult {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            integrity_protection_result: IntegrityProtectionResult,
+            confidentiality_protection_result: ConfidentialityProtectionResult,
+        ) -> Self {
+            Self {
+                integrity_protection_result,
+                confidentiality_protection_result,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SecurityResult {
         const NAME: &'static str = "SecurityResult";
     }
@@ -50522,6 +54892,15 @@ pub mod ngap_ies {
     pub struct SensorMeasConfigNameItem {
         pub sensor_name_config: SensorNameConfig,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SensorMeasConfigNameItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(sensor_name_config: impl Into<SensorNameConfig>) -> Self {
+            Self {
+                sensor_name_config: sensor_name_config.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for SensorMeasConfigNameItem {
         const NAME: &'static str = "SensorMeasConfigNameItem";
@@ -50606,6 +54985,17 @@ pub mod ngap_ies {
         pub sensor_meas_config: SensorMeasConfig,
         pub sensor_meas_config_name_list: Option<SensorMeasConfigNameList>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SensorMeasurementConfiguration {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(sensor_meas_config: SensorMeasConfig) -> Self {
+            Self {
+                sensor_meas_config,
+                sensor_meas_config_name_list: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for SensorMeasurementConfiguration {
         const NAME: &'static str = "SensorMeasurementConfiguration";
@@ -50878,6 +55268,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> ServedGUAMIItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(guami: GUAMI) -> Self {
+            Self {
+                guami,
+                backup_amf_name: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `ServedGUAMIItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> ServedGUAMIItem<'static> {
@@ -51027,6 +55426,17 @@ pub mod ngap_ies {
         pub allowed_tacs: Option<AllowedTACs>,
         pub not_allowed_tacs: Option<NotAllowedTACs>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl ServiceAreaInformationItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                allowed_tacs: None,
+                not_allowed_tacs: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for ServiceAreaInformationItem {
         const NAME: &'static str = "ServiceAreaInformation-Item";
@@ -51226,6 +55636,16 @@ pub mod ngap_ies {
         pub s_nssai: SNSSAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SliceMDTItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(s_nssai: SNSSAI) -> Self {
+            Self {
+                s_nssai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SliceMDTItem {
         const NAME: &'static str = "SliceMDTItem";
     }
@@ -51306,6 +55726,16 @@ pub mod ngap_ies {
         pub s_nssai: SNSSAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SliceOverloadItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(s_nssai: SNSSAI) -> Self {
+            Self {
+                s_nssai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SliceOverloadItem {
         const NAME: &'static str = "SliceOverloadItem";
     }
@@ -51385,6 +55815,16 @@ pub mod ngap_ies {
     pub struct SliceSupportItem {
         pub s_nssai: SNSSAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SliceSupportItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(s_nssai: SNSSAI) -> Self {
+            Self {
+                s_nssai,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for SliceSupportItem {
         const NAME: &'static str = "SliceSupportItem";
@@ -51504,6 +55944,16 @@ pub mod ngap_ies {
         pub s_nssai: SNSSAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SliceSupportQMCItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(s_nssai: SNSSAI) -> Self {
+            Self {
+                s_nssai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SliceSupportQMCItem {
         const NAME: &'static str = "SliceSupportQMC-Item";
     }
@@ -51552,6 +56002,22 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> SourceNGRANNodeToTargetNGRANNodeTransparentContainer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            rrc_container: impl Into<RRCContainer<'a>>,
+            target_cell_id: impl Into<NGRANCGI>,
+            ue_history_information: impl Into<UEHistoryInformation<'a>>,
+        ) -> Self {
+            Self {
+                rrc_container: rrc_container.into(),
+                target_cell_id: target_cell_id.into(),
+                ue_history_information: ue_history_information.into(),
+                pdu_session_resource_information_list: None,
+                e_rab_information_list: None,
+                index_to_rfsp: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `SourceNGRANNodeToTargetNGRANNodeTransparentContainer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> SourceNGRANNodeToTargetNGRANNodeTransparentContainer<'static> {
@@ -51744,6 +56210,16 @@ pub mod ngap_ies {
         pub selected_tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl SourceRANNodeID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(global_ran_node_id: impl Into<GlobalRANNodeID>, selected_tai: TAI) -> Self {
+            Self {
+                global_ran_node_id: global_ran_node_id.into(),
+                selected_tai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for SourceRANNodeID {
         const NAME: &'static str = "SourceRANNodeID";
     }
@@ -51797,6 +56273,18 @@ pub mod ngap_ies {
         pub rejected_nssai_in_plmn: Option<RejectedNSSAIinPLMN>,
         pub rejected_nssai_in_ta: Option<RejectedNSSAIinTA>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SourceToTargetAMFInformationReroute {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                configured_nssai: None,
+                rejected_nssai_in_plmn: None,
+                rejected_nssai_in_ta: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for SourceToTargetAMFInformationReroute {
         const NAME: &'static str = "SourceToTarget-AMFInformationReroute";
@@ -51930,6 +56418,13 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> SuccessfulHandoverReportItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(successful_ho_report_container: impl Into<Octets<'a>>) -> Self {
+            Self {
+                successful_ho_report_container: successful_ho_report_container.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `SuccessfulHandoverReportItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> SuccessfulHandoverReportItem<'static> {
@@ -52031,6 +56526,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> SuccessfulPSCellChangeReportItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(successful_ps_cell_change_report_container: impl Into<Octets<'a>>) -> Self {
+            Self {
+                successful_ps_cell_change_report_container:
+                    successful_ps_cell_change_report_container.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `SuccessfulPSCellChangeReportItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> SuccessfulPSCellChangeReportItem<'static> {
@@ -52140,6 +56643,16 @@ pub mod ngap_ies {
         pub tac: TAC,
         pub broadcast_plmn_list: BroadcastPLMNList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl SupportedTAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(tac: impl Into<TAC>, broadcast_plmn_list: impl Into<BroadcastPLMNList>) -> Self {
+            Self {
+                tac: tac.into(),
+                broadcast_plmn_list: broadcast_plmn_list.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for SupportedTAItem {
         const NAME: &'static str = "SupportedTAItem";
@@ -52420,6 +56933,15 @@ pub mod ngap_ies {
         pub ta_listfor_mdt: TAListforMDT,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TABasedMDT {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ta_listfor_mdt: impl Into<TAListforMDT>) -> Self {
+            Self {
+                ta_listfor_mdt: ta_listfor_mdt.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TABasedMDT {
         const NAME: &'static str = "TABasedMDT";
     }
@@ -52464,6 +56986,15 @@ pub mod ngap_ies {
     pub struct TABasedQMC {
         pub ta_listfor_qmc: TAListforQMC,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TABasedQMC {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ta_listfor_qmc: impl Into<TAListforQMC>) -> Self {
+            Self {
+                ta_listfor_qmc: ta_listfor_qmc.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TABasedQMC {
         const NAME: &'static str = "TABasedQMC";
@@ -52592,6 +57123,16 @@ pub mod ngap_ies {
         pub tac: TAC,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TAI {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(plmn_identity: impl Into<PLMNIdentity>, tac: impl Into<TAC>) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                tac: tac.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TAI {
         const NAME: &'static str = "TAI";
     }
@@ -52639,6 +57180,15 @@ pub mod ngap_ies {
         pub tai_listfor_mdt: TAIListforMDT,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TAIBasedMDT {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(tai_listfor_mdt: impl Into<TAIListforMDT>) -> Self {
+            Self {
+                tai_listfor_mdt: tai_listfor_mdt.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TAIBasedMDT {
         const NAME: &'static str = "TAIBasedMDT";
     }
@@ -52683,6 +57233,15 @@ pub mod ngap_ies {
     pub struct TAIBasedQMC {
         pub tai_listfor_qmc: TAIListforQMC,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TAIBasedQMC {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(tai_listfor_qmc: impl Into<TAIListforQMC>) -> Self {
+            Self {
+                tai_listfor_qmc: tai_listfor_qmc.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TAIBasedQMC {
         const NAME: &'static str = "TAIBasedQMC";
@@ -52767,6 +57326,19 @@ pub mod ngap_ies {
         pub tai: TAI,
         pub completed_cells_in_tai_eutra: CompletedCellsInTAIEUTRA,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TAIBroadcastEUTRAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            tai: TAI,
+            completed_cells_in_tai_eutra: impl Into<CompletedCellsInTAIEUTRA>,
+        ) -> Self {
+            Self {
+                tai,
+                completed_cells_in_tai_eutra: completed_cells_in_tai_eutra.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TAIBroadcastEUTRAItem {
         const NAME: &'static str = "TAIBroadcastEUTRA-Item";
@@ -52855,6 +57427,16 @@ pub mod ngap_ies {
         pub completed_cells_in_tai_nr: CompletedCellsInTAINR,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TAIBroadcastNRItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(tai: TAI, completed_cells_in_tai_nr: impl Into<CompletedCellsInTAINR>) -> Self {
+            Self {
+                tai,
+                completed_cells_in_tai_nr: completed_cells_in_tai_nr.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TAIBroadcastNRItem {
         const NAME: &'static str = "TAIBroadcastNR-Item";
     }
@@ -52941,6 +57523,19 @@ pub mod ngap_ies {
         pub tai: TAI,
         pub cancelled_cells_in_tai_eutra: CancelledCellsInTAIEUTRA,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TAICancelledEUTRAItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            tai: TAI,
+            cancelled_cells_in_tai_eutra: impl Into<CancelledCellsInTAIEUTRA>,
+        ) -> Self {
+            Self {
+                tai,
+                cancelled_cells_in_tai_eutra: cancelled_cells_in_tai_eutra.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TAICancelledEUTRAItem {
         const NAME: &'static str = "TAICancelledEUTRA-Item";
@@ -53029,6 +57624,16 @@ pub mod ngap_ies {
         pub cancelled_cells_in_tai_nr: CancelledCellsInTAINR,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TAICancelledNRItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(tai: TAI, cancelled_cells_in_tai_nr: impl Into<CancelledCellsInTAINR>) -> Self {
+            Self {
+                tai,
+                cancelled_cells_in_tai_nr: cancelled_cells_in_tai_nr.into(),
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TAICancelledNRItem {
         const NAME: &'static str = "TAICancelledNR-Item";
     }
@@ -53115,6 +57720,16 @@ pub mod ngap_ies {
         pub tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TAIListForInactiveItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(tai: TAI) -> Self {
+            Self {
+                tai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TAIListForInactiveItem {
         const NAME: &'static str = "TAIListForInactiveItem";
     }
@@ -53191,6 +57806,16 @@ pub mod ngap_ies {
     pub struct TAIListForPagingItem {
         pub tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TAIListForPagingItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(tai: TAI) -> Self {
+            Self {
+                tai,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TAIListForPagingItem {
         const NAME: &'static str = "TAIListForPagingItem";
@@ -53383,6 +58008,16 @@ pub mod ngap_ies {
         pub tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TAIMBSSupportItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(tai: TAI) -> Self {
+            Self {
+                tai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TAIMBSSupportItem {
         const NAME: &'static str = "TAIMBSSupportItem";
     }
@@ -53460,6 +58095,19 @@ pub mod ngap_ies {
         pub nsag_id: NSAGID,
         pub nsag_slice_support_list: ExtendedSliceSupportList,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TAINSAGSupportItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            nsag_id: impl Into<NSAGID>,
+            nsag_slice_support_list: impl Into<ExtendedSliceSupportList>,
+        ) -> Self {
+            Self {
+                nsag_id: nsag_id.into(),
+                nsag_slice_support_list: nsag_slice_support_list.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TAINSAGSupportItem {
         const NAME: &'static str = "TAINSAGSupportItem";
@@ -53860,6 +58508,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> TNLAssociationItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            tnl_association_address: impl Into<CPTransportLayerInformation<'a>>,
+            cause: impl Into<Cause>,
+        ) -> Self {
+            Self {
+                tnl_association_address: tnl_association_address.into(),
+                cause: cause.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `TNLAssociationItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> TNLAssociationItem<'static> {
@@ -53998,6 +58657,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> TSCAssistanceInformation<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(periodicity: impl Into<Periodicity>) -> Self {
+            Self {
+                periodicity: periodicity.into(),
+                burst_arrival_time: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `TSCAssistanceInformation<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> TSCAssistanceInformation<'static> {
@@ -54068,6 +58735,17 @@ pub mod ngap_ies {
         pub adjusted_periodicity: Option<Periodicity>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TSCFeedbackInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(burst_arrival_time_offset: i64) -> Self {
+            Self {
+                burst_arrival_time_offset,
+                adjusted_periodicity: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TSCFeedbackInformation {
         const NAME: &'static str = "TSCFeedbackInformation";
     }
@@ -54131,6 +58809,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> TSCTrafficCharacteristics<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                tsc_assistance_information_dl: None,
+                tsc_assistance_information_ul: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `TSCTrafficCharacteristics<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> TSCTrafficCharacteristics<'static> {
@@ -54217,6 +58904,17 @@ pub mod ngap_ies {
         pub tsc_feedback_information_dl: Option<TSCFeedbackInformation>,
         pub tsc_feedback_information_ul: Option<TSCFeedbackInformation>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TSCTrafficCharacteristicsFeedback {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                tsc_feedback_information_dl: None,
+                tsc_feedback_information_ul: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TSCTrafficCharacteristicsFeedback {
         const NAME: &'static str = "TSCTrafficCharacteristicsFeedback";
@@ -54402,6 +59100,21 @@ pub mod ngap_ies {
         pub selected_eps_tai: EPSTAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TargetHomeENBID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            plmn_identity: impl Into<PLMNIdentity>,
+            home_enb_id: Bits,
+            selected_eps_tai: EPSTAI,
+        ) -> Self {
+            Self {
+                plmn_identity: plmn_identity.into(),
+                home_enb_id,
+                selected_eps_tai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TargetHomeENBID {
         const NAME: &'static str = "TargetHomeENB-ID";
     }
@@ -54512,6 +59225,16 @@ pub mod ngap_ies {
         pub cell_cag_information: Option<CellCAGInformation>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TargetNGRANNodeToSourceNGRANNodeFailureTransparentContainer {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                cell_cag_information: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TargetNGRANNodeToSourceNGRANNodeFailureTransparentContainer {
         const NAME: &'static str = "TargetNGRANNode-ToSourceNGRANNode-FailureTransparentContainer";
     }
@@ -54569,6 +59292,13 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> TargetNGRANNodeToSourceNGRANNodeTransparentContainer<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(rrc_container: impl Into<RRCContainer<'a>>) -> Self {
+            Self {
+                rrc_container: rrc_container.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `TargetNGRANNodeToSourceNGRANNodeTransparentContainer<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> TargetNGRANNodeToSourceNGRANNodeTransparentContainer<'static> {
@@ -54662,6 +59392,16 @@ pub mod ngap_ies {
         pub s_nssai: SNSSAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TargetNSSAIItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(s_nssai: SNSSAI) -> Self {
+            Self {
+                s_nssai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TargetNSSAIItem {
         const NAME: &'static str = "TargetNSSAI-Item";
     }
@@ -54704,6 +59444,19 @@ pub mod ngap_ies {
         pub target_nssai: TargetNSSAI,
         pub index_to_rfsp: IndexToRFSP,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TargetNSSAIInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            target_nssai: impl Into<TargetNSSAI>,
+            index_to_rfsp: impl Into<IndexToRFSP>,
+        ) -> Self {
+            Self {
+                target_nssai: target_nssai.into(),
+                index_to_rfsp: index_to_rfsp.into(),
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TargetNSSAIInformation {
         const NAME: &'static str = "TargetNSSAIInformation";
@@ -54754,6 +59507,16 @@ pub mod ngap_ies {
         pub global_ran_node_id: GlobalRANNodeID,
         pub selected_tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TargetRANNodeID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(global_ran_node_id: impl Into<GlobalRANNodeID>, selected_tai: TAI) -> Self {
+            Self {
+                global_ran_node_id: global_ran_node_id.into(),
+                selected_tai,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TargetRANNodeID {
         const NAME: &'static str = "TargetRANNodeID";
@@ -54806,6 +59569,16 @@ pub mod ngap_ies {
         pub selected_tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TargetRANNodeIDRIM {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(global_ran_node_id: impl Into<GlobalRANNodeID>, selected_tai: TAI) -> Self {
+            Self {
+                global_ran_node_id: global_ran_node_id.into(),
+                selected_tai,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TargetRANNodeIDRIM {
         const NAME: &'static str = "TargetRANNodeID-RIM";
     }
@@ -54856,6 +59629,16 @@ pub mod ngap_ies {
         pub global_ran_node_id: GlobalRANNodeID,
         pub selected_tai: TAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TargetRANNodeIDSON {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(global_ran_node_id: impl Into<GlobalRANNodeID>, selected_tai: TAI) -> Self {
+            Self {
+                global_ran_node_id: global_ran_node_id.into(),
+                selected_tai,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TargetRANNodeIDSON {
         const NAME: &'static str = "TargetRANNodeID-SON";
@@ -54908,6 +59691,17 @@ pub mod ngap_ies {
         pub rnc_id: RNCID,
         pub extended_rnc_id: Option<ExtendedRNCID>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TargetRNCID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(lai: LAI, rnc_id: impl Into<RNCID>) -> Self {
+            Self {
+                lai,
+                rnc_id: rnc_id.into(),
+                extended_rnc_id: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TargetRNCID {
         const NAME: &'static str = "TargetRNC-ID";
@@ -55019,6 +59813,17 @@ pub mod ngap_ies {
         pub global_enb_id: GlobalNgENBID,
         pub selected_eps_tai: EPSTAI,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TargeteNBID {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(global_enb_id: GlobalNgENBID, selected_eps_tai: EPSTAI) -> Self {
+            Self {
+                global_enb_id,
+                selected_eps_tai,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TargeteNBID {
         const NAME: &'static str = "TargeteNB-ID";
@@ -55216,6 +60021,20 @@ pub mod ngap_ies {
         pub ho_window_duration: HandoverWindowDuration,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl TimeBasedHandoverInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            ho_window_start: HandoverWindowStart,
+            ho_window_duration: HandoverWindowDuration,
+        ) -> Self {
+            Self {
+                ho_window_start,
+                ho_window_duration,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for TimeBasedHandoverInformation {
         const NAME: &'static str = "TimeBasedHandoverInformation";
     }
@@ -55372,6 +60191,19 @@ pub mod ngap_ies {
         pub time_distribution_indication: TimeSyncAssistanceInfoTimeDistributionIndication,
         pub uu_time_sync_error_budget: Option<u64>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl TimeSyncAssistanceInfo {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            time_distribution_indication: TimeSyncAssistanceInfoTimeDistributionIndication,
+        ) -> Self {
+            Self {
+                time_distribution_indication,
+                uu_time_sync_error_budget: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for TimeSyncAssistanceInfo {
         const NAME: &'static str = "TimeSyncAssistanceInfo";
@@ -55637,6 +60469,16 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> TooearlyIntersystemHO<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(sourcecell_id: EUTRACGI, failurecell_id: NGRANCGI) -> Self {
+            Self {
+                sourcecell_id,
+                failurecell_id,
+                ue_rlf_report_container: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `TooearlyIntersystemHO<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> TooearlyIntersystemHO<'static> {
@@ -55721,6 +60563,21 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> TraceActivation<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            ngran_trace_id: impl Into<NGRANTraceID>,
+            interfaces_to_trace: impl Into<InterfacesToTrace>,
+            trace_depth: TraceDepth,
+            trace_collection_entity_ip_address: impl Into<TransportLayerAddress<'a>>,
+        ) -> Self {
+            Self {
+                ngran_trace_id: ngran_trace_id.into(),
+                interfaces_to_trace: interfaces_to_trace.into(),
+                trace_depth,
+                trace_collection_entity_ip_address: trace_collection_entity_ip_address.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `TraceActivation<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> TraceActivation<'static> {
@@ -56091,6 +60948,21 @@ pub mod ngap_ies {
         pub battery_indication: Option<UEDifferentiationInfoBatteryIndication>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl UEDifferentiationInfo {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                periodic_communication_indicator: None,
+                periodic_time: None,
+                scheduled_communication_time: None,
+                stationary_indication: None,
+                traffic_profile: None,
+                battery_indication: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for UEDifferentiationInfo {
         const NAME: &'static str = "UE-DifferentiationInfo";
     }
@@ -56223,6 +61095,17 @@ pub mod ngap_ies {
         pub ran_ue_ngap_id: RANUENGAPID,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl UENGAPIDPair {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(amf_ue_ngap_id: AMFUENGAPID, ran_ue_ngap_id: RANUENGAPID) -> Self {
+            Self {
+                amf_ue_ngap_id,
+                ran_ue_ngap_id,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for UENGAPIDPair {
         const NAME: &'static str = "UE-NGAP-ID-pair";
     }
@@ -56328,6 +61211,16 @@ pub mod ngap_ies {
         pub ue_identity_index_value: UEIdentityIndexValue,
         pub paging_drx: Option<PagingDRX>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl UEPagingItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ue_identity_index_value: impl Into<UEIdentityIndexValue>) -> Self {
+            Self {
+                ue_identity_index_value: ue_identity_index_value.into(),
+                paging_drx: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for UEPagingItem {
         const NAME: &'static str = "UE-PagingItem";
@@ -56455,6 +61348,17 @@ pub mod ngap_ies {
         pub amf_ue_ngap_id: Option<AMFUENGAPID>,
         pub ran_ue_ngap_id: Option<RANUENGAPID>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl UEAssociatedLogicalNGConnectionItem {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                amf_ue_ngap_id: None,
+                ran_ue_ngap_id: None,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for UEAssociatedLogicalNGConnectionItem {
         const NAME: &'static str = "UE-associatedLogicalNG-connectionItem";
@@ -56667,6 +61571,26 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> UEAppLayerMeasConfigInfo<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            qoe_reference: impl Into<QoEReference>,
+            service_type: ServiceType,
+            meas_coll_entity_ip_address: impl Into<TransportLayerAddress<'a>>,
+        ) -> Self {
+            Self {
+                qoe_reference: qoe_reference.into(),
+                service_type,
+                meas_coll_entity_ip_address: meas_coll_entity_ip_address.into(),
+                area_scope_of_qmc: None,
+                qoe_measurement_status: None,
+                container_for_app_layer_meas_config: None,
+                meas_config_app_layer_id: None,
+                slice_support_list_qmc: None,
+                mdt_alignment_info: None,
+                available_ran_visible_qoe_metrics: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `UEAppLayerMeasConfigInfo<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> UEAppLayerMeasConfigInfo<'static> {
@@ -56847,6 +61771,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> UEAppLayerMeasInfoItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(ue_app_layer_meas_config_info: UEAppLayerMeasConfigInfo<'a>) -> Self {
+            Self {
+                ue_app_layer_meas_config_info,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `UEAppLayerMeasInfoItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> UEAppLayerMeasInfoItem<'static> {
@@ -57008,8 +61940,21 @@ pub mod ngap_ies {
         pub qos_flow_failed_to_resume_list: Option<QosFlowListWithCause>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl UEContextResumeRequestTransfer {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                qos_flow_failed_to_resume_list: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for UEContextResumeRequestTransfer {
         const NAME: &'static str = "UEContextResumeRequestTransfer";
+    }
+    impl oxirush_aper::__Contained for UEContextResumeRequestTransfer {
+        type Owned = UEContextResumeRequestTransfer;
     }
     impl<'a> Decode<'a> for UEContextResumeRequestTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -57065,8 +62010,21 @@ pub mod ngap_ies {
         pub qos_flow_failed_to_resume_list: Option<QosFlowListWithCause>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl UEContextResumeResponseTransfer {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                qos_flow_failed_to_resume_list: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for UEContextResumeResponseTransfer {
         const NAME: &'static str = "UEContextResumeResponseTransfer";
+    }
+    impl oxirush_aper::__Contained for UEContextResumeResponseTransfer {
+        type Owned = UEContextResumeResponseTransfer;
     }
     impl<'a> Decode<'a> for UEContextResumeResponseTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -57122,8 +62080,21 @@ pub mod ngap_ies {
         pub suspend_indicator: Option<SuspendIndicator>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl UEContextSuspendRequestTransfer {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                suspend_indicator: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for UEContextSuspendRequestTransfer {
         const NAME: &'static str = "UEContextSuspendRequestTransfer";
+    }
+    impl oxirush_aper::__Contained for UEContextSuspendRequestTransfer {
+        type Owned = UEContextSuspendRequestTransfer;
     }
     impl<'a> Decode<'a> for UEContextSuspendRequestTransfer {
         fn decode(reader: &mut Reader<'a>) -> Result<Self, Error> {
@@ -57404,6 +62375,19 @@ pub mod ngap_ies {
         pub ue_presence: UEPresence,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl UEPresenceInAreaOfInterestItem {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            location_reporting_reference_id: impl Into<LocationReportingReferenceID>,
+            ue_presence: UEPresence,
+        ) -> Self {
+            Self {
+                location_reporting_reference_id: location_reporting_reference_id.into(),
+                ue_presence,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for UEPresenceInAreaOfInterestItem {
         const NAME: &'static str = "UEPresenceInAreaOfInterestItem";
     }
@@ -57613,6 +62597,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> UERadioCapabilityForPaging<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                ue_radio_capability_for_paging_of_nr: None,
+                ue_radio_capability_for_paging_of_eutra: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `UERadioCapabilityForPaging<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> UERadioCapabilityForPaging<'static> {
@@ -57942,6 +62935,22 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> UESecurityCapabilities<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            nr_encryption_algorithms: NRencryptionAlgorithms<'a>,
+            nr_integrity_protection_algorithms: NRintegrityProtectionAlgorithms<'a>,
+            eutra_encryption_algorithms: EUTRAencryptionAlgorithms<'a>,
+            eutra_integrity_protection_algorithms: EUTRAintegrityProtectionAlgorithms<'a>,
+        ) -> Self {
+            Self {
+                nr_encryption_algorithms,
+                nr_integrity_protection_algorithms,
+                eutra_encryption_algorithms,
+                eutra_integrity_protection_algorithms,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `UESecurityCapabilities<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> UESecurityCapabilities<'static> {
@@ -58117,6 +63126,17 @@ pub mod ngap_ies {
         pub ul_nas_mac: ULNASMAC,
         pub ul_nas_count: ULNASCount,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl ULCPSecurityInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(ul_nas_mac: ULNASMAC, ul_nas_count: ULNASCount) -> Self {
+            Self {
+                ul_nas_mac,
+                ul_nas_count,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for ULCPSecurityInformation {
         const NAME: &'static str = "UL-CP-SecurityInformation";
@@ -58446,6 +63466,13 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> UPTransportLayerInformationItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ngu_up_tnl_information: impl Into<UPTransportLayerInformation<'a>>) -> Self {
+            Self {
+                ngu_up_tnl_information: ngu_up_tnl_information.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `UPTransportLayerInformationItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> UPTransportLayerInformationItem<'static> {
@@ -58714,6 +63741,16 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> UnavailableGUAMIItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(guami: GUAMI) -> Self {
+            Self {
+                guami,
+                timer_approach_for_guami_removal: None,
+                backup_amf_name: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `UnavailableGUAMIItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> UnavailableGUAMIItem<'static> {
@@ -58973,6 +64010,18 @@ pub mod ngap_ies {
         pub time_stamp: Option<TimeStamp>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl UserLocationInformationEUTRA {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(eutra_cgi: EUTRACGI, tai: TAI) -> Self {
+            Self {
+                eutra_cgi,
+                tai,
+                time_stamp: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for UserLocationInformationEUTRA {
         const NAME: &'static str = "UserLocationInformationEUTRA";
     }
@@ -59034,6 +64083,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> UserLocationInformationN3IWFWithPortNumber<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            ip_address: impl Into<TransportLayerAddress<'a>>,
+            port_number: impl Into<PortNumber>,
+        ) -> Self {
+            Self {
+                ip_address: ip_address.into(),
+                port_number: port_number.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `UserLocationInformationN3IWFWithPortNumber<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> UserLocationInformationN3IWFWithPortNumber<'static> {
@@ -59098,6 +64158,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> UserLocationInformationN3IWFWithoutPortNumber<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(ip_address: impl Into<TransportLayerAddress<'a>>) -> Self {
+            Self {
+                ip_address: ip_address.into(),
+                tai: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `UserLocationInformationN3IWFWithoutPortNumber<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> UserLocationInformationN3IWFWithoutPortNumber<'static> {
@@ -59169,6 +64237,18 @@ pub mod ngap_ies {
         pub time_stamp: Option<TimeStamp>,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl UserLocationInformationNR {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(nr_cgi: NRCGI, tai: TAI) -> Self {
+            Self {
+                nr_cgi,
+                tai,
+                time_stamp: None,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for UserLocationInformationNR {
         const NAME: &'static str = "UserLocationInformationNR";
     }
@@ -59229,6 +64309,18 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> UserLocationInformationTNGF<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            tnap_id: impl Into<TNAPID<'a>>,
+            ip_address: impl Into<TransportLayerAddress<'a>>,
+        ) -> Self {
+            Self {
+                tnap_id: tnap_id.into(),
+                ip_address: ip_address.into(),
+                port_number: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `UserLocationInformationTNGF<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> UserLocationInformationTNGF<'static> {
@@ -59304,6 +64396,18 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> UserLocationInformationTWIF<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(
+            twap_id: impl Into<TWAPID<'a>>,
+            ip_address: impl Into<TransportLayerAddress<'a>>,
+        ) -> Self {
+            Self {
+                twap_id: twap_id.into(),
+                ip_address: ip_address.into(),
+                port_number: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `UserLocationInformationTWIF<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> UserLocationInformationTWIF<'static> {
@@ -59622,6 +64726,20 @@ pub mod ngap_ies {
         pub security_indication: SecurityIndication,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
+    impl UserPlaneSecurityInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(
+            security_result: SecurityResult,
+            security_indication: SecurityIndication,
+        ) -> Self {
+            Self {
+                security_result,
+                security_indication,
+                ie_extensions: None,
+            }
+        }
+    }
     impl AsnType for UserPlaneSecurityInformation {
         const NAME: &'static str = "UserPlaneSecurityInformation";
     }
@@ -59899,6 +65017,13 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> WLANMeasConfigNameItem<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(wlan_name: impl Into<WLANName<'a>>) -> Self {
+            Self {
+                wlan_name: wlan_name.into(),
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `WLANMeasConfigNameItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> WLANMeasConfigNameItem<'static> {
@@ -60063,6 +65188,17 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> WLANMeasurementConfiguration<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(wlan_meas_config: WLANMeasConfig) -> Self {
+            Self {
+                wlan_meas_config,
+                wlan_meas_config_name_list: None,
+                wlan_rssi: None,
+                wlan_rtt: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `WLANMeasurementConfiguration<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> WLANMeasurementConfiguration<'static> {
@@ -60213,6 +65349,16 @@ pub mod ngap_ies {
     pub struct WUSAssistanceInformation {
         pub paging_probability_information: PagingProbabilityInformation,
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
+    }
+    impl WUSAssistanceInformation {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        #[inline]
+        pub fn new(paging_probability_information: PagingProbabilityInformation) -> Self {
+            Self {
+                paging_probability_information,
+                ie_extensions: None,
+            }
+        }
     }
     impl AsnType for WUSAssistanceInformation {
         const NAME: &'static str = "WUS-Assistance-Information";
@@ -60529,6 +65675,15 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> XnExtTLAItem<'a> {
+        /// Creates a value whose fields are all `None`.
+        #[inline]
+        pub fn new() -> Self {
+            Self {
+                ipsec_tla: None,
+                gtp_tlas: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `XnExtTLAItem<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> XnExtTLAItem<'static> {
@@ -60738,6 +65893,14 @@ pub mod ngap_ies {
         pub ie_extensions: Option<ProtocolExtensionContainer<'static>>,
     }
     impl<'a> XnTNLConfigurationInfo<'a> {
+        /// Creates a value from its mandatory fields. The optional fields are `None`.
+        pub fn new(xn_transport_layer_addresses: impl Into<XnTLAs<'a>>) -> Self {
+            Self {
+                xn_transport_layer_addresses: xn_transport_layer_addresses.into(),
+                xn_extended_transport_layer_addresses: None,
+                ie_extensions: None,
+            }
+        }
         /// Returns an owned `XnTNLConfigurationInfo<'static>` by copying the borrowed data.
         #[doc(alias("to_owned", "owned", "keep"))]
         pub fn into_owned(self) -> XnTNLConfigurationInfo<'static> {
@@ -60846,7 +66009,8 @@ pub mod ngap_ies {
     non_upper_case_globals,
     unused,
     clippy::too_many_arguments,
-    clippy::collapsible_if
+    clippy::collapsible_if,
+    clippy::new_without_default
 )]
 pub mod ngap_pdu_contents {
     use super::*;
@@ -60854,8 +66018,8 @@ pub mod ngap_pdu_contents {
     use alloc::borrow::Cow;
     use alloc::vec::Vec;
     use oxirush_aper::{
-        AsnType, BitString, Bits, Decode, Encode, Error, ObjectIdentifier, Octets, Reader,
-        UNBOUNDED, Writer, in_field,
+        AsnType, BitString, Bits, Containing, Decode, Encode, Error, ObjectIdentifier, Octets,
+        Reader, UNBOUNDED, Writer, in_field,
     };
     /// `AIOTSessionReleaseCommand ::= SEQUENCE`, with an extension marker.
     ///
@@ -60863,7 +66027,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`AIOTFIdentifier`](crate::ie::AIOTFIdentifier) | [`AIOTFIdentifier`] | mandatory | reject |
     /// | [`AIoT_CorrelationIdentifier`](crate::ie::AIoT_CorrelationIdentifier) | [`AIoTCorrelationIdentifier`] | mandatory | reject |
-    /// | [`AIOTSessionReleaseCommandTransfer`](crate::ie::AIOTSessionReleaseCommandTransfer) | [`AIOTSessionReleaseCommandTransfer`], in octets | mandatory | reject |
+    /// | [`AIOTSessionReleaseCommandTransfer`](crate::ie::AIOTSessionReleaseCommandTransfer) | [`Containing`] a [`AIOTSessionReleaseCommandTransfer`] | mandatory | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct AIOTSessionReleaseCommand<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -60910,7 +66074,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`AIOTFIdentifier`](crate::ie::AIOTFIdentifier) | [`AIOTFIdentifier`] | mandatory | ignore |
     /// | [`AIoT_CorrelationIdentifier`](crate::ie::AIoT_CorrelationIdentifier) | [`AIoTCorrelationIdentifier`] | mandatory | ignore |
-    /// | [`AIOTSessionReleaseCompleteTransfer`](crate::ie::AIOTSessionReleaseCompleteTransfer) | [`AIOTSessionReleaseCompleteTransfer`], in octets | mandatory | ignore |
+    /// | [`AIOTSessionReleaseCompleteTransfer`](crate::ie::AIOTSessionReleaseCompleteTransfer) | [`Containing`] a [`AIOTSessionReleaseCompleteTransfer`] | mandatory | ignore |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct AIOTSessionReleaseComplete<'a> {
@@ -60958,7 +66122,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`AIOTFIdentifier`](crate::ie::AIOTFIdentifier) | [`AIOTFIdentifier`] | mandatory | reject |
     /// | [`AIoT_CorrelationIdentifier`](crate::ie::AIoT_CorrelationIdentifier) | [`AIoTCorrelationIdentifier`] | mandatory | reject |
-    /// | [`AIOTSessionReleaseRequestTransfer`](crate::ie::AIOTSessionReleaseRequestTransfer) | [`AIOTSessionReleaseRequestTransfer`], in octets | mandatory | reject |
+    /// | [`AIOTSessionReleaseRequestTransfer`](crate::ie::AIOTSessionReleaseRequestTransfer) | [`Containing`] a [`AIOTSessionReleaseRequestTransfer`] | mandatory | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct AIOTSessionReleaseRequest<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -61275,7 +66439,7 @@ pub mod ngap_pdu_contents {
     /// | IE | Type | Presence | Criticality |
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
-    /// | [`MBSSessionModificationFailureTransfer`](crate::ie::MBSSessionModificationFailureTransfer) | [`MBSSessionSetupOrModFailureTransfer`], in octets | optional | ignore |
+    /// | [`MBSSessionModificationFailureTransfer`](crate::ie::MBSSessionModificationFailureTransfer) | [`Containing`] a [`MBSSessionSetupOrModFailureTransfer`] | optional | ignore |
     /// | [`Cause`](crate::ie::Cause) | [`Cause`] | mandatory | ignore |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -61324,7 +66488,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
     /// | [`MBS_ServiceArea`](crate::ie::MBS_ServiceArea) | [`MBSServiceArea`] | optional | reject |
-    /// | [`MBSSessionModificationRequestTransfer`](crate::ie::MBSSessionModificationRequestTransfer) | [`MBSSessionSetupOrModRequestTransfer`], in octets | optional | reject |
+    /// | [`MBSSessionModificationRequestTransfer`](crate::ie::MBSSessionModificationRequestTransfer) | [`Containing`] a [`MBSSessionSetupOrModRequestTransfer`] | optional | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct BroadcastSessionModificationRequest<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -61370,7 +66534,7 @@ pub mod ngap_pdu_contents {
     /// | IE | Type | Presence | Criticality |
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
-    /// | [`MBSSessionModificationResponseTransfer`](crate::ie::MBSSessionModificationResponseTransfer) | [`MBSSessionSetupOrModResponseTransfer`], in octets | optional | reject |
+    /// | [`MBSSessionModificationResponseTransfer`](crate::ie::MBSSessionModificationResponseTransfer) | [`Containing`] a [`MBSSessionSetupOrModResponseTransfer`] | optional | reject |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct BroadcastSessionModificationResponse<'a> {
@@ -61509,7 +66673,7 @@ pub mod ngap_pdu_contents {
     /// | IE | Type | Presence | Criticality |
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
-    /// | [`MBSSessionReleaseResponseTransfer`](crate::ie::MBSSessionReleaseResponseTransfer) | [`MBSSessionReleaseResponseTransfer`], in octets | optional | ignore |
+    /// | [`MBSSessionReleaseResponseTransfer`](crate::ie::MBSSessionReleaseResponseTransfer) | [`Containing`] a [`MBSSessionReleaseResponseTransfer`] | optional | ignore |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct BroadcastSessionReleaseResponse<'a> {
@@ -61556,7 +66720,7 @@ pub mod ngap_pdu_contents {
     /// | IE | Type | Presence | Criticality |
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
-    /// | [`MBSSessionSetupFailureTransfer`](crate::ie::MBSSessionSetupFailureTransfer) | [`MBSSessionSetupOrModFailureTransfer`], in octets | optional | ignore |
+    /// | [`MBSSessionSetupFailureTransfer`](crate::ie::MBSSessionSetupFailureTransfer) | [`Containing`] a [`MBSSessionSetupOrModFailureTransfer`] | optional | ignore |
     /// | [`Cause`](crate::ie::Cause) | [`Cause`] | mandatory | ignore |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -61606,7 +66770,7 @@ pub mod ngap_pdu_contents {
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
     /// | [`S_NSSAI`](crate::ie::S_NSSAI) | [`SNSSAI`] | mandatory | reject |
     /// | [`MBS_ServiceArea`](crate::ie::MBS_ServiceArea) | [`MBSServiceArea`] | mandatory | reject |
-    /// | [`MBSSessionSetupRequestTransfer`](crate::ie::MBSSessionSetupRequestTransfer) | [`MBSSessionSetupOrModRequestTransfer`], in octets | mandatory | reject |
+    /// | [`MBSSessionSetupRequestTransfer`](crate::ie::MBSSessionSetupRequestTransfer) | [`Containing`] a [`MBSSessionSetupOrModRequestTransfer`] | mandatory | reject |
     /// | [`AssociatedSessionID`](crate::ie::AssociatedSessionID) | [`AssociatedSessionID`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct BroadcastSessionSetupRequest<'a> {
@@ -61653,7 +66817,7 @@ pub mod ngap_pdu_contents {
     /// | IE | Type | Presence | Criticality |
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
-    /// | [`MBSSessionSetupResponseTransfer`](crate::ie::MBSSessionSetupResponseTransfer) | [`MBSSessionSetupOrModResponseTransfer`], in octets | optional | reject |
+    /// | [`MBSSessionSetupResponseTransfer`](crate::ie::MBSSessionSetupResponseTransfer) | [`Containing`] a [`MBSSessionSetupOrModResponseTransfer`] | optional | reject |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct BroadcastSessionSetupResponse<'a> {
@@ -61700,7 +66864,7 @@ pub mod ngap_pdu_contents {
     /// | IE | Type | Presence | Criticality |
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
-    /// | [`BroadcastTransportFailureTransfer`](crate::ie::BroadcastTransportFailureTransfer) | [`BroadcastTransportFailureTransfer`], in octets | mandatory | ignore |
+    /// | [`BroadcastTransportFailureTransfer`](crate::ie::BroadcastTransportFailureTransfer) | [`Containing`] a [`BroadcastTransportFailureTransfer`] | mandatory | ignore |
     /// | [`Cause`](crate::ie::Cause) | [`Cause`] | mandatory | ignore |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -61748,7 +66912,7 @@ pub mod ngap_pdu_contents {
     /// | IE | Type | Presence | Criticality |
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
-    /// | [`BroadcastTransportRequestTransfer`](crate::ie::BroadcastTransportRequestTransfer) | [`BroadcastTransportRequestTransfer`], in octets | mandatory | reject |
+    /// | [`BroadcastTransportRequestTransfer`](crate::ie::BroadcastTransportRequestTransfer) | [`Containing`] a [`BroadcastTransportRequestTransfer`] | mandatory | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct BroadcastSessionTransportRequest<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -61794,7 +66958,7 @@ pub mod ngap_pdu_contents {
     /// | IE | Type | Presence | Criticality |
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
-    /// | [`BroadcastTransportResponseTransfer`](crate::ie::BroadcastTransportResponseTransfer) | [`BroadcastTransportResponseTransfer`], in octets | mandatory | reject |
+    /// | [`BroadcastTransportResponseTransfer`](crate::ie::BroadcastTransportResponseTransfer) | [`Containing`] a [`BroadcastTransportResponseTransfer`] | mandatory | reject |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct BroadcastSessionTransportResponse<'a> {
@@ -61894,7 +67058,7 @@ pub mod ngap_pdu_contents {
     /// | [`AIOTFIdentifier`](crate::ie::AIOTFIdentifier) | [`AIOTFIdentifier`] | mandatory | ignore |
     /// | [`AIoT_CorrelationIdentifier`](crate::ie::AIoT_CorrelationIdentifier) | [`AIoTCorrelationIdentifier`] | mandatory | ignore |
     /// | [`RAN_AIOT_Device_NGAP_ID`](crate::ie::RAN_AIOT_Device_NGAP_ID) | [`RANAIOTDeviceNGAPID`] | mandatory | ignore |
-    /// | [`CommandFailureTransfer`](crate::ie::CommandFailureTransfer) | [`CommandFailureTransfer`], in octets | mandatory | ignore |
+    /// | [`CommandFailureTransfer`](crate::ie::CommandFailureTransfer) | [`Containing`] a [`CommandFailureTransfer`] | mandatory | ignore |
     /// | [`Cause`](crate::ie::Cause) | [`Cause`] | mandatory | ignore |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -61944,7 +67108,7 @@ pub mod ngap_pdu_contents {
     /// | [`AIOTFIdentifier`](crate::ie::AIOTFIdentifier) | [`AIOTFIdentifier`] | mandatory | reject |
     /// | [`AIoT_CorrelationIdentifier`](crate::ie::AIoT_CorrelationIdentifier) | [`AIoTCorrelationIdentifier`] | mandatory | reject |
     /// | [`RAN_AIOT_Device_NGAP_ID`](crate::ie::RAN_AIOT_Device_NGAP_ID) | [`RANAIOTDeviceNGAPID`] | mandatory | reject |
-    /// | [`CommandRequestTransfer`](crate::ie::CommandRequestTransfer) | [`CommandRequestTransfer`], in octets | mandatory | reject |
+    /// | [`CommandRequestTransfer`](crate::ie::CommandRequestTransfer) | [`Containing`] a [`CommandRequestTransfer`] | mandatory | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct CommandRequest<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -61992,7 +67156,7 @@ pub mod ngap_pdu_contents {
     /// | [`AIOTFIdentifier`](crate::ie::AIOTFIdentifier) | [`AIOTFIdentifier`] | mandatory | reject |
     /// | [`AIoT_CorrelationIdentifier`](crate::ie::AIoT_CorrelationIdentifier) | [`AIoTCorrelationIdentifier`] | mandatory | reject |
     /// | [`RAN_AIOT_Device_NGAP_ID`](crate::ie::RAN_AIOT_Device_NGAP_ID) | [`RANAIOTDeviceNGAPID`] | mandatory | reject |
-    /// | [`CommandResponseTransfer`](crate::ie::CommandResponseTransfer) | [`CommandResponseTransfer`], in octets | mandatory | reject |
+    /// | [`CommandResponseTransfer`](crate::ie::CommandResponseTransfer) | [`Containing`] a [`CommandResponseTransfer`] | mandatory | reject |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct CommandResponse<'a> {
@@ -62147,7 +67311,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
     /// | [`MBS_AreaSessionID`](crate::ie::MBS_AreaSessionID) | [`MBSAreaSessionID`] | optional | reject |
-    /// | [`MBS_DistributionReleaseRequestTransfer`](crate::ie::MBS_DistributionReleaseRequestTransfer) | [`MBSDistributionReleaseRequestTransfer`], in octets | mandatory | reject |
+    /// | [`MBS_DistributionReleaseRequestTransfer`](crate::ie::MBS_DistributionReleaseRequestTransfer) | [`Containing`] a [`MBSDistributionReleaseRequestTransfer`] | mandatory | reject |
     /// | [`Cause`](crate::ie::Cause) | [`Cause`] | mandatory | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct DistributionReleaseRequest<'a> {
@@ -62242,7 +67406,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
     /// | [`MBS_AreaSessionID`](crate::ie::MBS_AreaSessionID) | [`MBSAreaSessionID`] | optional | reject |
-    /// | [`MBS_DistributionSetupUnsuccessfulTransfer`](crate::ie::MBS_DistributionSetupUnsuccessfulTransfer) | [`MBSDistributionSetupUnsuccessfulTransfer`], in octets | mandatory | ignore |
+    /// | [`MBS_DistributionSetupUnsuccessfulTransfer`](crate::ie::MBS_DistributionSetupUnsuccessfulTransfer) | [`Containing`] a [`MBSDistributionSetupUnsuccessfulTransfer`] | mandatory | ignore |
     /// | [`Cause`](crate::ie::Cause) | [`Cause`] | mandatory | ignore |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -62291,7 +67455,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
     /// | [`MBS_AreaSessionID`](crate::ie::MBS_AreaSessionID) | [`MBSAreaSessionID`] | optional | reject |
-    /// | [`MBS_DistributionSetupRequestTransfer`](crate::ie::MBS_DistributionSetupRequestTransfer) | [`MBSDistributionSetupRequestTransfer`], in octets | mandatory | reject |
+    /// | [`MBS_DistributionSetupRequestTransfer`](crate::ie::MBS_DistributionSetupRequestTransfer) | [`Containing`] a [`MBSDistributionSetupRequestTransfer`] | mandatory | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct DistributionSetupRequest<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -62338,7 +67502,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
     /// | [`MBS_AreaSessionID`](crate::ie::MBS_AreaSessionID) | [`MBSAreaSessionID`] | optional | reject |
-    /// | [`MBS_DistributionSetupResponseTransfer`](crate::ie::MBS_DistributionSetupResponseTransfer) | [`MBSDistributionSetupResponseTransfer`], in octets | mandatory | reject |
+    /// | [`MBS_DistributionSetupResponseTransfer`](crate::ie::MBS_DistributionSetupResponseTransfer) | [`Containing`] a [`MBSDistributionSetupResponseTransfer`] | mandatory | reject |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct DistributionSetupResponse<'a> {
@@ -63586,7 +68750,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`AIOTFIdentifier`](crate::ie::AIOTFIdentifier) | [`AIOTFIdentifier`] | mandatory | ignore |
     /// | [`AIoT_CorrelationIdentifier`](crate::ie::AIoT_CorrelationIdentifier) | [`AIoTCorrelationIdentifier`] | mandatory | ignore |
-    /// | [`InventoryFailureTransfer`](crate::ie::InventoryFailureTransfer) | [`InventoryFailureTransfer`], in octets | mandatory | ignore |
+    /// | [`InventoryFailureTransfer`](crate::ie::InventoryFailureTransfer) | [`Containing`] a [`InventoryFailureTransfer`] | mandatory | ignore |
     /// | [`Cause`](crate::ie::Cause) | [`Cause`] | mandatory | ignore |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -63635,7 +68799,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`AIOTFIdentifier`](crate::ie::AIOTFIdentifier) | [`AIOTFIdentifier`] | mandatory | reject |
     /// | [`AIoT_CorrelationIdentifier`](crate::ie::AIoT_CorrelationIdentifier) | [`AIoTCorrelationIdentifier`] | mandatory | reject |
-    /// | [`InventoryReportTransfer`](crate::ie::InventoryReportTransfer) | [`InventoryReportTransfer`], in octets | mandatory | reject |
+    /// | [`InventoryReportTransfer`](crate::ie::InventoryReportTransfer) | [`Containing`] a [`InventoryReportTransfer`] | mandatory | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct InventoryReport<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -63682,7 +68846,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`AIOTFIdentifier`](crate::ie::AIOTFIdentifier) | [`AIOTFIdentifier`] | mandatory | reject |
     /// | [`AIoT_CorrelationIdentifier`](crate::ie::AIoT_CorrelationIdentifier) | [`AIoTCorrelationIdentifier`] | mandatory | reject |
-    /// | [`InventoryRequestTransfer`](crate::ie::InventoryRequestTransfer) | [`InventoryRequestTransfer`], in octets | mandatory | reject |
+    /// | [`InventoryRequestTransfer`](crate::ie::InventoryRequestTransfer) | [`Containing`] a [`InventoryRequestTransfer`] | mandatory | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct InventoryRequest<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -63729,7 +68893,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`AIOTFIdentifier`](crate::ie::AIOTFIdentifier) | [`AIOTFIdentifier`] | mandatory | reject |
     /// | [`AIoT_CorrelationIdentifier`](crate::ie::AIoT_CorrelationIdentifier) | [`AIoTCorrelationIdentifier`] | mandatory | reject |
-    /// | [`InventoryResponseTransfer`](crate::ie::InventoryResponseTransfer) | [`InventoryResponseTransfer`], in octets | mandatory | reject |
+    /// | [`InventoryResponseTransfer`](crate::ie::InventoryResponseTransfer) | [`Containing`] a [`InventoryResponseTransfer`] | mandatory | reject |
     /// | [`CriticalityDiagnostics`](crate::ie::CriticalityDiagnostics) | [`CriticalityDiagnostics`] | optional | ignore |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct InventoryResponse<'a> {
@@ -64157,7 +69321,7 @@ pub mod ngap_pdu_contents {
     /// | IE | Type | Presence | Criticality |
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
-    /// | [`MulticastSessionActivationRequestTransfer`](crate::ie::MulticastSessionActivationRequestTransfer) | [`MulticastSessionActivationRequestTransfer`], in octets | mandatory | reject |
+    /// | [`MulticastSessionActivationRequestTransfer`](crate::ie::MulticastSessionActivationRequestTransfer) | [`Containing`] a [`MulticastSessionActivationRequestTransfer`] | mandatory | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct MulticastSessionActivationRequest<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -64249,7 +69413,7 @@ pub mod ngap_pdu_contents {
     /// | IE | Type | Presence | Criticality |
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
-    /// | [`MulticastSessionDeactivationRequestTransfer`](crate::ie::MulticastSessionDeactivationRequestTransfer) | [`MulticastSessionDeactivationRequestTransfer`], in octets | mandatory | reject |
+    /// | [`MulticastSessionDeactivationRequestTransfer`](crate::ie::MulticastSessionDeactivationRequestTransfer) | [`Containing`] a [`MulticastSessionDeactivationRequestTransfer`] | mandatory | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct MulticastSessionDeactivationRequest<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -64390,7 +69554,7 @@ pub mod ngap_pdu_contents {
     /// | --- | --- | --- | --- |
     /// | [`MBS_SessionID`](crate::ie::MBS_SessionID) | [`MBSSessionID`] | mandatory | reject |
     /// | [`MBS_AreaSessionID`](crate::ie::MBS_AreaSessionID) | [`MBSAreaSessionID`] | optional | reject |
-    /// | [`MulticastSessionUpdateRequestTransfer`](crate::ie::MulticastSessionUpdateRequestTransfer) | [`MulticastSessionUpdateRequestTransfer`], in octets | mandatory | reject |
+    /// | [`MulticastSessionUpdateRequestTransfer`](crate::ie::MulticastSessionUpdateRequestTransfer) | [`Containing`] a [`MulticastSessionUpdateRequestTransfer`] | mandatory | reject |
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]
     pub struct MulticastSessionUpdateRequest<'a> {
         pub protocol_ies: ProtocolIEContainer<'a>,
@@ -68131,7 +73295,8 @@ pub mod ngap_pdu_contents {
     non_upper_case_globals,
     unused,
     clippy::too_many_arguments,
-    clippy::collapsible_if
+    clippy::collapsible_if,
+    clippy::new_without_default
 )]
 pub mod ngap_pdu_descriptions {
     use super::*;
@@ -68139,8 +73304,8 @@ pub mod ngap_pdu_descriptions {
     use alloc::borrow::Cow;
     use alloc::vec::Vec;
     use oxirush_aper::{
-        AsnType, BitString, Bits, Decode, Encode, Error, ObjectIdentifier, Octets, Reader,
-        UNBOUNDED, Writer, in_field,
+        AsnType, BitString, Bits, Containing, Decode, Encode, Error, ObjectIdentifier, Octets,
+        Reader, UNBOUNDED, Writer, in_field,
     };
     /// `InitiatingMessage ::= SEQUENCE`.
     #[derive(Debug, Clone, PartialEq, Eq, Hash)]

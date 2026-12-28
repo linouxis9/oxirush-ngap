@@ -81,13 +81,17 @@ Take their types from there, so that Cargo uses one copy of them.
 | Read several IEs by name | `extract_ngap_ies!` |
 | Read every IE, including unknown ones | `pdu.protocol_ies()` |
 | Decode a particular message | `pdu.decode_value::<InitialUEMessage>()` |
-| Build a message or change an IE | `build_ngap!` or `pdu.put_ie::<ie::Cause>(value)` |
-| Create a PLMN, a tracking area or a cell identity | `helpers` |
+| Build a message, or a transfer that is a list of IEs | `build_ngap!` |
+| Change an IE | `pdu.put_ie::<ie::Cause>(value)` |
+| Create a value with its mandatory fields | `new()` of its type, such as `GTPTunnel::new(address, 1)` |
+| Create the identity of a node or a cell | `helpers` |
+| Convert a PLMN, a TAI or a 5G-S-TMSI | `TAI::from(tai)`, with the types of `identity` |
 | Check a message and choose the cause to answer | `pdu.check()` and `answer()` |
 | Connect to an AMF, or listen as one | `connection::Connection` and `connection::Listener`, with the feature `sctp` |
 | Send a PDU over an SCTP socket of your own | `PPID`, `PORT`, and `pdu.stream(Sender::Ran, streams)` for its stream |
 | Find the UE of a PDU | `pdu.ue_ids()` |
-| Decode or encode a transfer or handover container | `oxirush_ngap::decode()` or `oxirush_ngap::encode()` |
+| Decode or encode a transfer | `decode()` of its field, and `Containing::of()` |
+| Decode or encode a handover container | `oxirush_ngap::decode()` and `oxirush_ngap::encode()` |
 | Read or edit a field by path | `pdu.select_at()` or `pdu.set_at()`, with the feature `tree` |
 
 ## Follow one UE from NG setup to initial context setup
@@ -102,30 +106,20 @@ Use [oxirush-nas](https://github.com/linouxis9/oxirush-nas) to read the NAS mess
 
 ```rust
 use oxirush_ngap::helpers::*;
+use oxirush_ngap::identity::Plmn;
 use oxirush_ngap::{build_ngap, extract_ngap_ies, ngap::*};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let network = plmn("208", "93")?;
-    let slices = || {
-        SliceSupportList(vec![SliceSupportItem { s_nssai: s_nssai(1, None), ie_extensions: None }])
-    };
+    let network = Plmn::new("208", "93")?;
+    let slices = || vec![SliceSupportItem::new(s_nssai(1, None))];
 
     // The gNB: its identity, its name, and the tracking area and slices it serves
-    let gnb = GlobalRANNodeID::globalGNB_ID(global_gnb_id(network, 0x123456, 24)?);
-    let plmns = BroadcastPLMNList(vec![BroadcastPLMNItem {
-        plmn_identity: network,
-        tai_slice_support_list: slices(),
-        ie_extensions: None,
-    }]);
-    let area = SupportedTAItem {
-        tac: TAC([0, 0, 1]),
-        broadcast_plmn_list: plmns,
-        ie_extensions: None,
-    };
+    let gnb = global_gnb_id(network, 0x123456, 24)?;
+    let area = SupportedTAItem::new([0, 0, 1], vec![BroadcastPLMNItem::new(network, slices())]);
     let request = build_ngap!(NGSetupRequest,
         GlobalRANNodeID(gnb),
         RANNodeName("gnb-1"),
-        SupportedTAList(SupportedTAList(vec![area])),
+        SupportedTAList(vec![area]),
         DefaultPagingDRX(PagingDRX::v128),
     )?;
 
@@ -139,42 +133,27 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     );
     assert_eq!(received.to_string(), "NGSetupRequest (procedure 21, initiating message)");
     assert_eq!((name.as_deref(), areas.0.len()), (Some("gnb-1"), 1));
-    let guamis = ServedGUAMIItem {
-        guami: guami(network, 1, 1, 0)?,
-        backup_amf_name: None,
-        ie_extensions: None,
-    };
-    let support = PLMNSupportItem {
-        plmn_identity: network,
-        slice_support_list: slices(),
-        ie_extensions: None,
-    };
     let response = build_ngap!(NGSetupResponse,
         AMFName("amf-1"),
-        ServedGUAMIList(ServedGUAMIList(vec![guamis])),
-        RelativeAMFCapacity(RelativeAMFCapacity(255)),
-        PLMNSupportList(PLMNSupportList(vec![support])),
+        ServedGUAMIList(vec![ServedGUAMIItem::new(guami(network, 1, 1, 0)?)]),
+        RelativeAMFCapacity(255),
+        PLMNSupportList(vec![PLMNSupportItem::new(network, slices())]),
     )?;
     assert!(response.check()?.is_empty());
     assert_eq!(response.to_string(), "NGSetupResponse (procedure 21, successful outcome)");
 
     // The gNB forwards a REGISTRATION REQUEST, with the cell the UE is in
     let cell = nr_cgi(network, 0x123456, 24, 1)?;
-    let location = UserLocationInformationNR {
-        nr_cgi: cell,
-        tai: tai(network, [0, 0, 1]),
-        time_stamp: None,
-        ie_extensions: None,
-    };
+    let location = UserLocationInformationNR::new(cell, TAI::new(network, [0, 0, 1]));
     // The UE supports 5G-EA0, 128-5G-EA2 and 128-5G-IA2. This example omits E-UTRA.
     let ue_capability = [0xa0, 0x20];
     let mut registration = hex::decode("7e004179000d0102f839000000000000001002")?;
     registration.extend_from_slice(&[0x2e, 2]); // UE security capability, two octets
     registration.extend_from_slice(&ue_capability);
     let initial = build_ngap!(InitialUEMessage,
-        RAN_UE_NGAP_ID(7u32),
+        RAN_UE_NGAP_ID(7),
         NAS_PDU(registration),
-        UserLocationInformation(UserLocationInformation::userLocationInformationNR(location)),
+        UserLocationInformation(location),
         RRCEstablishmentCause(RRCEstablishmentCause::mo_Signalling),
     )?;
 
@@ -198,7 +177,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         "7e0056000200002123553cbe9637a89d218ae64dae47bf35201055f328b43577b9b94a9ffac354dfafb3",
     )?;
     let downlink = build_ngap!(DownlinkNASTransport,
-        AMF_UE_NGAP_ID(1u64),
+        AMF_UE_NGAP_ID(1),
         RAN_UE_NGAP_ID(ran_id),
         NAS_PDU(authentication),
     )?;
@@ -215,13 +194,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let key = "c18166e13cfde1dea842c708f6e0b3372b6896664df4e865c0c78bd270852005";
     hex::decode_to_slice(key, &mut k_gnb)?;
     let setup = build_ngap!(InitialContextSetupRequest,
-        AMF_UE_NGAP_ID(1u64),
+        AMF_UE_NGAP_ID(1),
         RAN_UE_NGAP_ID(ran_id),
         GUAMI(guami(network, 1, 1, 0)?),
-        AllowedNSSAI(AllowedNSSAI(vec![AllowedNSSAIItem {
-            s_nssai: s_nssai(1, None),
-            ie_extensions: None,
-        }])),
+        AllowedNSSAI(vec![AllowedNSSAIItem::new(s_nssai(1, None))]),
         UESecurityCapabilities(ue_security_capabilities(&ue_capability)),
         SecurityKey(k_gnb),
     )?;
@@ -397,17 +373,68 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 | `Pre-emptionCapability` (a type) | `PreEmptionCapability` |
 | `pLMNIdentity` (a field) | `plmn_identity` |
 
+## Build a PDU SESSION RESOURCE SETUP RESPONSE
+
+`new()` takes the mandatory fields of a struct. The optional fields are `None`. To set
+one, write `X { field: Some(value), ..X::new(mandatory) }`.
+
+- A number, octets, an address, a `Plmn` or an alternative of a CHOICE converts to the type
+  of its field, as in `AssociatedQosFlowItem::new(9)`. Another type of `identity`, such as
+  a TAI, needs `into()`.
+- Two arguments that take the same values, such as two numbers, need their types, as in
+  `UENGAPIDPair::new(AMFUENGAPID(42), RANUENGAPID(7))`. The compiler then finds two
+  arguments in the wrong order.
+- A struct with two mandatory fields of one type, such as two bit rates, has no `new()`.
+  Name its fields.
+
+Each session has a transfer, which the AMF passes on to the SMF. The type of its field is
+`Containing`, the octets of the transfer. `Containing::of()` encodes the transfer, and
+`decode()` decodes it.
+
+```rust
+use oxirush_ngap::{Containing, build_ngap, ie, ngap::*};
+use std::net::Ipv4Addr;
+
+fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // The gNB receives the downlink of the QoS flow 9 at 10.0.0.9, TEID 1
+    let tunnel = GTPTunnel::new(Ipv4Addr::new(10, 0, 0, 9), 1);
+    let flows = vec![AssociatedQosFlowItem::new(9)];
+    let downlink = QosFlowPerTNLInformation::new(tunnel, flows);
+    let transfer = Containing::of(&PDUSessionResourceSetupResponseTransfer::new(downlink))?;
+    let session = PDUSessionResourceSetupItemSURes::new(1, transfer);
+    let response = build_ngap!(PDUSessionResourceSetupResponse,
+        AMF_UE_NGAP_ID(42),
+        RAN_UE_NGAP_ID(7),
+        PDUSessionResourceSetupListSURes(vec![session]),
+    )?;
+    assert!(response.check()?.is_empty());
+
+    // The AMF reads the sessions, and the SMF their transfers
+    let sessions = response.ie::<ie::PDUSessionResourceSetupListSURes>()?;
+    for session in &sessions.0 {
+        let transfer = session.pdu_session_resource_setup_response_transfer.decode()?;
+        let downlink = transfer.dl_qos_flow_per_tnl_information;
+        let UPTransportLayerInformation::gTPTunnel(tunnel) =
+            downlink.up_transport_layer_information
+        else {
+            return Err("expected a GTP tunnel".into());
+        };
+        assert_eq!((session.pdu_session_id.0, u32::from(tunnel.gtp_teid)), (1, 1));
+    }
+    Ok(())
+}
+```
+
 ## Check a PDU session setup transfer
 
-Check the outer message first. Each session has a separate transfer in an OCTET STRING,
-which the outer check does not read. Check each transfer before using its tunnel and QoS
-flows.
+Check the outer message first. It does not check the transfers of the sessions. Check each
+transfer before using its tunnel and QoS flows.
 
 This example uses an IPv4 session with a single QoS flow. The non-GBR flow requires the
 session bit rate (TS 38.413 §8.2.1).
 
 ```rust
-use oxirush_ngap::{Ie, ie, extract_ngap_ies, ngap::*};
+use oxirush_ngap::{build_ngap, extract_ngap_ies, ngap::*};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // Encoded with pycrate 0.8.1. The tunnel ends at 192.0.2.1, TEID 1.
@@ -425,23 +452,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Err("expected a GTP tunnel".into());
     };
     assert_eq!(tunnel.transport_layer_address.0.as_octets(), [192, 0, 2, 1]);
-    assert_eq!(u32::from_be_bytes(tunnel.gtp_teid.0), 1);
+    assert_eq!(u32::from(tunnel.gtp_teid), 1);
     assert_eq!(kind, PDUSessionType::ipv4);
     assert_eq!(flows.0.len(), 1);
     assert_eq!(flows.0[0].qos_flow_identifier.0, 9);
     assert_eq!(oxirush_ngap::encode(&transfer)?, octets);
 
-    // This transfer encodes, but it lacks the tunnel and QoS flow list.
-    let ipv6 = PDUSessionResourceSetupRequestTransfer {
-        protocol_ies: ProtocolIEContainer(vec![
-            ie::PDUSessionType::field_of::<PDUSessionResourceSetupRequestTransfer>(
-                PDUSessionType::ipv6,
-            )?,
-        ]),
-    };
-    let octets = oxirush_ngap::encode(&ipv6)?;
-    assert_eq!(hex::encode(&octets), "0000010086000110");
-    let deviations = PDUSessionResourceSetupRequestTransfer::check(&octets)?;
+    // `build_ngap!` builds a transfer that is a list of IEs, for the field of a session.
+    // This one encodes, but it lacks the tunnel and QoS flow list.
+    let ipv6 = build_ngap!(PDUSessionResourceSetupRequestTransfer,
+        PDUSessionType(PDUSessionType::ipv6),
+    )?;
+    assert_eq!(hex::encode(&ipv6), "0000010086000110");
+    let deviations = PDUSessionResourceSetupRequestTransfer::check(&ipv6)?;
     let deviations: Vec<String> = deviations.iter().map(ToString::to_string).collect();
     assert_eq!(deviations, [
         "UL-NGU-UP-TNLInformation (IE 139) is mandatory, and the message does not have it",
@@ -484,6 +507,10 @@ the list of IEs cannot be read.
 
 Use `deviation.inner()` for the problem inside a list item or an extension. The outer
 deviation has the place.
+
+`check()` of a PDU does not look into its transfers. A transfer that is a list of IEs has
+its own check: `PDUSessionResourceSetupRequestTransfer::check(&octets)`. For another one,
+`decode()` of its field is the check.
 
 Pass the complete list of deviations to `answer()`. It returns a cause and a rejection
 flag, or `None` if there is nothing to report. A rejection takes precedence over an
@@ -656,6 +683,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
   sensitive. They can contain subscriber identities and keys.
 - The codec keeps no association, UE or procedure state.
 - `check()` does not enforce conditions that depend on the procedure or the UE state.
+- `check()` of a PDU does not look into transfers and handover containers. Seven transfers,
+  those that are lists of IEs, have a `check()`. For the others, decoding is the check.
 - Typed values drop unknown SEQUENCE additions when they are encoded again. Change one IE
   with `put_ie()` or the tree to keep the others.
 - RRC containers stay opaque. `paths::open` decodes a handover container. Call

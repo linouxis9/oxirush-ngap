@@ -1,45 +1,60 @@
 //! The helpers that build the values that a program of NGAP writes most from their
-//! parts, and what they refuse. TOY, the protocol of the tests of oxirush-aper, has the
-//! tests of how an identity prints, which the helpers give.
+//! parts, and what they refuse, and the conversions of the identities.
 
 use oxirush_ngap::ErrorKind;
 use oxirush_ngap::aper::{BitString, Bits};
 use oxirush_ngap::helpers::*;
-use oxirush_ngap::identity::Plmn;
+use oxirush_ngap::identity::{Guti5g, Plmn, STmsi5g, Tai5gs};
 use oxirush_ngap::ngap::*;
-use oxirush_ngap::{Error, build_ngap};
+use oxirush_ngap::{Error, build_ngap, ie};
+
+/// TS 38.413 clauses 9.3.3.3, 9.3.3.5, 9.3.3.11 and 9.3.3.20.
+#[test]
+fn an_identity_converts_to_the_value_of_ngap() {
+    let network = Plmn::new("310", "410").unwrap();
+    let area = Tai5gs::new(network, 0x01_0203).unwrap();
+    let written = TAI::from(area);
+    assert_eq!(written.plmn_identity.0, [0x13, 0x40, 0x01]);
+    assert_eq!(written.tac, TAC([1, 2, 3]));
+    assert_eq!(Tai5gs::try_from(written), Ok(area));
+
+    let guti = Guti5g::new(network, 0xca, 0x3ff, 1, 0xdead_beef).unwrap();
+    assert_eq!(GUAMI::from(guti), guami(network, 0xca, 0x3ff, 1).unwrap());
+    let id = guti.s_tmsi();
+    let written = FiveGSTMSI::from(id);
+    assert_eq!(written.amf_set_id.0, Bits::new(0x3ff, 10).unwrap());
+    assert_eq!(written.amf_pointer.0, Bits::new(1, 6).unwrap());
+    assert_eq!(written.five_g_tmsi, FiveGTMSI([0xde, 0xad, 0xbe, 0xef]));
+    assert_eq!(STmsi5g::try_from(written), Ok(id));
+
+    // An IE takes them too
+    let pdu = build_ngap!(InitialUEMessage, FiveG_S_TMSI(id)).unwrap();
+    assert_eq!(pdu.ie::<ie::FiveG_S_TMSI>(), Ok(id.into()));
+}
 
 #[test]
-fn a_plmn_identity_of_the_helpers_is_the_one_of_its_digits() {
-    let identity = plmn("208", "93").unwrap();
-    assert_eq!(
-        identity,
-        PLMNIdentity::from("208-93".parse::<Plmn>().unwrap())
-    );
-    assert_eq!(format!("{identity}"), "208-93");
-    // An MNC of three digits, and one that starts with a zero (TS 38.413 clause 9.3.3.5)
-    assert_eq!(plmn("310", "410").unwrap().0, [0x13, 0x40, 0x01]);
-    assert_eq!(plmn("208", "093").unwrap().to_string(), "208-093");
-    // In a tracking area, and the 5G-S-TMSI of a UE, printed whole
-    let printed = format!("{:?}", tai(identity, [0, 0, 1]));
-    assert!(printed.contains("PLMNIdentity(208-93)"), "{printed}");
-    assert!(printed.contains("TAC(000001)"), "{printed}");
-    let identity = FiveGSTMSI {
-        amf_set_id: AMFSetID::new(1).unwrap(),
-        amf_pointer: AMFPointer::new(0).unwrap(),
-        five_g_tmsi: FiveGTMSI([0xde, 0xad, 0xbe, 0xef]),
-        ie_extensions: None,
+fn a_value_that_is_no_identity_does_not_convert() {
+    let area = TAI::new(PLMNIdentity([0x02, 0xf8, 0xf9]), [0, 0, 1]);
+    assert_eq!(Tai5gs::try_from(area).unwrap_err().member, "mnc");
+    // Wider than the field, also once it is cut to 16 or 8 bits
+    let id = |set, pointer| {
+        FiveGSTMSI::new(
+            AMFSetID(Bits::new(set, 64).unwrap()),
+            AMFPointer(Bits::new(pointer, 64).unwrap()),
+            1,
+        )
     };
-    let printed = format!("{identity:?}");
-    assert!(printed.contains("FiveGTMSI(deadbeef)"), "{printed}");
+    assert_eq!(STmsi5g::try_from(id(1, 1)).unwrap().tmsi(), 1);
+    let error = STmsi5g::try_from(id(0x1_0001, 1)).unwrap_err();
+    assert_eq!(error.member, "amf-set-id");
+    let error = STmsi5g::try_from(id(1, 0x101)).unwrap_err();
+    assert_eq!(error.member, "amf-pointer");
 }
 
 #[test]
 fn an_argument_that_a_helper_does_not_take_is_an_error_and_no_panic() {
-    let network = || plmn("208", "93").unwrap();
+    let network = || Plmn::new("208", "93").unwrap();
 
-    // What panicked: an MCC of two digits, and an MNC of one.
-    let panicked = [plmn("20", "93").unwrap_err(), plmn("208", "9").unwrap_err()];
     // What was cut short: an AMF Set ID over 10 bits and an AMF Pointer over 6
     // (TS 38.413 clauses 9.3.3.12 and 9.3.3.19), a gNB ID over the bits that it is given,
     // 22 to 32 (clause 9.3.1.6), a cell over the bits that follow them in an NR Cell
@@ -52,7 +67,7 @@ fn an_argument_that_a_helper_does_not_take_is_an_error_and_no_panic() {
         nr_cgi(network(), 0x1ff_ffff, 24, 1).unwrap_err(),
         nr_cgi(network(), 1, 24, 0x1000).unwrap_err(),
     ];
-    for error in panicked.iter().chain(&cut_short) {
+    for error in &cut_short {
         assert_eq!(error.kind(), ErrorKind::Argument, "{error}");
         assert!(std::error::Error::source(error).is_none());
     }
@@ -60,10 +75,6 @@ fn an_argument_that_a_helper_does_not_take_is_an_error_and_no_panic() {
         cut_short[0].to_string(),
         "the AMF Set ID 2000 does not fit in 10 bits"
     );
-
-    // A TAC is three octets (clause 9.3.3.10), which the type of the argument says.
-    let area = tai(network(), [0, 0, 1]);
-    assert_eq!(area.tac.0[..], [0, 0, 1]);
 }
 
 /// TS 38.413 clause 9.3.1.56: ENUMERATED (1s, 2s, 5s, 10s, 20s, 60s, ...).
@@ -81,31 +92,11 @@ fn a_time_to_wait_is_its_seconds() {
     assert_eq!(seconds, [1, 2, 5, 10, 20, 60]);
 }
 
-#[test]
-fn a_plmn_identity_has_the_order_of_the_application_protocols() {
-    let read = |identity: PLMNIdentity| {
-        let plmn = Plmn::try_from(identity).unwrap();
-        (plmn.mcc().to_string(), plmn.mnc().to_string())
-    };
-    let identity = plmn("208", "93").unwrap();
-    assert_eq!(identity.0, [0x02, 0xF8, 0x39]);
-    assert_eq!(read(identity), ("208".into(), "93".into()));
-    // The digits 9 9 9 0 7 0, two in each octet, the second over the first.
-    let identity = plmn("999", "070").unwrap();
-    assert_eq!(identity.0, [0x99, 0x09, 0x07]);
-    assert_eq!(read(identity), ("999".into(), "070".into()));
-    // What is no MCC or no MNC is an error of the argument.
-    for (mcc, mnc) in [("20", "93"), ("208", "9300"), ("20a", "93"), ("", "")] {
-        let error = plmn(mcc, mnc).unwrap_err();
-        assert_eq!(error.kind(), ErrorKind::Argument, "{mcc}-{mnc}");
-    }
-}
-
 /// Each alternative of an ng-eNB ID of TS 38.413 clause 9.3.1.8 has its bits, the
 /// leftmost of the E-UTRA Cell Identity, and the cell the rest of the 28.
 #[test]
 fn each_ng_enb_id_has_its_bits_and_the_cell_the_rest() {
-    let network = plmn("208", "93").unwrap();
+    let network = Plmn::new("208", "93").unwrap();
     for (ng_enb, bits) in [
         (NgENBID::macroNgENB_ID as fn(Bits) -> NgENBID, 20),
         (NgENBID::shortMacroNgENB_ID, 18),
@@ -140,7 +131,7 @@ fn each_ng_enb_id_has_its_bits_and_the_cell_the_rest() {
 
 #[test]
 fn common_identifiers_have_the_required_widths() {
-    let plmn = plmn("208", "93").unwrap();
+    let plmn = Plmn::new("208", "93").unwrap();
     // The 24-bit gNB ID and the 12-bit cell: a 36-bit NR cell identity,
     // octet-aligned after the PLMN (X.691 (02/2021) §16.10).
     let cgi = nr_cgi(plmn, 0xab_cdef, 24, 0x123).unwrap();
@@ -177,7 +168,7 @@ fn common_identifiers_have_the_required_widths() {
 
 #[test]
 fn a_number_that_does_not_fit_its_field_is_an_error_and_is_not_cut_short() {
-    let network = || plmn("208", "93").unwrap();
+    let network = || Plmn::new("208", "93").unwrap();
     let argument = |error: Error| {
         assert_eq!(error.kind(), ErrorKind::Argument);
         error.to_string()

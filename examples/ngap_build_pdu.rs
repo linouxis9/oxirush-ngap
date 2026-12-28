@@ -1,17 +1,17 @@
 //! Build and check NGAP messages and construct a standalone IE.
 //!
-//! The request builders in `common` also encode the transfers inside each message.
+//! The request builders in `common` also build the transfers inside each message.
 //! See `ngap_decode_manually` for an example without macros.
 
 mod common;
 
+use std::error::Error;
 use std::net::Ipv4Addr;
 
-use common::tunnel;
 use oxirush_ngap::ngap::*;
-use oxirush_ngap::{Error, Ie, build_ngap, encode, ie};
+use oxirush_ngap::{Containing, Ie, build_ngap, encode, ie};
 
-fn main() -> Result<(), Error> {
+fn main() -> Result<(), Box<dyn Error>> {
     let amf_ue_id: u64 = 1;
     let ran_ue_id: u32 = 0;
 
@@ -20,7 +20,7 @@ fn main() -> Result<(), Error> {
         InitialContextSetupResponse,
         AMF_UE_NGAP_ID(amf_ue_id),
         RAN_UE_NGAP_ID(ran_ue_id),
-        PDUSessionResourceSetupListCxtRes(session_setup_response_list()?),
+        PDUSessionResourceSetupListCxtRes(vec![session_setup_response()?]),
     )?;
 
     print_and_encode(&pdu)?;
@@ -39,21 +39,18 @@ fn main() -> Result<(), Error> {
     print_and_encode(&common::handover_required(amf_ue_id, ran_ue_id)?)?;
 
     // The target gNB supplies the RRC container. These bytes are a placeholder.
-    let to_source = TargetNGRANNodeToSourceNGRANNodeTransparentContainer {
-        rrc_container: RRCContainer::from(vec![0xaa, 0xbb]),
-        ie_extensions: None,
-    };
+    let to_source = TargetNGRANNodeToSourceNGRANNodeTransparentContainer::new(vec![0xaa, 0xbb]);
     let pdu = build_ngap!(
         HandoverRequestAcknowledge,
         AMF_UE_NGAP_ID(amf_ue_id),
         RAN_UE_NGAP_ID(ran_ue_id),
-        PDUSessionResourceAdmittedList(admitted_sessions()?),
+        PDUSessionResourceAdmittedList(vec![admitted_session()?]),
         TargetToSource_TransparentContainer(encode(&to_source)?),
     )?;
 
     print_and_encode(&pdu)?;
 
-    let pdu = build_ngap!(NGSetupFailure, Cause(CauseMisc::unknown_PLMN_or_SNPN),)?;
+    let pdu = build_ngap!(NGSetupFailure, Cause(CauseMisc::unknown_PLMN_or_SNPN))?;
 
     print_and_encode(&pdu)?;
 
@@ -71,56 +68,24 @@ fn main() -> Result<(), Error> {
     Ok(())
 }
 
-// Each response item carries an encoded transfer.
-fn session_setup_response_list() -> Result<PDUSessionResourceSetupListCxtRes<'static>, Error> {
-    let flow = AssociatedQosFlowItem {
-        qos_flow_identifier: QosFlowIdentifier(1),
-        qos_flow_mapping_indication: None,
-        ie_extensions: None,
-    };
-    let transfer = PDUSessionResourceSetupResponseTransfer {
-        dl_qos_flow_per_tnl_information: QosFlowPerTNLInformation {
-            up_transport_layer_information: tunnel(Ipv4Addr::new(10, 0, 0, 2), 2),
-            associated_qos_flow_list: AssociatedQosFlowList(vec![flow]),
-            ie_extensions: None,
-        },
-        additional_dl_qos_flow_per_tnl_information: None,
-        security_result: None,
-        qos_flow_failed_to_setup_list: None,
-        ie_extensions: None,
-    };
-    let item = PDUSessionResourceSetupItemCxtRes {
-        pdu_session_id: PDUSessionID(1),
-        pdu_session_resource_setup_response_transfer: encode(&transfer)?.into(),
-        ie_extensions: None,
-    };
-    Ok(PDUSessionResourceSetupListCxtRes(vec![item]))
+// Each response item contains a transfer.
+fn session_setup_response() -> Result<PDUSessionResourceSetupItemCxtRes<'static>, Box<dyn Error>> {
+    let tunnel = GTPTunnel::new(Ipv4Addr::new(10, 0, 0, 2), 2);
+    let flows = vec![AssociatedQosFlowItem::new(1)];
+    let transfer =
+        PDUSessionResourceSetupResponseTransfer::new(QosFlowPerTNLInformation::new(tunnel, flows));
+    let transfer = Containing::of(&transfer)?;
+    Ok(PDUSessionResourceSetupItemCxtRes::new(1, transfer))
 }
 
-fn admitted_sessions() -> Result<PDUSessionResourceAdmittedList<'static>, Error> {
-    let flow = QosFlowItemWithDataForwarding {
-        qos_flow_identifier: QosFlowIdentifier(1),
-        data_forwarding_accepted: None,
-        ie_extensions: None,
-    };
-    let transfer = HandoverRequestAcknowledgeTransfer {
-        dl_ngu_up_tnl_information: tunnel(Ipv4Addr::new(10, 0, 0, 3), 3),
-        dl_forwarding_up_tnl_information: None,
-        security_result: None,
-        qos_flow_setup_response_list: QosFlowListWithDataForwarding(vec![flow]),
-        qos_flow_failed_to_setup_list: None,
-        data_forwarding_response_drb_list: None,
-        ie_extensions: None,
-    };
-    let item = PDUSessionResourceAdmittedItem {
-        pdu_session_id: PDUSessionID(1),
-        handover_request_acknowledge_transfer: encode(&transfer)?.into(),
-        ie_extensions: None,
-    };
-    Ok(PDUSessionResourceAdmittedList(vec![item]))
+fn admitted_session() -> Result<PDUSessionResourceAdmittedItem<'static>, Box<dyn Error>> {
+    let tunnel = GTPTunnel::new(Ipv4Addr::new(10, 0, 0, 3), 3);
+    let flows = vec![QosFlowItemWithDataForwarding::new(1)];
+    let transfer = Containing::of(&HandoverRequestAcknowledgeTransfer::new(tunnel, flows))?;
+    Ok(PDUSessionResourceAdmittedItem::new(1, transfer))
 }
 
-fn print_and_encode(pdu: &NGAPPDU<'_>) -> Result<(), Error> {
+fn print_and_encode(pdu: &NGAPPDU<'_>) -> Result<(), Box<dyn Error>> {
     let bytes = pdu.encode()?;
     let decoded = NGAPPDU::decode(&bytes)?;
     assert_eq!(decoded.kind(), pdu.kind());

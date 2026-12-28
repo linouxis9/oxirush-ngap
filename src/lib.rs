@@ -68,10 +68,11 @@
 //! | Read some IEs | [`extract_ngap_ies!`], or [`NGAPPDU::ie`](ngap::NGAPPDU::ie) for one, and [`NGAPPDU::opt_ie`](ngap::NGAPPDU::opt_ie) if it can be absent |
 //! | Decode the message and leave IE values as octets | [`NGAPPDU::decode_value`](ngap::NGAPPDU::decode_value) |
 //! | Read every IE, including unknown ones | [`NGAPPDU::protocol_ies`](ngap::NGAPPDU::protocol_ies) |
-//! | Build a message | [`build_ngap!`] |
-//! | Create an identity, such as a PLMN or a cell | [`helpers`] |
+//! | Build a message, or a transfer that is a list of IEs | [`build_ngap!`] |
+//! | Create the identity of a node or a cell, or convert one of [`identity`] | [`helpers`] |
 //! | Change or add an IE | [`NGAPPDU::put_ie`](ngap::NGAPPDU::put_ie) |
-//! | Decode the octets of a transfer or a handover container | [`decode`] and [`encode`] |
+//! | Decode or encode a transfer | [`Containing`], the type of its field |
+//! | Decode the octets of a handover container | [`decode`] and [`encode`] |
 //! | Check the IEs and choose the cause to answer | [`NGAPPDU::check`](ngap::NGAPPDU::check) and [`answer`] |
 //! | Detect octets after the message | [`NGAPPDU::decode_with_faults`](ngap::NGAPPDU::decode_with_faults) |
 //! | Connect to an AMF, or listen as one (feature `sctp`) | [`connection`] |
@@ -89,8 +90,8 @@
 //! use oxirush_ngap::{ErrorKind, ngap::*};
 //!
 //! // Read a UE CONTEXT RELEASE REQUEST as an NG SETUP REQUEST
-//! let bytes = hex::decode("002a4015000003000a0002002a005500020007000f40020500").unwrap();
-//! let pdu = NGAPPDU::decode(&bytes).unwrap();
+//! let bytes = hex::decode("002a4015000003000a0002002a005500020007000f40020500")?;
+//! let pdu = NGAPPDU::decode(&bytes)?;
 //! let wrong = pdu.decode_value::<NGSetupRequest>().unwrap_err();
 //! assert_eq!(wrong.kind(), ErrorKind::WrongMessage);
 //! assert_eq!(
@@ -106,6 +107,7 @@
 //!     short.to_string(),
 //!     "these octets do not decode as NGAP-PDU: the octets end before the value does, in its field `value`",
 //! );
+//! # Ok::<(), Box<dyn std::error::Error>>(())
 //! ```
 //!
 //! A message that decodes can still lack a mandatory IE or have an invalid value.
@@ -185,12 +187,13 @@
 //! | `INTEGER` | The smallest unsigned or signed integer that fits: `RANUENGAPID(pub u32)` |
 //! | `INTEGER` with an extension marker | `u64` or `i64`: `BitRate(pub u64)` |
 //! | `OCTET STRING` of one size | An array: `PLMNIdentity(pub [u8; 3])` |
+//! | `OCTET STRING` that contains a type | [`Containing`]: the transfer of a PDU session |
 //! | Another `OCTET STRING`, and an open type | [`Octets`]: `NASPDU<'a>(pub Octets<'a>)` |
 //! | `BIT STRING` of up to 64 bits | [`Bits`], a number with a length: `AMFSetID::new(1)?` |
 //! | Another `BIT STRING`, or one with an extension marker | [`BitString`]: `SecurityKey`, `TransportLayerAddress`, `NRencryptionAlgorithms` |
 //! | A character string | `Cow<'a, str>`: `AMFName<'a>` |
 //! | `ENUMERATED`, `CHOICE` | An enum |
-//! | `SEQUENCE` | A struct |
+//! | `SEQUENCE` | A struct. `new` takes its mandatory fields: `GTPTunnel::new(address, 1)` |
 //! | `SEQUENCE OF` | A struct with a `Vec` |
 //!
 //! The bindings support integers up to 64 bits. A wider value in an extensible type does not
@@ -249,16 +252,20 @@ oxirush_aper::__pdu! {
     specification "TS 38.413", construction "9.4.1", diagnostics "9.3.1.3",
     release "002a4015000003000a0002002a005500020007000f40020500",
     display "UEContextReleaseRequest (procedure 42, initiating message), AMF-UE-NGAP-ID 42, RAN-UE-NGAP-ID 7",
-    ue AMF_UE_NGAP_ID RAN_UE_NGAP_ID,
-    pair UE_NGAP_IDs UENGAPIDs uE_NGAP_ID_pair(amf_ue_ngap_id, ran_ue_ngap_id) aMF_UE_NGAP_ID
+    ue AMF_UE_NGAP_ID or SourceAMF_UE_NGAP_ID, RAN_UE_NGAP_ID,
+    pair UE_NGAP_IDs UENGAPIDs uE_NGAP_ID_pair(amf_ue_ngap_id, ran_ue_ngap_id) aMF_UE_NGAP_ID,
+    contained "It does not look into the transfers of a PDU: a PDU without deviations can have a \
+        transfer that does not decode. A transfer that is a list of IEs has its own check, such as \
+        [`PDUSessionResourceSetupRequestTransfer::check`]\
+        (crate::ngap::PDUSessionResourceSetupRequestTransfer::check). For another transfer, and for a \
+        handover container, decoding it is the check."
 }
 
 /// The aligned PER codec behind this crate, in the version that it uses.
 pub use oxirush_aper as aper;
 /// 3GPP identities, from the version of `oxirush-utils` that this crate uses.
 ///
-/// A `PLMNIdentity` converts to and from [`identity::Plmn`], which has the MCC and the
-/// MNC.
+/// [`helpers`] lists the types that convert to and from those of the bindings.
 pub use oxirush_utils::identity;
 /// JSON trees, from the version of `oxirush-utils` that this crate uses.
 ///
@@ -274,8 +281,8 @@ pub use ngap::NgapPduKind;
 pub use oxirush_aper::check::answer;
 pub use oxirush_aper::protocol::{Ie, Message};
 pub use oxirush_aper::{
-    AsnType, BitString, Bits, Criticality, Decode, Direction, Encode, Error, ErrorKind, Fault,
-    Faults, ObjectSet, Octets, OwnedOctets, Presence, decode, encode,
+    AsnType, BitString, Bits, Containing, Criticality, Decode, Direction, Encode, Error, ErrorKind,
+    Fault, Faults, ObjectSet, Octets, OwnedOctets, Presence, decode, encode,
 };
 /// A discrepancy reported by [`NGAPPDU::check`](ngap::NGAPPDU::check).
 ///

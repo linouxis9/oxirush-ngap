@@ -2,6 +2,7 @@
 
 use oxirush_ngap::Criticality::{Ignore, Reject};
 use oxirush_ngap::helpers::*;
+use oxirush_ngap::identity::Plmn;
 use oxirush_ngap::{Criticality, Deviation, Error, answer, aper, build_ngap, ngap::*};
 
 /// An identifier that no IE has.
@@ -42,7 +43,7 @@ fn setup(
     name: &str,
     extensions: Option<ProtocolExtensionContainer<'static>>,
 ) -> Result<NGAPPDU<'static>, Error> {
-    let network = plmn("310", "410")?;
+    let network = PLMNIdentity::from(Plmn::new("310", "410")?);
     let broadcast = BroadcastPLMNItem {
         plmn_identity: network,
         tai_slice_support_list: SliceSupportList(vec![slice(1)]),
@@ -158,12 +159,12 @@ fn initial(
     of_location: Option<ProtocolExtensionContainer<'static>>,
     of_tai: Option<ProtocolExtensionContainer<'static>>,
 ) -> Result<NGAPPDU<'static>, Error> {
-    let network = plmn("208", "93")?;
+    let network = Plmn::new("208", "93")?;
     let location = UserLocationInformationNR {
         nr_cgi: nr_cgi(network, 0x123456, 24, 1)?,
         tai: TAI {
             ie_extensions: of_tai,
-            ..tai(network, [0, 0, 1])
+            ..TAI::new(network, [0, 0, 1])
         },
         time_stamp: None,
         ie_extensions: of_location,
@@ -422,7 +423,7 @@ fn paging(
     let areas = MBSServiceArea::locationdependent(MBSServiceAreaInformationList(vec![item]));
     let paged = MulticastGroupPagingAreaItem {
         multicast_group_paging_area: MulticastGroupPagingArea {
-            mbs_area_tai_list: MBSAreaTAIList(vec![tai(plmn("208", "93")?, [0, 0, 1])]),
+            mbs_area_tai_list: MBSAreaTAIList(vec![TAI::new(Plmn::new("208", "93")?, [0, 0, 1])]),
             ie_extensions: None,
         },
         ue_paging_list: None,

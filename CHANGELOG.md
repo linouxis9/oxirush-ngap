@@ -42,6 +42,20 @@ crates require an exact version of oxirush-aper.
   `is_ue_associated()` whether it uses UE-associated signalling.
 - `Error::is_of_later_version()` identifies values added beyond this version's definitions.
 - Each message's documentation lists its IEs and their types.
+- `new()` of a struct takes its mandatory fields. Write `GTPTunnel::new(address, 1)` instead of a literal
+  with `ie_extensions: None`, and `X { field: Some(value), ..X::new(mandatory) }` to set an optional
+  field. Two arguments that take the same values, such as two numbers, need their types, as in
+  `UENGAPIDPair::new(AMFUENGAPID(42), RANUENGAPID(7))`. A struct with two mandatory fields of one
+  type, or with two plain numbers, has no `new()`.
+- `build_ngap!` builds a transfer that is a list of IEs, such as
+  `build_ngap!(PDUSessionResourceSetupRequestTransfer, PDUSessionType(kind), ..)?`. It returns the
+  `Containing` that the field of a session takes. Before, the transfer was a `ProtocolIEContainer` of
+  `ie::PDUSessionType::field_of::<PDUSessionResourceSetupRequestTransfer>(kind)?`.
+- `TAI`, `FiveGSTMSI` and `GUAMI` convert from `Tai5gs`, `STmsi5g` and `Guti5g` of `identity`, and
+  the first two back with `try_from()`. An IE of `build_ngap!` takes these types too.
+- `GTPTEID` and `FiveGTMSI` convert from and to `u32`, and `SST` from and to `u8`. Write
+  `GTPTEID::from(1)` instead of `GTPTEID([0, 0, 0, 1])`, and `u32::from(teid)` instead of
+  `u32::from_be_bytes(teid.0)`.
 
 ### Changed
 
@@ -54,6 +68,15 @@ crates require an exact version of oxirush-aper.
   instead of `pdu.ie::<T>().transpose()?`.
 - **Breaking.** `extract_ngap_ies!` checks the message or transfer definition at
   compile time. Use `opt_ie::<T>()` to look for an IE outside the definition.
+- **Breaking.** The fields and IEs that contain a transfer are a `Containing<'a, X>` instead
+  of an `Octets<'a>`. Write `Containing::of(&transfer)?` instead of `encode(&transfer)?.into()`, and
+  `item.transfer.decode()?` instead of `decode::<X>(&item.transfer)?`. A `Containing` holds the
+  octets, and octets that are already encoded convert with `into()`.
+- **Breaking.** `helpers` has no `plmn` and no `tai`. Write `Plmn::new("208", "93")?`, with the `Plmn` of
+  `identity`, instead of `plmn("208", "93")?`, and `TAI::new(network, [0, 0, 1])` instead of
+  `tai(network, [0, 0, 1])`. The other helpers take a `Plmn` or a `PLMNIdentity`.
+- **Breaking.** `PLMNIdentity` does not convert from `[u8; 3]`, because the octets of a TAC would convert
+  too. Write `PLMNIdentity(octets)` instead of `PLMNIdentity::from(octets)`.
 - **Breaking.** The feature `inspect` is `tree`, and the module `inspect` is `paths`.
   Write `features = ["tree"]` and `paths::select`.
 - **Breaking.** The functions of trees and paths return `tree::Error`. `kind()` says what is

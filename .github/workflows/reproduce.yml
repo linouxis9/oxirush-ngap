@@ -35,7 +35,7 @@ jobs:
   # The job is the one that oxirush-ngap and oxirush-s1ap share, in the repository of
   # oxirush-aper, at the revision that build/revisions records.
   reproduce:
-    uses: linouxis9/oxirush-aper/.github/workflows/protocol-reproduce.yml@ade4b50e44d87cff776539c41e2d27f76f80faf8
+    uses: linouxis9/oxirush-aper/.github/workflows/protocol-reproduce.yml@cf6a7daf601f7252fff795c5bddb1d69fc77d81e
     with:
       protocol: ngap
       archive: 38_series/38.413/38413-j40.zip

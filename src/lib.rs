@@ -237,6 +237,7 @@ mod tree_registry;
 pub mod ngap;
 #[doc(hidden)]
 pub mod registry;
+mod transport;
 
 oxirush_aper::__pdu! {
     pdu NGAPPDU, protocol Ngap, name oxirush_ngap, bindings ngap,
@@ -290,6 +291,8 @@ pub use registry::Ngap;
 /// Each is a type to name an IE with, such as in `pdu.ie::<ie::Cause>()`. It implements
 /// [`Ie`], which has the number of the IE and the type of its value.
 pub use registry::ie;
+
+pub use transport::{PORT, PPID, Sender, UeIds};
 
 /// Compiles and runs the examples of the README.
 #[cfg(all(doctest, feature = "tree"))]

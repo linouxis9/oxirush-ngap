@@ -45,15 +45,15 @@ rustdoc-args = ["--cfg", "docsrs"]
 # hidden and changes with the two protocol crates, which are released with it in step.
 # Until the release it comes from Git, at the revision of build/revisions, which is here
 # and not in a [patch]: Cargo reads a [patch] only in the workspace that it builds.
-oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "cf6a7daf601f7252fff795c5bddb1d69fc77d81e" }
+oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "041666d300afb913a707067f99743b9c9955c75b" }
 # From Git too, until the release of 0.6.0.
-oxirush-utils = { version = "0.6", git = "https://github.com/linouxis9/oxirush-utils", rev = "d0721b88897bc57fc1ab5811db0ad6d5043b37d0" }
+oxirush-utils = { version = "0.6", git = "https://github.com/linouxis9/oxirush-utils", rev = "b1949a154e8e8bce3fc3a94a6b8ea8b7b0f001fa" }
 # From Git too, until the release of 0.3.0.
 oxirush-sctp = { version = "0.3", git = "https://github.com/linouxis9/oxirush-sctp", rev = "f5024064812ca92f433437bdbd7a842700692a5e", optional = true }
 
 [dev-dependencies]
 # The checks of the tables that the generator writes, which tests/tables.rs runs.
-oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "cf6a7daf601f7252fff795c5bddb1d69fc77d81e", features = ["__checks"] }
+oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush-aper", rev = "041666d300afb913a707067f99743b9c9955c75b", features = ["__checks"] }
 hex = "0.4"
 # JSON as text.
 serde_json = "1.0.154"
@@ -94,9 +94,9 @@ required-features = ["sctp"]
 # oxirush-utils from crates.io, which does not have these versions yet, so it gets the
 # revisions of [dependencies] here. The tests then have one oxirush-aper.
 [patch.crates-io]
-oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "cf6a7daf601f7252fff795c5bddb1d69fc77d81e" }
-oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "d0721b88897bc57fc1ab5811db0ad6d5043b37d0" }
-oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "0dcf2fd5169c8075fb91add9e6f0e589631846ca" }
+oxirush-aper = { git = "https://github.com/linouxis9/oxirush-aper", rev = "041666d300afb913a707067f99743b9c9955c75b" }
+oxirush-utils = { git = "https://github.com/linouxis9/oxirush-utils", rev = "b1949a154e8e8bce3fc3a94a6b8ea8b7b0f001fa" }
+oxirush-s1ap = { git = "https://github.com/linouxis9/oxirush-s1ap", rev = "839d2fc65195b3caa72d274d9e56857e251bfca7" }
 
 # A test build has no debug information, as in CI: with it, a test build of the crate
 # took a quarter more time and three times the disk. A panic still names its line.

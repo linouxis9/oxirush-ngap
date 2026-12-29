@@ -4,7 +4,7 @@
 use oxirush_ngap::ErrorKind;
 use oxirush_ngap::aper::{BitString, Bits};
 use oxirush_ngap::helpers::*;
-use oxirush_ngap::identity::{Guti5g, Plmn, STmsi5g, Tai5gs};
+use oxirush_ngap::identity::{EpsBearerId, Guti5g, PduSessionId, Plmn, STmsi5g, Tai5gs};
 use oxirush_ngap::ngap::*;
 use oxirush_ngap::{Error, build_ngap, ie};
 
@@ -26,6 +26,12 @@ fn an_identity_converts_to_the_value_of_ngap() {
     assert_eq!(written.amf_pointer.0, Bits::new(1, 6).unwrap());
     assert_eq!(written.five_g_tmsi, FiveGTMSI([0xde, 0xad, 0xbe, 0xef]));
     assert_eq!(STmsi5g::try_from(written), Ok(id));
+
+    let (session, bearer) = (PduSessionId(5), EpsBearerId(6));
+    let item = PDUSessionResourceItemCxtRelReq::new(session);
+    assert_eq!(item.pdu_session_id, PDUSessionID(5));
+    assert_eq!(PduSessionId::from(item.pdu_session_id), session);
+    assert_eq!(EpsBearerId::try_from(ERABID::from(bearer)), Ok(bearer));
 
     // An IE takes them too
     let pdu = build_ngap!(InitialUEMessage, FiveG_S_TMSI(id)).unwrap();
@@ -49,6 +55,8 @@ fn a_value_that_is_no_identity_does_not_convert() {
     assert_eq!(error.member, "amf-set-id");
     let error = STmsi5g::try_from(id(1, 0x101)).unwrap_err();
     assert_eq!(error.member, "amf-pointer");
+    let error = EpsBearerId::try_from(ERABID(256)).unwrap_err();
+    assert_eq!(error.to_string(), "the E-RAB ID 256 does not fit in 8 bits");
 }
 
 #[test]

@@ -29,6 +29,8 @@
 //! | [`Tai5gs`] | [`TAI`] | `Tai5gs::try_from` |
 //! | [`STmsi5g`] | [`FiveGSTMSI`] | `STmsi5g::try_from` |
 //! | [`Guti5g`] | [`GUAMI`] | |
+//! | [`PduSessionId`] | [`PDUSessionID`] | `PduSessionId::from` |
+//! | [`EpsBearerId`] | [`ERABID`] | `EpsBearerId::try_from` |
 //! | `u32` | [`GTPTEID`], [`FiveGTMSI`] | `u32::from` |
 //!
 //! When the MNC has three digits, NGAP and NAS place those digits differently.
@@ -36,7 +38,7 @@
 //! `13 00 14` in NAS.
 
 use oxirush_aper::{BitString, Bits};
-use oxirush_utils::identity::{self, Guti5g, Plmn, STmsi5g, Tai5gs};
+use oxirush_utils::identity::{self, EpsBearerId, Guti5g, PduSessionId, Plmn, STmsi5g, Tai5gs};
 
 use crate::ngap::*;
 use crate::{Error, ErrorKind};
@@ -340,6 +342,34 @@ impl From<Guti5g> for GUAMI {
             amf_pointer: AMFPointer(Bits::low(id.amf_pointer().into(), 6)),
             ie_extensions: None,
         }
+    }
+}
+
+impl From<PduSessionId> for PDUSessionID {
+    fn from(session: PduSessionId) -> Self {
+        Self(session.0)
+    }
+}
+
+impl From<PDUSessionID> for PduSessionId {
+    fn from(id: PDUSessionID) -> Self {
+        Self(id.0)
+    }
+}
+
+impl From<EpsBearerId> for ERABID {
+    fn from(bearer: EpsBearerId) -> Self {
+        Self(bearer.0.into())
+    }
+}
+
+/// Fails if the number does not fit in the 8 bits of an [`EpsBearerId`]. The type of the
+/// E-RAB ID is extensible, so a peer can send such a number.
+impl TryFrom<ERABID> for EpsBearerId {
+    type Error = Error;
+
+    fn try_from(id: ERABID) -> Result<Self, Error> {
+        Ok(Self(fits("the E-RAB ID", id.0, 8)? as u8))
     }
 }
 

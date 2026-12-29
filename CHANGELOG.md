@@ -55,6 +55,8 @@ crates require an exact version of oxirush-aper.
   `ie::PDUSessionType::field_of::<PDUSessionResourceSetupRequestTransfer>(kind)?`.
 - `TAI`, `FiveGSTMSI` and `GUAMI` convert from `Tai5gs`, `STmsi5g` and `Guti5g` of `identity`, and
   the first two back with `try_from()`. An IE of `build_ngap!` takes these types too.
+- `PDUSessionID` converts from and to the `PduSessionId` of `identity`, and `ERABID` from
+  `EpsBearerId` and back with `try_from()`. `new()` of an item takes a `PduSessionId`.
 - `GTPTEID` and `FiveGTMSI` convert from and to `u32`, and `SST` from and to `u8`. Write
   `GTPTEID::from(1)` instead of `GTPTEID([0, 0, 0, 1])`, and `u32::from(teid)` instead of
   `u32::from_be_bytes(teid.0)`.

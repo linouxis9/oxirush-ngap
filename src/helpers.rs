@@ -28,7 +28,7 @@
 //! | [`Plmn`] | [`PLMNIdentity`] | `Plmn::try_from` |
 //! | [`Tai5gs`] | [`TAI`] | `Tai5gs::try_from` |
 //! | [`STmsi5g`] | [`FiveGSTMSI`] | `STmsi5g::try_from` |
-//! | [`Guti5g`] | [`GUAMI`] | |
+//! | [`Guami`] | [`GUAMI`] | `Guami::try_from` |
 //! | [`PduSessionId`] | [`PDUSessionID`] | `PduSessionId::from` |
 //! | [`EpsBearerId`] | [`ERABID`] | `EpsBearerId::try_from` |
 //! | `u32` | [`GTPTEID`], [`FiveGTMSI`] | `u32::from` |
@@ -38,7 +38,7 @@
 //! `13 00 14` in NAS.
 
 use oxirush_aper::{BitString, Bits};
-use oxirush_utils::identity::{self, EpsBearerId, Guti5g, PduSessionId, Plmn, STmsi5g, Tai5gs};
+use oxirush_utils::identity::{self, EpsBearerId, Guami, PduSessionId, Plmn, STmsi5g, Tai5gs};
 
 use crate::ngap::*;
 use crate::{Error, ErrorKind};
@@ -51,49 +51,6 @@ fn fits(what: &str, value: u64, bits: u32) -> Result<u64, Error> {
         ));
     }
     Ok(value)
-}
-
-/// Creates the identity of an AMF (GUAMI).
-///
-/// `region_id` has 8 bits, `set_id` has 10, and `pointer` has 6.
-///
-/// # Errors
-///
-/// Returns [`ErrorKind::Argument`] if `set_id` or `pointer` does not fit.
-///
-/// # Examples
-///
-/// ```
-/// use oxirush_ngap::helpers::guami;
-/// use oxirush_ngap::identity::Plmn;
-///
-/// // AMF Region 1, AMF Set 1 and AMF Pointer 0, in PLMN 208-93
-/// let network = Plmn::new("208", "93")?;
-/// let amf = guami(network, 1, 1, 0)?;
-/// assert_eq!(amf.amf_region_id.0.value(), 1);
-/// assert_eq!((amf.amf_set_id.0.value(), amf.amf_set_id.0.len()), (1, 10));
-/// assert_eq!((amf.amf_pointer.0.value(), amf.amf_pointer.0.len()), (0, 6));
-///
-/// // An AMF Set ID of 11 bits
-/// let error = guami(network, 1, 1024, 0).unwrap_err();
-/// assert_eq!(error.to_string(), "the AMF Set ID 1024 does not fit in 10 bits");
-/// # Ok::<(), oxirush_ngap::Error>(())
-/// ```
-pub fn guami(
-    plmn_identity: impl Into<PLMNIdentity>,
-    region_id: u8,
-    set_id: u16,
-    pointer: u8,
-) -> Result<GUAMI, Error> {
-    let set_id = fits("the AMF Set ID", set_id.into(), 10)?;
-    let pointer = fits("the AMF Pointer", pointer.into(), 6)?;
-    Ok(GUAMI {
-        plmn_identity: plmn_identity.into(),
-        amf_region_id: AMFRegionID(Bits::from(region_id)),
-        amf_set_id: AMFSetID(Bits::low(set_id, 10)),
-        amf_pointer: AMFPointer(Bits::low(pointer, 6)),
-        ie_extensions: None,
-    })
 }
 
 fn checked_gnb_id(id: u32, length: u32) -> Result<u64, Error> {
@@ -312,11 +269,24 @@ impl From<Tai5gs> for TAI {
     }
 }
 
+fn amf_set_id(id: u16) -> AMFSetID {
+    AMFSetID(Bits::low(id.into(), 10))
+}
+
+fn amf_pointer(pointer: u8) -> AMFPointer {
+    AMFPointer(Bits::low(pointer.into(), 6))
+}
+
+// A value of more bits than the field gives a number that the identity refuses
+fn set_and_pointer(id: AMFSetID, pointer: AMFPointer) -> (u16, u8) {
+    let id = id.0.value().try_into().unwrap_or(u16::MAX);
+    (id, pointer.0.value().try_into().unwrap_or(u8::MAX))
+}
+
 impl From<STmsi5g> for FiveGSTMSI {
     fn from(id: STmsi5g) -> Self {
-        let set_id = AMFSetID(Bits::low(id.amf_set_id().into(), 10));
-        let pointer = AMFPointer(Bits::low(id.amf_pointer().into(), 6));
-        Self::new(set_id, pointer, id.tmsi())
+        let (set, pointer) = (amf_set_id(id.amf_set_id()), amf_pointer(id.amf_pointer()));
+        Self::new(set, pointer, id.tmsi())
     }
 }
 
@@ -326,22 +296,30 @@ impl TryFrom<FiveGSTMSI> for STmsi5g {
     type Error = identity::Error;
 
     fn try_from(id: FiveGSTMSI) -> Result<Self, Self::Error> {
-        let set_id = id.amf_set_id.0.value().try_into().unwrap_or(u16::MAX);
-        let pointer = id.amf_pointer.0.value().try_into().unwrap_or(u8::MAX);
-        Self::new(set_id, pointer, id.five_g_tmsi.into())
+        let (set, pointer) = set_and_pointer(id.amf_set_id, id.amf_pointer);
+        Self::new(set, pointer, id.five_g_tmsi.into())
     }
 }
 
-/// The AMF that assigned the 5G-GUTI.
-impl From<Guti5g> for GUAMI {
-    fn from(id: Guti5g) -> Self {
-        Self {
-            plmn_identity: id.plmn().into(),
-            amf_region_id: AMFRegionID(Bits::from(id.amf_region_id())),
-            amf_set_id: AMFSetID(Bits::low(id.amf_set_id().into(), 10)),
-            amf_pointer: AMFPointer(Bits::low(id.amf_pointer().into(), 6)),
-            ie_extensions: None,
-        }
+impl From<Guami> for GUAMI {
+    fn from(amf: Guami) -> Self {
+        Self::new(
+            amf.plmn(),
+            AMFRegionID(Bits::from(amf.amf_region_id())),
+            amf_set_id(amf.amf_set_id()),
+            amf_pointer(amf.amf_pointer()),
+        )
+    }
+}
+
+/// Fails if the PLMN identity has a digit that is not decimal.
+impl TryFrom<GUAMI> for Guami {
+    type Error = identity::Error;
+
+    fn try_from(amf: GUAMI) -> Result<Self, Self::Error> {
+        let (set, pointer) = set_and_pointer(amf.amf_set_id, amf.amf_pointer);
+        let region = amf.amf_region_id.0.value() as u8;
+        Self::new(amf.plmn_identity.try_into()?, region, set, pointer)
     }
 }
 

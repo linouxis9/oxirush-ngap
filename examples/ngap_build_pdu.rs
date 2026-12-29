@@ -20,7 +20,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         InitialContextSetupResponse,
         AMF_UE_NGAP_ID(amf_ue_id),
         RAN_UE_NGAP_ID(ran_ue_id),
-        PDUSessionResourceSetupListCxtRes(vec![session_setup_response()?]),
+        PDUSessionResourceSetupListCxtRes([session_setup_response()?]),
     )?;
 
     print_and_encode(&pdu)?;
@@ -44,7 +44,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         HandoverRequestAcknowledge,
         AMF_UE_NGAP_ID(amf_ue_id),
         RAN_UE_NGAP_ID(ran_ue_id),
-        PDUSessionResourceAdmittedList(vec![admitted_session()?]),
+        PDUSessionResourceAdmittedList([admitted_session()?]),
         TargetToSource_TransparentContainer(encode(&to_source)?),
     )?;
 
@@ -71,7 +71,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 // Each response item contains a transfer.
 fn session_setup_response() -> Result<PDUSessionResourceSetupItemCxtRes<'static>, Box<dyn Error>> {
     let tunnel = GTPTunnel::new(Ipv4Addr::new(10, 0, 0, 2), 2);
-    let flows = vec![AssociatedQosFlowItem::new(1)];
+    let flows = [AssociatedQosFlowItem::new(1)];
     let transfer =
         PDUSessionResourceSetupResponseTransfer::new(QosFlowPerTNLInformation::new(tunnel, flows));
     let transfer = Containing::of(&transfer)?;
@@ -80,7 +80,7 @@ fn session_setup_response() -> Result<PDUSessionResourceSetupItemCxtRes<'static>
 
 fn admitted_session() -> Result<PDUSessionResourceAdmittedItem<'static>, Box<dyn Error>> {
     let tunnel = GTPTunnel::new(Ipv4Addr::new(10, 0, 0, 3), 3);
-    let flows = vec![QosFlowItemWithDataForwarding::new(1)];
+    let flows = [QosFlowItemWithDataForwarding::new(1)];
     let transfer = Containing::of(&HandoverRequestAcknowledgeTransfer::new(tunnel, flows))?;
     Ok(PDUSessionResourceAdmittedItem::new(1, transfer))
 }

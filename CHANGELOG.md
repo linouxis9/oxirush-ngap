@@ -46,15 +46,16 @@ crates require an exact version of oxirush-aper.
 - Each message's documentation lists its IEs and their types.
 - `new()` of a struct takes its mandatory fields. Write `GTPTunnel::new(address, 1)` instead of a literal
   with `ie_extensions: None`, and `X { field: Some(value), ..X::new(mandatory) }` to set an optional
-  field. Two arguments that take the same values, such as two numbers, need their types, as in
+  field. A list takes an array, a `Vec` or its own type: `BroadcastPLMNItem::new(network, [slice])`.
+  Two arguments that take the same values, such as two numbers, need their types, as in
   `UENGAPIDPair::new(AMFUENGAPID(42), RANUENGAPID(7))`. A struct with two mandatory fields of one
   type, or with two plain numbers, has no `new()`.
 - `build_ngap!` builds a transfer that is a list of IEs, such as
   `build_ngap!(PDUSessionResourceSetupRequestTransfer, PDUSessionType(kind), ..)?`. It returns the
   `Containing` that the field of a session takes. Before, the transfer was a `ProtocolIEContainer` of
   `ie::PDUSessionType::field_of::<PDUSessionResourceSetupRequestTransfer>(kind)?`.
-- `TAI`, `FiveGSTMSI` and `GUAMI` convert from `Tai5gs`, `STmsi5g` and `Guti5g` of `identity`, and
-  the first two back with `try_from()`. An IE of `build_ngap!` takes these types too.
+- `TAI`, `FiveGSTMSI` and `GUAMI` convert from `Tai5gs`, `STmsi5g` and `Guami` of `identity`, and
+  back with `try_from()`. An IE of `build_ngap!` takes these types too.
 - `PDUSessionID` converts from and to the `PduSessionId` of `identity`, and `ERABID` from
   `EpsBearerId` and back with `try_from()`. `new()` of an item takes a `PduSessionId`.
 - `GTPTEID` and `FiveGTMSI` convert from and to `u32`, and `SST` from and to `u8`. Write
@@ -79,6 +80,8 @@ crates require an exact version of oxirush-aper.
 - **Breaking.** `helpers` has no `plmn` and no `tai`. Write `Plmn::new("208", "93")?`, with the `Plmn` of
   `identity`, instead of `plmn("208", "93")?`, and `TAI::new(network, [0, 0, 1])` instead of
   `tai(network, [0, 0, 1])`. The other helpers take a `Plmn` or a `PLMNIdentity`.
+- **Breaking.** `helpers` has no `guami`. Write `Guami::new(network, 1, 1, 0)?.into()`, with the `Guami` of
+  `identity`, instead of `guami(network, 1, 1, 0)?`. An IE takes the `Guami` itself.
 - **Breaking.** `PLMNIdentity` does not convert from `[u8; 3]`, because the octets of a TAC would convert
   too. Write `PLMNIdentity(octets)` instead of `PLMNIdentity::from(octets)`.
 - **Breaking.** The feature `inspect` is `tree`, and the module `inspect` is `paths`.

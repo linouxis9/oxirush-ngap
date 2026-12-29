@@ -7,8 +7,8 @@ use std::error::Error;
 use std::net::SocketAddr;
 
 use oxirush_ngap::connection::{Connection, Listener};
-use oxirush_ngap::helpers::{global_gnb_id, guami, nr_cgi, s_nssai};
-use oxirush_ngap::identity::Plmn;
+use oxirush_ngap::helpers::{global_gnb_id, nr_cgi, s_nssai};
+use oxirush_ngap::identity::{Guami, Plmn};
 use oxirush_ngap::{NgapPduKind, build_ngap, extract_ngap_ies, ngap::*};
 
 /// A REGISTRATION REQUEST with the SUCI of a test subscriber, and the algorithms of the UE.
@@ -71,11 +71,11 @@ async fn gnb(address: SocketAddr) -> Result<(), Box<dyn Error>> {
 fn setup_request() -> Result<NGAPPDU<'static>, Box<dyn Error>> {
     let network = Plmn::new("208", "93")?;
     let broadcast = BroadcastPLMNItem::new(network, slices());
-    let area = SupportedTAItem::new([0, 0, 1], vec![broadcast]);
+    let area = SupportedTAItem::new([0, 0, 1], [broadcast]);
     Ok(build_ngap!(
         NGSetupRequest,
         GlobalRANNodeID(global_gnb_id(network, 1, 24)?),
-        SupportedTAList(vec![area]),
+        SupportedTAList([area]),
         DefaultPagingDRX(PagingDRX::v128),
     )?)
 }
@@ -85,9 +85,9 @@ fn setup_response() -> Result<NGAPPDU<'static>, Box<dyn Error>> {
     Ok(build_ngap!(
         NGSetupResponse,
         AMFName("amf-1"),
-        ServedGUAMIList(vec![ServedGUAMIItem::new(guami(network, 1, 1, 0)?)]),
+        ServedGUAMIList([ServedGUAMIItem::new(Guami::new(network, 1, 1, 0)?.into())]),
         RelativeAMFCapacity(255),
-        PLMNSupportList(vec![PLMNSupportItem::new(network, slices())]),
+        PLMNSupportList([PLMNSupportItem::new(network, slices())]),
     )?)
 }
 

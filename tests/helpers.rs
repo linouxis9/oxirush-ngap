@@ -4,7 +4,7 @@
 use oxirush_ngap::ErrorKind;
 use oxirush_ngap::aper::{BitString, Bits};
 use oxirush_ngap::helpers::*;
-use oxirush_ngap::identity::{EpsBearerId, Guti5g, PduSessionId, Plmn, STmsi5g, Tai5gs};
+use oxirush_ngap::identity::{EpsBearerId, Guami, PduSessionId, Plmn, STmsi5g, Tai5gs};
 use oxirush_ngap::ngap::*;
 use oxirush_ngap::{Error, build_ngap, ie};
 
@@ -18,9 +18,15 @@ fn an_identity_converts_to_the_value_of_ngap() {
     assert_eq!(written.tac, TAC([1, 2, 3]));
     assert_eq!(Tai5gs::try_from(written), Ok(area));
 
-    let guti = Guti5g::new(network, 0xca, 0x3ff, 1, 0xdead_beef).unwrap();
-    assert_eq!(GUAMI::from(guti), guami(network, 0xca, 0x3ff, 1).unwrap());
-    let id = guti.s_tmsi();
+    let amf = Guami::new(network, 0xca, 0x3ff, 1).unwrap();
+    let written = GUAMI::from(amf);
+    assert_eq!(written.plmn_identity.0, [0x13, 0x40, 0x01]);
+    assert_eq!(written.amf_region_id.0, Bits::new(0xca, 8).unwrap());
+    assert_eq!(written.amf_set_id.0, Bits::new(0x3ff, 10).unwrap());
+    assert_eq!(written.amf_pointer.0, Bits::new(1, 6).unwrap());
+    assert_eq!(Guami::try_from(written), Ok(amf));
+
+    let id = STmsi5g::new(0x3ff, 1, 0xdead_beef).unwrap();
     let written = FiveGSTMSI::from(id);
     assert_eq!(written.amf_set_id.0, Bits::new(0x3ff, 10).unwrap());
     assert_eq!(written.amf_pointer.0, Bits::new(1, 6).unwrap());
@@ -55,6 +61,10 @@ fn a_value_that_is_no_identity_does_not_convert() {
     assert_eq!(error.member, "amf-set-id");
     let error = STmsi5g::try_from(id(1, 0x101)).unwrap_err();
     assert_eq!(error.member, "amf-pointer");
+    let amf = Guami::new(Plmn::new("208", "93").unwrap(), 1, 1, 0).unwrap();
+    let mut written = GUAMI::from(amf);
+    written.plmn_identity = PLMNIdentity([0x02, 0xf8, 0xf9]);
+    assert_eq!(Guami::try_from(written).unwrap_err().member, "mnc");
     let error = EpsBearerId::try_from(ERABID(256)).unwrap_err();
     assert_eq!(error.to_string(), "the E-RAB ID 256 does not fit in 8 bits");
 }
@@ -63,13 +73,9 @@ fn a_value_that_is_no_identity_does_not_convert() {
 fn an_argument_that_a_helper_does_not_take_is_an_error_and_no_panic() {
     let network = || Plmn::new("208", "93").unwrap();
 
-    // What was cut short: an AMF Set ID over 10 bits and an AMF Pointer over 6
-    // (TS 38.413 clauses 9.3.3.12 and 9.3.3.19), a gNB ID over the bits that it is given,
-    // 22 to 32 (clause 9.3.1.6), a cell over the bits that follow them in an NR Cell
-    // Identity of 36 (clause 9.3.1.7).
+    // A gNB ID over the bits that it is given, 22 to 32 (TS 38.413 clause 9.3.1.6), and a cell
+    // over the bits that follow them in an NR Cell Identity of 36 (clause 9.3.1.7).
     let cut_short = [
-        guami(network(), 1, 2000, 0).unwrap_err(),
-        guami(network(), 1, 1, 70).unwrap_err(),
         global_gnb_id(network(), 0x1ff_ffff, 24).unwrap_err(),
         global_gnb_id(network(), 1, 33).unwrap_err(),
         nr_cgi(network(), 0x1ff_ffff, 24, 1).unwrap_err(),
@@ -79,10 +85,6 @@ fn an_argument_that_a_helper_does_not_take_is_an_error_and_no_panic() {
         assert_eq!(error.kind(), ErrorKind::Argument, "{error}");
         assert!(std::error::Error::source(error).is_none());
     }
-    assert_eq!(
-        cut_short[0].to_string(),
-        "the AMF Set ID 2000 does not fit in 10 bits"
-    );
 }
 
 /// TS 38.413 clause 9.3.1.56: ENUMERATED (1s, 2s, 5s, 10s, 20s, 60s, ...).
@@ -181,30 +183,6 @@ fn a_number_that_does_not_fit_its_field_is_an_error_and_is_not_cut_short() {
         assert_eq!(error.kind(), ErrorKind::Argument);
         error.to_string()
     };
-
-    // An AMF Set ID of 10 bits and an AMF Pointer of 6: the last value of each,
-    // and the one after it.
-    let amf = guami(network(), 0xff, 1023, 63).unwrap();
-    assert_eq!(
-        (amf.amf_region_id.0.value(), amf.amf_region_id.0.len()),
-        (0xff, 8)
-    );
-    assert_eq!(
-        (amf.amf_set_id.0.value(), amf.amf_set_id.0.len()),
-        (1023, 10)
-    );
-    assert_eq!(
-        (amf.amf_pointer.0.value(), amf.amf_pointer.0.len()),
-        (63, 6)
-    );
-    assert_eq!(
-        argument(guami(network(), 1, 1024, 0).unwrap_err()),
-        "the AMF Set ID 1024 does not fit in 10 bits"
-    );
-    assert_eq!(
-        argument(guami(network(), 1, 1, 64).unwrap_err()),
-        "the AMF Pointer 64 does not fit in 6 bits"
-    );
 
     // A gNB ID of 24 bits, alone and before the 12 bits of a cell.
     assert!(global_gnb_id(network(), 0xff_ffff, 24).is_ok());

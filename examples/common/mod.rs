@@ -4,7 +4,7 @@ use std::error::Error;
 use std::net::Ipv4Addr;
 
 use oxirush_ngap::helpers::*;
-use oxirush_ngap::identity::Plmn;
+use oxirush_ngap::identity::{Guami, Plmn};
 use oxirush_ngap::ngap::*;
 use oxirush_ngap::{Containing, build_ngap, encode};
 
@@ -24,9 +24,9 @@ pub fn context_request(amf_ue_id: u64, ran_ue_id: u32) -> Result<NGAPPDU<'static
         RAN_UE_NGAP_ID(ran_ue_id),
         // Its bit rate, its AMF, its sessions and its slices
         UEAggregateMaximumBitRate(bit_rate),
-        GUAMI(guami(network, 1, 1, 0)?),
-        PDUSessionResourceSetupListCxtReq(vec![session_setup_request(slice.clone())?]),
-        AllowedNSSAI(vec![AllowedNSSAIItem::new(slice)]),
+        GUAMI(Guami::new(network, 1, 1, 0)?),
+        PDUSessionResourceSetupListCxtReq([session_setup_request(slice.clone())?]),
+        AllowedNSSAI([AllowedNSSAIItem::new(slice)]),
         // The fixed-width security field is a placeholder for this codec example.
         UESecurityCapabilities(ue_security_capabilities(&[0xf0, 0xf0])),
         SecurityKey([0; 32]),
@@ -41,14 +41,14 @@ pub fn handover_required(
     let target_gnb = global_gnb_id(network, 0x123456, 24)?;
     let target_area = TAI::new(network, [0x00, 0x00, 0x01]);
     let flow = QosFlowInformationItem::new(1);
-    let session = PDUSessionResourceInformationItem::new(1, vec![flow]);
+    let session = PDUSessionResourceInformationItem::new(1, [flow]);
     let to_target = SourceNGRANNodeToTargetNGRANNodeTransparentContainer {
-        pdu_session_resource_information_list: Some(vec![session].into()),
+        pdu_session_resource_information_list: Some([session].into()),
         ..SourceNGRANNodeToTargetNGRANNodeTransparentContainer::new(
             // A real source gNB supplies the RRC container. These bytes are a placeholder.
             vec![0x00, 0x01, 0x02],
             nr_cgi(network, 0x123456, 24, 1)?,
-            vec![visited_cell(nr_cgi(network, 0x123455, 24, 1)?)],
+            [visited_cell(nr_cgi(network, 0x123455, 24, 1)?)],
         )
     };
     let transfer = Containing::of(&HandoverRequiredTransfer::new())?;
@@ -62,7 +62,7 @@ pub fn handover_required(
         Cause(CauseRadioNetwork::handover_desirable_for_radio_reason),
         TargetID(TargetRANNodeID::new(target_gnb, target_area)),
         // The sessions and the container that go to the target
-        PDUSessionResourceListHORqd(vec![PDUSessionResourceItemHORqd::new(1, transfer)]),
+        PDUSessionResourceListHORqd([PDUSessionResourceItemHORqd::new(1, transfer)]),
         SourceToTarget_TransparentContainer(encode(&to_target)?),
     )?)
 }
@@ -87,7 +87,7 @@ fn session_setup_request(
         PDUSessionAggregateMaximumBitRate(rate),
         UL_NGU_UP_TNLInformation(GTPTunnel::new(Ipv4Addr::new(10, 0, 0, 1), 1)),
         PDUSessionType(PDUSessionType::ipv4),
-        QosFlowSetupRequestList(vec![QosFlowSetupRequestItem::new(1, qos)]),
+        QosFlowSetupRequestList([QosFlowSetupRequestItem::new(1, qos)]),
     )?;
     assert!(PDUSessionResourceSetupRequestTransfer::check(&transfer)?.is_empty());
     Ok(PDUSessionResourceSetupItemCxtReq::new(1, slice, transfer))

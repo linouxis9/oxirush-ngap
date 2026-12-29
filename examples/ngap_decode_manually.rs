@@ -21,7 +21,7 @@ fn main() -> Result<(), Error> {
         sd: Some(SD([0x00, 0x00, 0x01])),
         ..SNSSAI::new(1)
     };
-    let slices = vec![SliceSupportItem::new(slice)];
+    let slices = [SliceSupportItem::new(slice)];
     let plmn_support = PLMNSupportList(vec![PLMNSupportItem::new(plmn_identity, slices)]);
 
     // An IE has a number, a criticality and the octets of its value.

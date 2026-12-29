@@ -106,20 +106,20 @@ Use [oxirush-nas](https://github.com/linouxis9/oxirush-nas) to read the NAS mess
 
 ```rust
 use oxirush_ngap::helpers::*;
-use oxirush_ngap::identity::Plmn;
+use oxirush_ngap::identity::{Guami, Plmn};
 use oxirush_ngap::{build_ngap, extract_ngap_ies, ngap::*};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let network = Plmn::new("208", "93")?;
-    let slices = || vec![SliceSupportItem::new(s_nssai(1, None))];
+    let slices = || [SliceSupportItem::new(s_nssai(1, None))];
 
     // The gNB: its identity, its name, and the tracking area and slices it serves
     let gnb = global_gnb_id(network, 0x123456, 24)?;
-    let area = SupportedTAItem::new([0, 0, 1], vec![BroadcastPLMNItem::new(network, slices())]);
+    let area = SupportedTAItem::new([0, 0, 1], [BroadcastPLMNItem::new(network, slices())]);
     let request = build_ngap!(NGSetupRequest,
         GlobalRANNodeID(gnb),
         RANNodeName("gnb-1"),
-        SupportedTAList(vec![area]),
+        SupportedTAList([area]),
         DefaultPagingDRX(PagingDRX::v128),
     )?;
 
@@ -135,9 +135,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     assert_eq!((name.as_deref(), areas.0.len()), (Some("gnb-1"), 1));
     let response = build_ngap!(NGSetupResponse,
         AMFName("amf-1"),
-        ServedGUAMIList(vec![ServedGUAMIItem::new(guami(network, 1, 1, 0)?)]),
+        ServedGUAMIList([ServedGUAMIItem::new(Guami::new(network, 1, 1, 0)?.into())]),
         RelativeAMFCapacity(255),
-        PLMNSupportList(vec![PLMNSupportItem::new(network, slices())]),
+        PLMNSupportList([PLMNSupportItem::new(network, slices())]),
     )?;
     assert!(response.check()?.is_empty());
     assert_eq!(response.to_string(), "NGSetupResponse (procedure 21, successful outcome)");
@@ -196,8 +196,8 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let setup = build_ngap!(InitialContextSetupRequest,
         AMF_UE_NGAP_ID(1),
         RAN_UE_NGAP_ID(ran_id),
-        GUAMI(guami(network, 1, 1, 0)?),
-        AllowedNSSAI(vec![AllowedNSSAIItem::new(s_nssai(1, None))]),
+        GUAMI(Guami::new(network, 1, 1, 0)?),
+        AllowedNSSAI([AllowedNSSAIItem::new(s_nssai(1, None))]),
         UESecurityCapabilities(ue_security_capabilities(&ue_capability)),
         SecurityKey(k_gnb),
     )?;
@@ -399,14 +399,14 @@ use std::net::Ipv4Addr;
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     // The gNB receives the downlink of the QoS flow 9 at 10.0.0.9, TEID 1
     let tunnel = GTPTunnel::new(Ipv4Addr::new(10, 0, 0, 9), 1);
-    let flows = vec![AssociatedQosFlowItem::new(9)];
+    let flows = [AssociatedQosFlowItem::new(9)];
     let downlink = QosFlowPerTNLInformation::new(tunnel, flows);
     let transfer = Containing::of(&PDUSessionResourceSetupResponseTransfer::new(downlink))?;
     let session = PDUSessionResourceSetupItemSURes::new(1, transfer);
     let response = build_ngap!(PDUSessionResourceSetupResponse,
         AMF_UE_NGAP_ID(42),
         RAN_UE_NGAP_ID(7),
-        PDUSessionResourceSetupListSURes(vec![session]),
+        PDUSessionResourceSetupListSURes([session]),
     )?;
     assert!(response.check()?.is_empty());
 

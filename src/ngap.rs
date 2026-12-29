@@ -1000,6 +1000,11 @@ pub mod ngap_containers {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[ProtocolIEField<'a>; N]> for ProtocolIEContainer<'a> {
+        fn from(value: [ProtocolIEField<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for ProtocolIEContainer<'_> {
         const NAME: &'static str = "ProtocolIE-Container";
     }
@@ -1099,6 +1104,11 @@ pub mod ngap_containers {
     impl<'a> From<Vec<ProtocolExtensionField<'a>>> for ProtocolExtensionContainer<'a> {
         fn from(value: Vec<ProtocolExtensionField<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[ProtocolExtensionField<'a>; N]> for ProtocolExtensionContainer<'a> {
+        fn from(value: [ProtocolExtensionField<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for ProtocolExtensionContainer<'_> {
@@ -1352,6 +1362,11 @@ pub mod ngap_ies {
     impl From<Vec<A2XPC5QoSFlowItem>> for A2XPC5QoSFlowList {
         fn from(value: Vec<A2XPC5QoSFlowItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[A2XPC5QoSFlowItem; N]> for A2XPC5QoSFlowList {
+        fn from(value: [A2XPC5QoSFlowItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for A2XPC5QoSFlowList {
@@ -2148,6 +2163,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[AIoTDeviceReportItem<'a>; N]> for AIoTDeviceReportList<'a> {
+        fn from(value: [AIoTDeviceReportItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AIoTDeviceReportList<'_> {
         const NAME: &'static str = "AIoT-DeviceReportList";
     }
@@ -2474,6 +2494,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[AIoTReaderReportItem<'a>; N]> for AIoTReaderReportList<'a> {
+        fn from(value: [AIoTReaderReportItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AIoTReaderReportList<'_> {
         const NAME: &'static str = "AIoT-ReaderReportList";
     }
@@ -2510,6 +2535,11 @@ pub mod ngap_ies {
     impl From<Vec<AIoTAreaID>> for AIoTRequestedAIoTAreaList {
         fn from(value: Vec<AIoTAreaID>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[AIoTAreaID; N]> for AIoTRequestedAIoTAreaList {
+        fn from(value: [AIoTAreaID; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AIoTRequestedAIoTAreaList {
@@ -2608,6 +2638,11 @@ pub mod ngap_ies {
     impl From<Vec<AIoTRequestedReaderItem>> for AIoTRequestedReaderList {
         fn from(value: Vec<AIoTRequestedReaderItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[AIoTRequestedReaderItem; N]> for AIoTRequestedReaderList {
+        fn from(value: [AIoTRequestedReaderItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AIoTRequestedReaderList {
@@ -2967,6 +3002,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[AMFTNLAssociationSetupItem<'a>; N]>
+        for AMFTNLAssociationSetupList<'a>
+    {
+        fn from(value: [AMFTNLAssociationSetupItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AMFTNLAssociationSetupList<'_> {
         const NAME: &'static str = "AMF-TNLAssociationSetupList";
     }
@@ -3107,6 +3149,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[AMFTNLAssociationToAddItem<'a>; N]>
+        for AMFTNLAssociationToAddList<'a>
+    {
+        fn from(value: [AMFTNLAssociationToAddItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AMFTNLAssociationToAddList<'_> {
         const NAME: &'static str = "AMF-TNLAssociationToAddList";
     }
@@ -3216,6 +3265,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<AMFTNLAssociationToRemoveItem<'a>>> for AMFTNLAssociationToRemoveList<'a> {
         fn from(value: Vec<AMFTNLAssociationToRemoveItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[AMFTNLAssociationToRemoveItem<'a>; N]>
+        for AMFTNLAssociationToRemoveList<'a>
+    {
+        fn from(value: [AMFTNLAssociationToRemoveItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AMFTNLAssociationToRemoveList<'_> {
@@ -3366,6 +3422,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<AMFTNLAssociationToUpdateItem<'a>>> for AMFTNLAssociationToUpdateList<'a> {
         fn from(value: Vec<AMFTNLAssociationToUpdateItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[AMFTNLAssociationToUpdateItem<'a>; N]>
+        for AMFTNLAssociationToUpdateList<'a>
+    {
+        fn from(value: [AMFTNLAssociationToUpdateItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AMFTNLAssociationToUpdateList<'_> {
@@ -3887,6 +3950,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[NGRANCGI; N]> for ActivatedCellList {
+        fn from(value: [NGRANCGI; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for ActivatedCellList {
         const NAME: &'static str = "ActivatedCellList";
     }
@@ -4021,6 +4089,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<AdditionalCancelledlocationReportingReferenceIDItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[AdditionalCancelledlocationReportingReferenceIDItem; N]>
+        for AdditionalCancelledlocationReportingReferenceIDList
+    {
+        fn from(value: [AdditionalCancelledlocationReportingReferenceIDItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AdditionalCancelledlocationReportingReferenceIDList {
@@ -4178,6 +4253,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<AdditionalDLUPTNLInformationForHOItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[AdditionalDLUPTNLInformationForHOItem<'a>; N]>
+        for AdditionalDLUPTNLInformationForHOList<'a>
+    {
+        fn from(value: [AdditionalDLUPTNLInformationForHOItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AdditionalDLUPTNLInformationForHOList<'_> {
@@ -4508,6 +4590,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[AerialUEFlightInformationReportingControlItem; N]>
+        for AerialUEFlightInformationReportingControlList
+    {
+        fn from(value: [AerialUEFlightInformationReportingControlItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AerialUEFlightInformationReportingControlList {
         const NAME: &'static str = "Aerial-UE-FlightInformationReportingControlList";
     }
@@ -4713,6 +4802,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[CAGID; N]> for AllowedCAGListPerPLMN {
+        fn from(value: [CAGID; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AllowedCAGListPerPLMN {
         const NAME: &'static str = "Allowed-CAG-List-per-PLMN";
     }
@@ -4856,6 +4950,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[AllowedPNINPNItem; N]> for AllowedPNINPNList {
+        fn from(value: [AllowedPNINPNItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AllowedPNINPNList {
         const NAME: &'static str = "Allowed-PNI-NPN-List";
     }
@@ -4892,6 +4991,11 @@ pub mod ngap_ies {
     impl From<Vec<AllowedNSSAIItem>> for AllowedNSSAI {
         fn from(value: Vec<AllowedNSSAIItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[AllowedNSSAIItem; N]> for AllowedNSSAI {
+        fn from(value: [AllowedNSSAIItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AllowedNSSAI {
@@ -4984,6 +5088,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[Periodicity; N]> for AllowedPeriodicityList {
+        fn from(value: [Periodicity; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AllowedPeriodicityList {
         const NAME: &'static str = "AllowedPeriodicityList";
     }
@@ -5020,6 +5129,11 @@ pub mod ngap_ies {
     impl From<Vec<TAC>> for AllowedTACs {
         fn from(value: Vec<TAC>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TAC; N]> for AllowedTACs {
+        fn from(value: [TAC; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AllowedTACs {
@@ -5201,6 +5315,11 @@ pub mod ngap_ies {
     impl From<Vec<AlternativeQoSParaSetItem>> for AlternativeQoSParaSetList {
         fn from(value: Vec<AlternativeQoSParaSetItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[AlternativeQoSParaSetItem; N]> for AlternativeQoSParaSetList {
+        fn from(value: [AlternativeQoSParaSetItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AlternativeQoSParaSetList {
@@ -5522,6 +5641,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[AreaOfInterestCellItem; N]> for AreaOfInterestCellList {
+        fn from(value: [AreaOfInterestCellItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AreaOfInterestCellList {
         const NAME: &'static str = "AreaOfInterestCellList";
     }
@@ -5625,6 +5749,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[AreaOfInterestItem; N]> for AreaOfInterestList {
+        fn from(value: [AreaOfInterestItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AreaOfInterestList {
         const NAME: &'static str = "AreaOfInterestList";
     }
@@ -5717,6 +5846,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[AreaOfInterestRANNodeItem; N]> for AreaOfInterestRANNodeList {
+        fn from(value: [AreaOfInterestRANNodeItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AreaOfInterestRANNodeList {
         const NAME: &'static str = "AreaOfInterestRANNodeList";
     }
@@ -5802,6 +5936,11 @@ pub mod ngap_ies {
     impl From<Vec<AreaOfInterestTAIItem>> for AreaOfInterestTAIList {
         fn from(value: Vec<AreaOfInterestTAIItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[AreaOfInterestTAIItem; N]> for AreaOfInterestTAIList {
+        fn from(value: [AreaOfInterestTAIItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AreaOfInterestTAIList {
@@ -6064,6 +6203,11 @@ pub mod ngap_ies {
     impl From<Vec<AreaScopeOfNeighCellsItem>> for AreaScopeOfNeighCellsList {
         fn from(value: Vec<AreaScopeOfNeighCellsItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[AreaScopeOfNeighCellsItem; N]> for AreaScopeOfNeighCellsList {
+        fn from(value: [AreaScopeOfNeighCellsItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AreaScopeOfNeighCellsList {
@@ -6403,6 +6547,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[AssociatedMBSQosFlowSetupRequestItem; N]>
+        for AssociatedMBSQosFlowSetupRequestList
+    {
+        fn from(value: [AssociatedMBSQosFlowSetupRequestItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for AssociatedMBSQosFlowSetupRequestList {
         const NAME: &'static str = "AssociatedMBSQosFlowSetupRequestList";
     }
@@ -6499,6 +6650,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<AssociatedMBSQosFlowSetuporModifyRequestItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[AssociatedMBSQosFlowSetuporModifyRequestItem; N]>
+        for AssociatedMBSQosFlowSetuporModifyRequestList
+    {
+        fn from(value: [AssociatedMBSQosFlowSetuporModifyRequestItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AssociatedMBSQosFlowSetuporModifyRequestList {
@@ -6645,6 +6803,11 @@ pub mod ngap_ies {
     impl From<Vec<AssociatedQosFlowItem>> for AssociatedQosFlowList {
         fn from(value: Vec<AssociatedQosFlowItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[AssociatedQosFlowItem; N]> for AssociatedQosFlowList {
+        fn from(value: [AssociatedQosFlowItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AssociatedQosFlowList {
@@ -6820,6 +6983,13 @@ pub mod ngap_ies {
     impl From<Vec<AvailableBitrateReportThresholdItem>> for AvailableBitrateReportThresholdList {
         fn from(value: Vec<AvailableBitrateReportThresholdItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[AvailableBitrateReportThresholdItem; N]>
+        for AvailableBitrateReportThresholdList
+    {
+        fn from(value: [AvailableBitrateReportThresholdItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for AvailableBitrateReportThresholdList {
@@ -7417,6 +7587,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[BluetoothMeasConfigNameItem<'a>; N]>
+        for BluetoothMeasConfigNameList<'a>
+    {
+        fn from(value: [BluetoothMeasConfigNameItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for BluetoothMeasConfigNameList<'_> {
         const NAME: &'static str = "BluetoothMeasConfigNameList";
     }
@@ -7908,6 +8085,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[BroadcastPLMNItem; N]> for BroadcastPLMNList {
+        fn from(value: [BroadcastPLMNItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for BroadcastPLMNList {
         const NAME: &'static str = "BroadcastPLMNList";
     }
@@ -8349,6 +8531,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[CAGListforMDTItem; N]> for CAGListforMDT {
+        fn from(value: [CAGListforMDTItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CAGListforMDT {
         const NAME: &'static str = "CAGListforMDT";
     }
@@ -8602,6 +8789,13 @@ pub mod ngap_ies {
     impl From<Vec<CNTypeRestrictionsForEquivalentItem>> for CNTypeRestrictionsForEquivalent {
         fn from(value: Vec<CNTypeRestrictionsForEquivalentItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[CNTypeRestrictionsForEquivalentItem; N]>
+        for CNTypeRestrictionsForEquivalent
+    {
+        fn from(value: [CNTypeRestrictionsForEquivalentItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CNTypeRestrictionsForEquivalent {
@@ -8995,6 +9189,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[CancelledCellsInEAIEUTRAItem; N]> for CancelledCellsInEAIEUTRA {
+        fn from(value: [CancelledCellsInEAIEUTRAItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CancelledCellsInEAIEUTRA {
         const NAME: &'static str = "CancelledCellsInEAI-EUTRA";
     }
@@ -9097,6 +9296,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[CancelledCellsInEAINRItem; N]> for CancelledCellsInEAINR {
+        fn from(value: [CancelledCellsInEAINRItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CancelledCellsInEAINR {
         const NAME: &'static str = "CancelledCellsInEAI-NR";
     }
@@ -9192,6 +9396,11 @@ pub mod ngap_ies {
     impl From<Vec<CancelledCellsInTAIEUTRAItem>> for CancelledCellsInTAIEUTRA {
         fn from(value: Vec<CancelledCellsInTAIEUTRAItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[CancelledCellsInTAIEUTRAItem; N]> for CancelledCellsInTAIEUTRA {
+        fn from(value: [CancelledCellsInTAIEUTRAItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CancelledCellsInTAIEUTRA {
@@ -9294,6 +9503,11 @@ pub mod ngap_ies {
     impl From<Vec<CancelledCellsInTAINRItem>> for CancelledCellsInTAINR {
         fn from(value: Vec<CancelledCellsInTAINRItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[CancelledCellsInTAINRItem; N]> for CancelledCellsInTAINR {
+        fn from(value: [CancelledCellsInTAINRItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CancelledCellsInTAINR {
@@ -9557,6 +9771,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[CandidateCellItem; N]> for CandidateCellList {
+        fn from(value: [CandidateCellItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CandidateCellList {
         const NAME: &'static str = "CandidateCellList";
     }
@@ -9742,6 +9961,13 @@ pub mod ngap_ies {
     impl From<Vec<CandidateRelayUEInformationItem>> for CandidateRelayUEInformationList {
         fn from(value: Vec<CandidateRelayUEInformationItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[CandidateRelayUEInformationItem; N]>
+        for CandidateRelayUEInformationList
+    {
+        fn from(value: [CandidateRelayUEInformationItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CandidateRelayUEInformationList {
@@ -10424,6 +10650,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[CAGID; N]> for CellCAGList {
+        fn from(value: [CAGID; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CellCAGList {
         const NAME: &'static str = "CellCAGList";
     }
@@ -10460,6 +10691,11 @@ pub mod ngap_ies {
     impl From<Vec<CellIDBroadcastEUTRAItem>> for CellIDBroadcastEUTRA {
         fn from(value: Vec<CellIDBroadcastEUTRAItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[CellIDBroadcastEUTRAItem; N]> for CellIDBroadcastEUTRA {
+        fn from(value: [CellIDBroadcastEUTRAItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CellIDBroadcastEUTRA {
@@ -10554,6 +10790,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[CellIDBroadcastNRItem; N]> for CellIDBroadcastNR {
+        fn from(value: [CellIDBroadcastNRItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CellIDBroadcastNR {
         const NAME: &'static str = "CellIDBroadcastNR";
     }
@@ -10642,6 +10883,11 @@ pub mod ngap_ies {
     impl From<Vec<CellIDCancelledEUTRAItem>> for CellIDCancelledEUTRA {
         fn from(value: Vec<CellIDCancelledEUTRAItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[CellIDCancelledEUTRAItem; N]> for CellIDCancelledEUTRA {
+        fn from(value: [CellIDCancelledEUTRAItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CellIDCancelledEUTRA {
@@ -10744,6 +10990,11 @@ pub mod ngap_ies {
     impl From<Vec<CellIDCancelledNRItem>> for CellIDCancelledNR {
         fn from(value: Vec<CellIDCancelledNRItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[CellIDCancelledNRItem; N]> for CellIDCancelledNR {
+        fn from(value: [CellIDCancelledNRItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CellIDCancelledNR {
@@ -10899,6 +11150,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[EUTRACGI; N]> for CellIdListforMDTEUTRA {
+        fn from(value: [EUTRACGI; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CellIdListforMDTEUTRA {
         const NAME: &'static str = "CellIdListforMDT-EUTRA";
     }
@@ -10937,6 +11193,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[NRCGI; N]> for CellIdListforMDTNR {
+        fn from(value: [NRCGI; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CellIdListforMDTNR {
         const NAME: &'static str = "CellIdListforMDT-NR";
     }
@@ -10973,6 +11234,11 @@ pub mod ngap_ies {
     impl From<Vec<NGRANCGI>> for CellIdListforQMC {
         fn from(value: Vec<NGRANCGI>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[NGRANCGI; N]> for CellIdListforQMC {
+        fn from(value: [NGRANCGI; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CellIdListforQMC {
@@ -11100,6 +11366,11 @@ pub mod ngap_ies {
     impl From<Vec<NGRANCGI>> for CellsToActivateList {
         fn from(value: Vec<NGRANCGI>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[NGRANCGI; N]> for CellsToActivateList {
+        fn from(value: [NGRANCGI; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CellsToActivateList {
@@ -11952,6 +12223,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[CompletedCellsInEAIEUTRAItem; N]> for CompletedCellsInEAIEUTRA {
+        fn from(value: [CompletedCellsInEAIEUTRAItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CompletedCellsInEAIEUTRA {
         const NAME: &'static str = "CompletedCellsInEAI-EUTRA";
     }
@@ -12044,6 +12320,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[CompletedCellsInEAINRItem; N]> for CompletedCellsInEAINR {
+        fn from(value: [CompletedCellsInEAINRItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CompletedCellsInEAINR {
         const NAME: &'static str = "CompletedCellsInEAI-NR";
     }
@@ -12132,6 +12413,11 @@ pub mod ngap_ies {
     impl From<Vec<CompletedCellsInTAIEUTRAItem>> for CompletedCellsInTAIEUTRA {
         fn from(value: Vec<CompletedCellsInTAIEUTRAItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[CompletedCellsInTAIEUTRAItem; N]> for CompletedCellsInTAIEUTRA {
+        fn from(value: [CompletedCellsInTAIEUTRAItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CompletedCellsInTAIEUTRA {
@@ -12224,6 +12510,11 @@ pub mod ngap_ies {
     impl From<Vec<CompletedCellsInTAINRItem>> for CompletedCellsInTAINR {
         fn from(value: Vec<CompletedCellsInTAINRItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[CompletedCellsInTAINRItem; N]> for CompletedCellsInTAINR {
+        fn from(value: [CompletedCellsInTAINRItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for CompletedCellsInTAINR {
@@ -12948,6 +13239,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[CriticalityDiagnosticsIEItem; N]> for CriticalityDiagnosticsIEList {
+        fn from(value: [CriticalityDiagnosticsIEItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for CriticalityDiagnosticsIEList {
         const NAME: &'static str = "CriticalityDiagnostics-IE-List";
     }
@@ -13216,6 +13512,11 @@ pub mod ngap_ies {
     impl From<Vec<DAPSResponseInfoItem>> for DAPSResponseInfoList {
         fn from(value: Vec<DAPSResponseInfoItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[DAPSResponseInfoItem; N]> for DAPSResponseInfoList {
+        fn from(value: [DAPSResponseInfoItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for DAPSResponseInfoList {
@@ -14078,6 +14379,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[DRBsSubjectToDLDiscardingItem; N]> for DRBsSubjectToDLDiscardingList {
+        fn from(value: [DRBsSubjectToDLDiscardingItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for DRBsSubjectToDLDiscardingList {
         const NAME: &'static str = "DRBsSubjectToDLDiscarding-List";
     }
@@ -14172,6 +14478,13 @@ pub mod ngap_ies {
     impl From<Vec<DRBsSubjectToEarlyStatusTransferItem>> for DRBsSubjectToEarlyStatusTransferList {
         fn from(value: Vec<DRBsSubjectToEarlyStatusTransferItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[DRBsSubjectToEarlyStatusTransferItem; N]>
+        for DRBsSubjectToEarlyStatusTransferList
+    {
+        fn from(value: [DRBsSubjectToEarlyStatusTransferItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for DRBsSubjectToEarlyStatusTransferList {
@@ -14300,6 +14613,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[DRBsSubjectToStatusTransferItem<'a>; N]>
+        for DRBsSubjectToStatusTransferList<'a>
+    {
+        fn from(value: [DRBsSubjectToStatusTransferItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for DRBsSubjectToStatusTransferList<'_> {
         const NAME: &'static str = "DRBsSubjectToStatusTransferList";
     }
@@ -14398,6 +14718,11 @@ pub mod ngap_ies {
     impl From<Vec<DRBsToQosFlowsMappingItem>> for DRBsToQosFlowsMappingList {
         fn from(value: Vec<DRBsToQosFlowsMappingItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[DRBsToQosFlowsMappingItem; N]> for DRBsToQosFlowsMappingList {
+        fn from(value: [DRBsToQosFlowsMappingItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for DRBsToQosFlowsMappingList {
@@ -14651,6 +14976,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[DataForwardingResponseDRBItem<'a>; N]>
+        for DataForwardingResponseDRBList<'a>
+    {
+        fn from(value: [DataForwardingResponseDRBItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for DataForwardingResponseDRBList<'_> {
         const NAME: &'static str = "DataForwardingResponseDRBList";
     }
@@ -14696,6 +15028,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<DataForwardingResponseERABListItem<'a>>> for DataForwardingResponseERABList<'a> {
         fn from(value: Vec<DataForwardingResponseERABListItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[DataForwardingResponseERABListItem<'a>; N]>
+        for DataForwardingResponseERABList<'a>
+    {
+        fn from(value: [DataForwardingResponseERABListItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for DataForwardingResponseERABList<'_> {
@@ -15099,6 +15438,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[ERABInformationItem; N]> for ERABInformationList {
+        fn from(value: [ERABInformationItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for ERABInformationList {
         const NAME: &'static str = "E-RABInformationList";
     }
@@ -15282,6 +15626,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<ECNMarkingorCongestionInformationReportingStatusItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[ECNMarkingorCongestionInformationReportingStatusItem; N]>
+        for ECNMarkingorCongestionInformationReportingStatus
+    {
+        fn from(value: [ECNMarkingorCongestionInformationReportingStatusItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for ECNMarkingorCongestionInformationReportingStatus {
@@ -15740,6 +16091,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[EUTRACGI; N]> for EUTRACGIList {
+        fn from(value: [EUTRACGI; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for EUTRACGIList {
         const NAME: &'static str = "EUTRA-CGIList";
     }
@@ -15776,6 +16132,11 @@ pub mod ngap_ies {
     impl From<Vec<EUTRACGI>> for EUTRACGIListForWarning {
         fn from(value: Vec<EUTRACGI>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[EUTRACGI; N]> for EUTRACGIListForWarning {
+        fn from(value: [EUTRACGI; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for EUTRACGIListForWarning {
@@ -16171,6 +16532,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[EUTRANCellReportItem; N]> for EUTRANCellReportList {
+        fn from(value: [EUTRANCellReportItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for EUTRANCellReportList {
         const NAME: &'static str = "EUTRAN-CellReportList";
     }
@@ -16259,6 +16625,11 @@ pub mod ngap_ies {
     impl From<Vec<EUTRANCellToReportItem>> for EUTRANCellToReportList {
         fn from(value: Vec<EUTRANCellToReportItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[EUTRANCellToReportItem; N]> for EUTRANCellToReportList {
+        fn from(value: [EUTRANCellToReportItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for EUTRANCellToReportList {
@@ -16823,6 +17194,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[EmergencyAreaIDBroadcastEUTRAItem; N]>
+        for EmergencyAreaIDBroadcastEUTRA
+    {
+        fn from(value: [EmergencyAreaIDBroadcastEUTRAItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for EmergencyAreaIDBroadcastEUTRA {
         const NAME: &'static str = "EmergencyAreaIDBroadcastEUTRA";
     }
@@ -16924,6 +17302,11 @@ pub mod ngap_ies {
     impl From<Vec<EmergencyAreaIDBroadcastNRItem>> for EmergencyAreaIDBroadcastNR {
         fn from(value: Vec<EmergencyAreaIDBroadcastNRItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[EmergencyAreaIDBroadcastNRItem; N]> for EmergencyAreaIDBroadcastNR {
+        fn from(value: [EmergencyAreaIDBroadcastNRItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for EmergencyAreaIDBroadcastNR {
@@ -17029,6 +17412,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[EmergencyAreaIDCancelledEUTRAItem; N]>
+        for EmergencyAreaIDCancelledEUTRA
+    {
+        fn from(value: [EmergencyAreaIDCancelledEUTRAItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for EmergencyAreaIDCancelledEUTRA {
         const NAME: &'static str = "EmergencyAreaIDCancelledEUTRA";
     }
@@ -17130,6 +17520,11 @@ pub mod ngap_ies {
     impl From<Vec<EmergencyAreaIDCancelledNRItem>> for EmergencyAreaIDCancelledNR {
         fn from(value: Vec<EmergencyAreaIDCancelledNRItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[EmergencyAreaIDCancelledNRItem; N]> for EmergencyAreaIDCancelledNR {
+        fn from(value: [EmergencyAreaIDCancelledNRItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for EmergencyAreaIDCancelledNR {
@@ -17235,6 +17630,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[EmergencyAreaID; N]> for EmergencyAreaIDList {
+        fn from(value: [EmergencyAreaID; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for EmergencyAreaIDList {
         const NAME: &'static str = "EmergencyAreaIDList";
     }
@@ -17271,6 +17671,11 @@ pub mod ngap_ies {
     impl From<Vec<EmergencyAreaID>> for EmergencyAreaIDListForRestart {
         fn from(value: Vec<EmergencyAreaID>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[EmergencyAreaID; N]> for EmergencyAreaIDListForRestart {
+        fn from(value: [EmergencyAreaID; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for EmergencyAreaIDListForRestart {
@@ -17585,6 +17990,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[PLMNIdentity; N]> for EquivalentPLMNs {
+        fn from(value: [PLMNIdentity; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for EquivalentPLMNs {
         const NAME: &'static str = "EquivalentPLMNs";
     }
@@ -17679,6 +18089,11 @@ pub mod ngap_ies {
     impl From<Vec<EquivalentSNPNsItem>> for EquivalentSNPNsList {
         fn from(value: Vec<EquivalentSNPNsItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[EquivalentSNPNsItem; N]> for EquivalentSNPNsList {
+        fn from(value: [EquivalentSNPNsItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for EquivalentSNPNsList {
@@ -17987,6 +18402,13 @@ pub mod ngap_ies {
     impl From<Vec<ExcessPacketDelayThresholdItem>> for ExcessPacketDelayThresholdConfiguration {
         fn from(value: Vec<ExcessPacketDelayThresholdItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[ExcessPacketDelayThresholdItem; N]>
+        for ExcessPacketDelayThresholdConfiguration
+    {
+        fn from(value: [ExcessPacketDelayThresholdItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for ExcessPacketDelayThresholdConfiguration {
@@ -18505,6 +18927,11 @@ pub mod ngap_ies {
     impl From<Vec<ExpectedUEMovingTrajectoryItem>> for ExpectedUEMovingTrajectory {
         fn from(value: Vec<ExpectedUEMovingTrajectoryItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[ExpectedUEMovingTrajectoryItem; N]> for ExpectedUEMovingTrajectory {
+        fn from(value: [ExpectedUEMovingTrajectoryItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for ExpectedUEMovingTrajectory {
@@ -19033,6 +19460,11 @@ pub mod ngap_ies {
     impl From<Vec<SliceSupportItem>> for ExtendedSliceSupportList {
         fn from(value: Vec<SliceSupportItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[SliceSupportItem; N]> for ExtendedSliceSupportList {
+        fn from(value: [SliceSupportItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for ExtendedSliceSupportList {
@@ -20144,6 +20576,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[FiveGProSePC5QoSFlowItem; N]> for FiveGProSePC5QoSFlowList {
+        fn from(value: [FiveGProSePC5QoSFlowItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for FiveGProSePC5QoSFlowList {
         const NAME: &'static str = "FiveGProSePC5QoSFlowList";
     }
@@ -20210,6 +20647,11 @@ pub mod ngap_ies {
     impl From<Vec<ForbiddenAreaInformationItem>> for ForbiddenAreaInformation {
         fn from(value: Vec<ForbiddenAreaInformationItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[ForbiddenAreaInformationItem; N]> for ForbiddenAreaInformation {
+        fn from(value: [ForbiddenAreaInformationItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for ForbiddenAreaInformation {
@@ -20312,6 +20754,11 @@ pub mod ngap_ies {
     impl From<Vec<TAC>> for ForbiddenTACs {
         fn from(value: Vec<TAC>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TAC; N]> for ForbiddenTACs {
+        fn from(value: [TAC; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for ForbiddenTACs {
@@ -20923,6 +21370,11 @@ pub mod ngap_ies {
     impl From<Vec<GUAMIListItem>> for GUAMIList {
         fn from(value: Vec<GUAMIListItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[GUAMIListItem; N]> for GUAMIList {
+        fn from(value: [GUAMIListItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for GUAMIList {
@@ -26429,6 +26881,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[LastVisitedPSCellInformation; N]> for LastVisitedPSCellList {
+        fn from(value: [LastVisitedPSCellInformation; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for LastVisitedPSCellList {
         const NAME: &'static str = "LastVisitedPSCellList";
     }
@@ -28103,6 +28560,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[MBSActiveSessionInformationSourcetoTargetItem; N]>
+        for MBSActiveSessionInformationSourcetoTargetList
+    {
+        fn from(value: [MBSActiveSessionInformationSourcetoTargetItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSActiveSessionInformationSourcetoTargetList {
         const NAME: &'static str = "MBS-ActiveSessionInformation-SourcetoTargetList";
     }
@@ -28246,6 +28710,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[MBSActiveSessionInformationTargettoSourceItem<'a>; N]>
+        for MBSActiveSessionInformationTargettoSourceList<'a>
+    {
+        fn from(value: [MBSActiveSessionInformationTargettoSourceItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSActiveSessionInformationTargettoSourceList<'_> {
         const NAME: &'static str = "MBS-ActiveSessionInformation-TargettoSourceList";
     }
@@ -28314,6 +28785,11 @@ pub mod ngap_ies {
     impl From<Vec<TAI>> for MBSAreaTAIList {
         fn from(value: Vec<TAI>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TAI; N]> for MBSAreaTAIList {
+        fn from(value: [TAI; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for MBSAreaTAIList {
@@ -28486,6 +28962,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<MBSDataForwardingResponseMRBItem<'a>>> for MBSDataForwardingResponseMRBList<'a> {
         fn from(value: Vec<MBSDataForwardingResponseMRBItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[MBSDataForwardingResponseMRBItem<'a>; N]>
+        for MBSDataForwardingResponseMRBList<'a>
+    {
+        fn from(value: [MBSDataForwardingResponseMRBItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for MBSDataForwardingResponseMRBList<'_> {
@@ -28981,6 +29464,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[IntendedServiceAreaCoordinates<'a>; N]>
+        for MBSIntendedServiceAreaList<'a>
+    {
+        fn from(value: [IntendedServiceAreaCoordinates<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSIntendedServiceAreaList<'_> {
         const NAME: &'static str = "MBS-IntendedServiceAreaList";
     }
@@ -29118,6 +29608,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[MBSMappingandDataForwardingRequestItem; N]>
+        for MBSMappingandDataForwardingRequestList
+    {
+        fn from(value: [MBSMappingandDataForwardingRequestItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSMappingandDataForwardingRequestList {
         const NAME: &'static str = "MBS-MappingandDataForwardingRequestList";
     }
@@ -29210,6 +29707,11 @@ pub mod ngap_ies {
     impl From<Vec<QosFlowIdentifier>> for MBSQoSFlowList {
         fn from(value: Vec<QosFlowIdentifier>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[QosFlowIdentifier; N]> for MBSQoSFlowList {
+        fn from(value: [QosFlowIdentifier; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for MBSQoSFlowList {
@@ -29315,6 +29817,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[MBSQoSFlowsToBeSetupItem; N]> for MBSQoSFlowsToBeSetupList {
+        fn from(value: [MBSQoSFlowsToBeSetupItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSQoSFlowsToBeSetupList {
         const NAME: &'static str = "MBS-QoSFlowsToBeSetupList";
     }
@@ -29407,6 +29914,11 @@ pub mod ngap_ies {
     impl From<Vec<NRCGI>> for MBSServiceAreaCellList {
         fn from(value: Vec<NRCGI>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[NRCGI; N]> for MBSServiceAreaCellList {
+        fn from(value: [NRCGI; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for MBSServiceAreaCellList {
@@ -29596,6 +30108,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[MBSServiceAreaInformationItem; N]> for MBSServiceAreaInformationList {
+        fn from(value: [MBSServiceAreaInformationItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSServiceAreaInformationList {
         const NAME: &'static str = "MBS-ServiceAreaInformationList";
     }
@@ -29632,6 +30149,11 @@ pub mod ngap_ies {
     impl From<Vec<TAI>> for MBSServiceAreaTAIList {
         fn from(value: Vec<TAI>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TAI; N]> for MBSServiceAreaTAIList {
+        fn from(value: [TAI; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for MBSServiceAreaTAIList {
@@ -29713,6 +30235,11 @@ pub mod ngap_ies {
     impl From<Vec<MBSSessionFSAID>> for MBSSessionFSAIDList {
         fn from(value: Vec<MBSSessionFSAID>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[MBSSessionFSAID; N]> for MBSSessionFSAIDList {
+        fn from(value: [MBSSessionFSAID; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for MBSSessionFSAIDList {
@@ -29973,6 +30500,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[MBSSessionTNLInfo5GCItem<'a>; N]> for MBSSessionTNLInfo5GCList<'a> {
+        fn from(value: [MBSSessionTNLInfo5GCItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSSessionTNLInfo5GCList<'_> {
         const NAME: &'static str = "MBS-SessionTNLInfo5GCList";
     }
@@ -30174,6 +30706,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[MBSSessionTNLInfoNGRANItem<'a>; N]>
+        for MBSSessionTNLInfoNGRANList<'a>
+    {
+        fn from(value: [MBSSessionTNLInfoNGRANItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSSessionTNLInfoNGRANList<'_> {
         const NAME: &'static str = "MBS-SessionTNLInfoNGRANList";
     }
@@ -30343,6 +30882,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[MBSUPFailureIndicationItem; N]> for MBSUPFailureIndicationList {
+        fn from(value: [MBSUPFailureIndicationItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSUPFailureIndicationList {
         const NAME: &'static str = "MBS-UP-FailureIndicationList";
     }
@@ -30455,6 +30999,11 @@ pub mod ngap_ies {
     impl From<Vec<MBSSessionFailedtoSetupItem>> for MBSSessionFailedtoSetupList {
         fn from(value: Vec<MBSSessionFailedtoSetupItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[MBSSessionFailedtoSetupItem; N]> for MBSSessionFailedtoSetupList {
+        fn from(value: [MBSSessionFailedtoSetupItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for MBSSessionFailedtoSetupList {
@@ -30871,6 +31420,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[MBSSessionSetupRequestItem; N]> for MBSSessionSetupRequestList {
+        fn from(value: [MBSSessionSetupRequestItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSSessionSetupRequestList {
         const NAME: &'static str = "MBSSessionSetupRequestList";
     }
@@ -30979,6 +31533,11 @@ pub mod ngap_ies {
     impl From<Vec<MBSSessionSetupResponseItem>> for MBSSessionSetupResponseList {
         fn from(value: Vec<MBSSessionSetupResponseItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[MBSSessionSetupResponseItem; N]> for MBSSessionSetupResponseList {
+        fn from(value: [MBSSessionSetupResponseItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for MBSSessionSetupResponseList {
@@ -31130,6 +31689,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[MBSSessionSetuporModifyRequestItem; N]>
+        for MBSSessionSetuporModifyRequestList
+    {
+        fn from(value: [MBSSessionSetuporModifyRequestItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MBSSessionSetuporModifyRequestList {
         const NAME: &'static str = "MBSSessionSetuporModifyRequestList";
     }
@@ -31257,6 +31823,11 @@ pub mod ngap_ies {
     impl From<Vec<MBSSessionToReleaseItem>> for MBSSessionToReleaseList {
         fn from(value: Vec<MBSSessionToReleaseItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[MBSSessionToReleaseItem; N]> for MBSSessionToReleaseList {
+        fn from(value: [MBSSessionToReleaseItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for MBSSessionToReleaseList {
@@ -32008,6 +32579,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[PLMNIdentity; N]> for MDTPLMNList {
+        fn from(value: [PLMNIdentity; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MDTPLMNList {
         const NAME: &'static str = "MDTPLMNList";
     }
@@ -32044,6 +32620,11 @@ pub mod ngap_ies {
     impl From<Vec<PLMNIdentity>> for MDTPLMNModificationList {
         fn from(value: Vec<PLMNIdentity>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[PLMNIdentity; N]> for MDTPLMNModificationList {
+        fn from(value: [PLMNIdentity; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for MDTPLMNModificationList {
@@ -33145,6 +33726,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[MulticastGroupPagingAreaItem; N]> for MulticastGroupPagingAreaList {
+        fn from(value: [MulticastGroupPagingAreaItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for MulticastGroupPagingAreaList {
         const NAME: &'static str = "MulticastGroupPagingAreaList";
     }
@@ -33921,6 +34507,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[NGAPIESupportInformationRequestItem; N]>
+        for NGAPIESupportInformationRequestList
+    {
+        fn from(value: [NGAPIESupportInformationRequestItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for NGAPIESupportInformationRequestList {
         const NAME: &'static str = "NGAPIESupportInformationRequestList";
     }
@@ -34099,6 +34692,13 @@ pub mod ngap_ies {
     impl From<Vec<NGAPIESupportInformationResponseItem>> for NGAPIESupportInformationResponseList {
         fn from(value: Vec<NGAPIESupportInformationResponseItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[NGAPIESupportInformationResponseItem; N]>
+        for NGAPIESupportInformationResponseList
+    {
+        fn from(value: [NGAPIESupportInformationResponseItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for NGAPIESupportInformationResponseList {
@@ -34314,6 +34914,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[NGRANCellReportItem; N]> for NGRANCellReportList {
+        fn from(value: [NGRANCellReportItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for NGRANCellReportList {
         const NAME: &'static str = "NGRAN-CellReportList";
     }
@@ -34403,6 +35008,11 @@ pub mod ngap_ies {
     impl From<Vec<NGRANCellToReportItem>> for NGRANCellToReportList {
         fn from(value: Vec<NGRANCellToReportItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[NGRANCellToReportItem; N]> for NGRANCellToReportList {
+        fn from(value: [NGRANCellToReportItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for NGRANCellToReportList {
@@ -34798,6 +35408,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<NGRANTNLAssociationToRemoveItem<'a>>> for NGRANTNLAssociationToRemoveList<'a> {
         fn from(value: Vec<NGRANTNLAssociationToRemoveItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[NGRANTNLAssociationToRemoveItem<'a>; N]>
+        for NGRANTNLAssociationToRemoveList<'a>
+    {
+        fn from(value: [NGRANTNLAssociationToRemoveItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for NGRANTNLAssociationToRemoveList<'_> {
@@ -35324,6 +35941,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[NRCGI; N]> for NRCGIList {
+        fn from(value: [NRCGI; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for NRCGIList {
         const NAME: &'static str = "NR-CGIList";
     }
@@ -35360,6 +35982,11 @@ pub mod ngap_ies {
     impl From<Vec<NRCGI>> for NRCGIListForWarning {
         fn from(value: Vec<NRCGI>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[NRCGI; N]> for NRCGIListForWarning {
+        fn from(value: [NRCGI; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for NRCGIListForWarning {
@@ -35971,6 +36598,11 @@ pub mod ngap_ies {
     impl From<Vec<NRFrequencyBandItem>> for NRFrequencyBandList {
         fn from(value: Vec<NRFrequencyBandItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[NRFrequencyBandItem; N]> for NRFrequencyBandList {
+        fn from(value: [NRFrequencyBandItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for NRFrequencyBandList {
@@ -36673,6 +37305,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[NTNGeographicalAreaItem<'a>; N]> for NTNGeographicalAreaList<'a> {
+        fn from(value: [NTNGeographicalAreaItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for NTNGeographicalAreaList<'_> {
         const NAME: &'static str = "NTN-Geographical-Area-List";
     }
@@ -36887,6 +37524,11 @@ pub mod ngap_ies {
     impl From<Vec<NetworkSliceItemforMDT>> for NetworkSliceListforMDT {
         fn from(value: Vec<NetworkSliceItemforMDT>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[NetworkSliceItemforMDT; N]> for NetworkSliceListforMDT {
+        fn from(value: [NetworkSliceItemforMDT; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for NetworkSliceListforMDT {
@@ -37202,6 +37844,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[TAC; N]> for NotAllowedTACs {
+        fn from(value: [TAC; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for NotAllowedTACs {
         const NAME: &'static str = "NotAllowedTACs";
     }
@@ -37373,6 +38020,11 @@ pub mod ngap_ies {
     impl From<Vec<NotificationCellItem>> for NotificationCellList {
         fn from(value: Vec<NotificationCellItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[NotificationCellItem; N]> for NotificationCellList {
+        fn from(value: [NotificationCellItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for NotificationCellList {
@@ -37780,6 +38432,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[OverloadStartNSSAIItem; N]> for OverloadStartNSSAIList {
+        fn from(value: [OverloadStartNSSAIItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for OverloadStartNSSAIList {
         const NAME: &'static str = "OverloadStartNSSAIList";
     }
@@ -37950,6 +38607,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[PC5QoSFlowItem; N]> for PC5QoSFlowList {
+        fn from(value: [PC5QoSFlowItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PC5QoSFlowList {
         const NAME: &'static str = "PC5QoSFlowList";
     }
@@ -38057,6 +38719,11 @@ pub mod ngap_ies {
     impl From<Vec<NRPCI>> for PCIListForMDT {
         fn from(value: Vec<NRPCI>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[NRPCI; N]> for PCIListForMDT {
+        fn from(value: [NRPCI; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PCIListForMDT {
@@ -38215,6 +38882,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[PDUSessionForPagingItem; N]> for PDUSessionForPagingList {
+        fn from(value: [PDUSessionForPagingItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionForPagingList {
         const NAME: &'static str = "PDUSessionForPagingList";
     }
@@ -38281,6 +38953,11 @@ pub mod ngap_ies {
     impl From<Vec<PDUSessionListMTCommHReqItem>> for PDUSessionListMTCommHReq {
         fn from(value: Vec<PDUSessionListMTCommHReqItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[PDUSessionListMTCommHReqItem; N]> for PDUSessionListMTCommHReq {
+        fn from(value: [PDUSessionListMTCommHReqItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionListMTCommHReq {
@@ -38499,6 +39176,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<PDUSessionResourceAdmittedItem<'a>>> for PDUSessionResourceAdmittedList<'a> {
         fn from(value: Vec<PDUSessionResourceAdmittedItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceAdmittedItem<'a>; N]>
+        for PDUSessionResourceAdmittedList<'a>
+    {
+        fn from(value: [PDUSessionResourceAdmittedItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceAdmittedList<'_> {
@@ -38736,6 +39420,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceFailedToModifyItemModCfm<'a>; N]>
+        for PDUSessionResourceFailedToModifyListModCfm<'a>
+    {
+        fn from(value: [PDUSessionResourceFailedToModifyItemModCfm<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceFailedToModifyListModCfm<'_> {
         const NAME: &'static str = "PDUSessionResourceFailedToModifyListModCfm";
     }
@@ -38787,6 +39478,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceFailedToModifyItemModRes<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceFailedToModifyItemModRes<'a>; N]>
+        for PDUSessionResourceFailedToModifyListModRes<'a>
+    {
+        fn from(value: [PDUSessionResourceFailedToModifyItemModRes<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceFailedToModifyListModRes<'_> {
@@ -38955,6 +39653,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[PDUSessionResourceFailedToResumeItemRESReq; N]>
+        for PDUSessionResourceFailedToResumeListRESReq
+    {
+        fn from(value: [PDUSessionResourceFailedToResumeItemRESReq; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceFailedToResumeListRESReq {
         const NAME: &'static str = "PDUSessionResourceFailedToResumeListRESReq";
     }
@@ -38997,6 +39702,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceFailedToResumeItemRESRes>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[PDUSessionResourceFailedToResumeItemRESRes; N]>
+        for PDUSessionResourceFailedToResumeListRESRes
+    {
+        fn from(value: [PDUSessionResourceFailedToResumeItemRESRes; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceFailedToResumeListRESRes {
@@ -39500,6 +40212,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceFailedToSetupItemCxtFail<'a>; N]>
+        for PDUSessionResourceFailedToSetupListCxtFail<'a>
+    {
+        fn from(value: [PDUSessionResourceFailedToSetupItemCxtFail<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceFailedToSetupListCxtFail<'_> {
         const NAME: &'static str = "PDUSessionResourceFailedToSetupListCxtFail";
     }
@@ -39551,6 +40270,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceFailedToSetupItemCxtRes<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceFailedToSetupItemCxtRes<'a>; N]>
+        for PDUSessionResourceFailedToSetupListCxtRes<'a>
+    {
+        fn from(value: [PDUSessionResourceFailedToSetupItemCxtRes<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceFailedToSetupListCxtRes<'_> {
@@ -39606,6 +40332,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceFailedToSetupItemHOAck<'a>; N]>
+        for PDUSessionResourceFailedToSetupListHOAck<'a>
+    {
+        fn from(value: [PDUSessionResourceFailedToSetupItemHOAck<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceFailedToSetupListHOAck<'_> {
         const NAME: &'static str = "PDUSessionResourceFailedToSetupListHOAck";
     }
@@ -39659,6 +40392,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceFailedToSetupItemPSReq<'a>; N]>
+        for PDUSessionResourceFailedToSetupListPSReq<'a>
+    {
+        fn from(value: [PDUSessionResourceFailedToSetupItemPSReq<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceFailedToSetupListPSReq<'_> {
         const NAME: &'static str = "PDUSessionResourceFailedToSetupListPSReq";
     }
@@ -39710,6 +40450,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceFailedToSetupItemSURes<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceFailedToSetupItemSURes<'a>; N]>
+        for PDUSessionResourceFailedToSetupListSURes<'a>
+    {
+        fn from(value: [PDUSessionResourceFailedToSetupItemSURes<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceFailedToSetupListSURes<'_> {
@@ -39836,6 +40583,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceHandoverItem<'a>; N]>
+        for PDUSessionResourceHandoverList<'a>
+    {
+        fn from(value: [PDUSessionResourceHandoverItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceHandoverList<'_> {
         const NAME: &'static str = "PDUSessionResourceHandoverList";
     }
@@ -39957,6 +40711,13 @@ pub mod ngap_ies {
     impl From<Vec<PDUSessionResourceInformationItem>> for PDUSessionResourceInformationList {
         fn from(value: Vec<PDUSessionResourceInformationItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[PDUSessionResourceInformationItem; N]>
+        for PDUSessionResourceInformationList
+    {
+        fn from(value: [PDUSessionResourceInformationItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceInformationList {
@@ -40182,6 +40943,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[PDUSessionResourceItemCxtRelCpl; N]>
+        for PDUSessionResourceListCxtRelCpl
+    {
+        fn from(value: [PDUSessionResourceItemCxtRelCpl; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceListCxtRelCpl {
         const NAME: &'static str = "PDUSessionResourceListCxtRelCpl";
     }
@@ -40218,6 +40986,13 @@ pub mod ngap_ies {
     impl From<Vec<PDUSessionResourceItemCxtRelReq>> for PDUSessionResourceListCxtRelReq {
         fn from(value: Vec<PDUSessionResourceItemCxtRelReq>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[PDUSessionResourceItemCxtRelReq; N]>
+        for PDUSessionResourceListCxtRelReq
+    {
+        fn from(value: [PDUSessionResourceItemCxtRelReq; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceListCxtRelReq {
@@ -40263,6 +41038,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<PDUSessionResourceItemHORqd<'a>>> for PDUSessionResourceListHORqd<'a> {
         fn from(value: Vec<PDUSessionResourceItemHORqd<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceItemHORqd<'a>; N]>
+        for PDUSessionResourceListHORqd<'a>
+    {
+        fn from(value: [PDUSessionResourceItemHORqd<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceListHORqd<'_> {
@@ -40951,6 +41733,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceModifyItemModCfm<'a>; N]>
+        for PDUSessionResourceModifyListModCfm<'a>
+    {
+        fn from(value: [PDUSessionResourceModifyItemModCfm<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceModifyListModCfm<'_> {
         const NAME: &'static str = "PDUSessionResourceModifyListModCfm";
     }
@@ -41002,6 +41791,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceModifyItemModInd<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceModifyItemModInd<'a>; N]>
+        for PDUSessionResourceModifyListModInd<'a>
+    {
+        fn from(value: [PDUSessionResourceModifyItemModInd<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceModifyListModInd<'_> {
@@ -41057,6 +41853,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceModifyItemModReq<'a>; N]>
+        for PDUSessionResourceModifyListModReq<'a>
+    {
+        fn from(value: [PDUSessionResourceModifyItemModReq<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceModifyListModReq<'_> {
         const NAME: &'static str = "PDUSessionResourceModifyListModReq";
     }
@@ -41108,6 +41911,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceModifyItemModRes<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceModifyItemModRes<'a>; N]>
+        for PDUSessionResourceModifyListModRes<'a>
+    {
+        fn from(value: [PDUSessionResourceModifyItemModRes<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceModifyListModRes<'_> {
@@ -41533,6 +42343,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<PDUSessionResourceNotifyItem<'a>>> for PDUSessionResourceNotifyList<'a> {
         fn from(value: Vec<PDUSessionResourceNotifyItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceNotifyItem<'a>; N]>
+        for PDUSessionResourceNotifyList<'a>
+    {
+        fn from(value: [PDUSessionResourceNotifyItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceNotifyList<'_> {
@@ -42184,6 +43001,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceReleasedItemNot<'a>; N]>
+        for PDUSessionResourceReleasedListNot<'a>
+    {
+        fn from(value: [PDUSessionResourceReleasedItemNot<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceReleasedListNot<'_> {
         const NAME: &'static str = "PDUSessionResourceReleasedListNot";
     }
@@ -42235,6 +43059,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceReleasedItemPSAck<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceReleasedItemPSAck<'a>; N]>
+        for PDUSessionResourceReleasedListPSAck<'a>
+    {
+        fn from(value: [PDUSessionResourceReleasedItemPSAck<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceReleasedListPSAck<'_> {
@@ -42290,6 +43121,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceReleasedItemPSFail<'a>; N]>
+        for PDUSessionResourceReleasedListPSFail<'a>
+    {
+        fn from(value: [PDUSessionResourceReleasedItemPSFail<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceReleasedListPSFail<'_> {
         const NAME: &'static str = "PDUSessionResourceReleasedListPSFail";
     }
@@ -42341,6 +43179,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceReleasedItemRelRes<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceReleasedItemRelRes<'a>; N]>
+        for PDUSessionResourceReleasedListRelRes<'a>
+    {
+        fn from(value: [PDUSessionResourceReleasedItemRelRes<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceReleasedListRelRes<'_> {
@@ -42568,6 +43413,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceResumeItemRESReq<'a>; N]>
+        for PDUSessionResourceResumeListRESReq<'a>
+    {
+        fn from(value: [PDUSessionResourceResumeItemRESReq<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceResumeListRESReq<'_> {
         const NAME: &'static str = "PDUSessionResourceResumeListRESReq";
     }
@@ -42619,6 +43471,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceResumeItemRESRes<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceResumeItemRESRes<'a>; N]>
+        for PDUSessionResourceResumeListRESRes<'a>
+    {
+        fn from(value: [PDUSessionResourceResumeItemRESRes<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceResumeListRESRes<'_> {
@@ -42761,6 +43620,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceSecondaryRATUsageItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceSecondaryRATUsageItem<'a>; N]>
+        for PDUSessionResourceSecondaryRATUsageList<'a>
+    {
+        fn from(value: [PDUSessionResourceSecondaryRATUsageItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceSecondaryRATUsageList<'_> {
@@ -43301,6 +44167,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceSetupItemCxtReq<'a>; N]>
+        for PDUSessionResourceSetupListCxtReq<'a>
+    {
+        fn from(value: [PDUSessionResourceSetupItemCxtReq<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceSetupListCxtReq<'_> {
         const NAME: &'static str = "PDUSessionResourceSetupListCxtReq";
     }
@@ -43354,6 +44227,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceSetupItemCxtRes<'a>; N]>
+        for PDUSessionResourceSetupListCxtRes<'a>
+    {
+        fn from(value: [PDUSessionResourceSetupItemCxtRes<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceSetupListCxtRes<'_> {
         const NAME: &'static str = "PDUSessionResourceSetupListCxtRes";
     }
@@ -43399,6 +44279,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<PDUSessionResourceSetupItemHOReq<'a>>> for PDUSessionResourceSetupListHOReq<'a> {
         fn from(value: Vec<PDUSessionResourceSetupItemHOReq<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceSetupItemHOReq<'a>; N]>
+        for PDUSessionResourceSetupListHOReq<'a>
+    {
+        fn from(value: [PDUSessionResourceSetupItemHOReq<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceSetupListHOReq<'_> {
@@ -43448,6 +44335,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceSetupItemSUReq<'a>; N]>
+        for PDUSessionResourceSetupListSUReq<'a>
+    {
+        fn from(value: [PDUSessionResourceSetupItemSUReq<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceSetupListSUReq<'_> {
         const NAME: &'static str = "PDUSessionResourceSetupListSUReq";
     }
@@ -43493,6 +44387,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<PDUSessionResourceSetupItemSURes<'a>>> for PDUSessionResourceSetupListSURes<'a> {
         fn from(value: Vec<PDUSessionResourceSetupItemSURes<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceSetupItemSURes<'a>; N]>
+        for PDUSessionResourceSetupListSURes<'a>
+    {
+        fn from(value: [PDUSessionResourceSetupItemSURes<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceSetupListSURes<'_> {
@@ -43894,6 +44795,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceSuspendItemSUSReq<'a>; N]>
+        for PDUSessionResourceSuspendListSUSReq<'a>
+    {
+        fn from(value: [PDUSessionResourceSuspendItemSUSReq<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceSuspendListSUSReq<'_> {
         const NAME: &'static str = "PDUSessionResourceSuspendListSUSReq";
     }
@@ -44029,6 +44937,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceSwitchedItem<'a>; N]>
+        for PDUSessionResourceSwitchedList<'a>
+    {
+        fn from(value: [PDUSessionResourceSwitchedItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceSwitchedList<'_> {
         const NAME: &'static str = "PDUSessionResourceSwitchedList";
     }
@@ -44157,6 +45072,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceToBeSwitchedDLItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceToBeSwitchedDLItem<'a>; N]>
+        for PDUSessionResourceToBeSwitchedDLList<'a>
+    {
+        fn from(value: [PDUSessionResourceToBeSwitchedDLItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceToBeSwitchedDLList<'_> {
@@ -44388,6 +45310,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[PDUSessionResourceToReleaseItemHOCmd<'a>; N]>
+        for PDUSessionResourceToReleaseListHOCmd<'a>
+    {
+        fn from(value: [PDUSessionResourceToReleaseItemHOCmd<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PDUSessionResourceToReleaseListHOCmd<'_> {
         const NAME: &'static str = "PDUSessionResourceToReleaseListHOCmd";
     }
@@ -44439,6 +45368,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<PDUSessionResourceToReleaseItemRelCmd<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[PDUSessionResourceToReleaseItemRelCmd<'a>; N]>
+        for PDUSessionResourceToReleaseListRelCmd<'a>
+    {
+        fn from(value: [PDUSessionResourceToReleaseItemRelCmd<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PDUSessionResourceToReleaseListRelCmd<'_> {
@@ -45031,6 +45967,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[PLMNIdentity; N]> for PLMNListforQMC {
+        fn from(value: [PLMNIdentity; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PLMNListforQMC {
         const NAME: &'static str = "PLMNListforQMC";
     }
@@ -45131,6 +46072,11 @@ pub mod ngap_ies {
     impl From<Vec<PLMNSupportItem>> for PLMNSupportList {
         fn from(value: Vec<PLMNSupportItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[PLMNSupportItem; N]> for PLMNSupportList {
+        fn from(value: [PLMNSupportItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PLMNSupportList {
@@ -46001,6 +46947,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[PagingPolicyDifferentiationItem; N]>
+        for PagingPolicyDifferentiationList
+    {
+        fn from(value: [PagingPolicyDifferentiationItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for PagingPolicyDifferentiationList {
         const NAME: &'static str = "PagingPolicyDifferentiationList";
     }
@@ -46236,6 +47189,11 @@ pub mod ngap_ies {
     impl From<Vec<PartiallyAllowedNSSAIItem>> for PartiallyAllowedNSSAI {
         fn from(value: Vec<PartiallyAllowedNSSAIItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[PartiallyAllowedNSSAIItem; N]> for PartiallyAllowedNSSAI {
+        fn from(value: [PartiallyAllowedNSSAIItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PartiallyAllowedNSSAI {
@@ -47530,6 +48488,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[QoEReference; N]> for QoEReferenceList {
+        fn from(value: [QoEReference; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for QoEReferenceList {
         const NAME: &'static str = "QoEReferenceList";
     }
@@ -47566,6 +48529,11 @@ pub mod ngap_ies {
     impl From<Vec<QosFlowIdentifier>> for QoSFlowList {
         fn from(value: Vec<QosFlowIdentifier>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[QosFlowIdentifier; N]> for QoSFlowList {
+        fn from(value: [QosFlowIdentifier; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for QoSFlowList {
@@ -47695,6 +48663,11 @@ pub mod ngap_ies {
     impl From<Vec<QoSFlowTSCItem>> for QoSFlowTSCList {
         fn from(value: Vec<QoSFlowTSCItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[QoSFlowTSCItem; N]> for QoSFlowTSCList {
+        fn from(value: [QoSFlowTSCItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for QoSFlowTSCList {
@@ -47846,6 +48819,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[QoSFlowsUsageReportItem; N]> for QoSFlowsUsageReportList {
+        fn from(value: [QoSFlowsUsageReportItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for QoSFlowsUsageReportList {
         const NAME: &'static str = "QoSFlowsUsageReportList";
     }
@@ -47994,6 +48972,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[QosFlowAcceptedItem; N]> for QosFlowAcceptedList {
+        fn from(value: [QosFlowAcceptedItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for QosFlowAcceptedList {
         const NAME: &'static str = "QosFlowAcceptedList";
     }
@@ -48118,6 +49101,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[QosFlowAddOrModifyRequestItem; N]> for QosFlowAddOrModifyRequestList {
+        fn from(value: [QosFlowAddOrModifyRequestItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for QosFlowAddOrModifyRequestList {
         const NAME: &'static str = "QosFlowAddOrModifyRequestList";
     }
@@ -48208,6 +49196,11 @@ pub mod ngap_ies {
     impl From<Vec<QosFlowAddOrModifyResponseItem>> for QosFlowAddOrModifyResponseList {
         fn from(value: Vec<QosFlowAddOrModifyResponseItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[QosFlowAddOrModifyResponseItem; N]> for QosFlowAddOrModifyResponseList {
+        fn from(value: [QosFlowAddOrModifyResponseItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for QosFlowAddOrModifyResponseList {
@@ -48417,6 +49410,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[QosFlowAdditionalInfoItemRelCom<'a>; N]>
+        for QosFlowAdditionalInfoListRelCom<'a>
+    {
+        fn from(value: [QosFlowAdditionalInfoItemRelCom<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for QosFlowAdditionalInfoListRelCom<'_> {
         const NAME: &'static str = "QosFlowAdditionalInfoListRelCom";
     }
@@ -48462,6 +49462,13 @@ pub mod ngap_ies {
     impl<'a> From<Vec<QosFlowAdditionalInfoItemRelRes<'a>>> for QosFlowAdditionalInfoListRelRes<'a> {
         fn from(value: Vec<QosFlowAdditionalInfoItemRelRes<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[QosFlowAdditionalInfoItemRelRes<'a>; N]>
+        for QosFlowAdditionalInfoListRelRes<'a>
+    {
+        fn from(value: [QosFlowAdditionalInfoItemRelRes<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for QosFlowAdditionalInfoListRelRes<'_> {
@@ -48623,6 +49630,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[QosFlowFeedbackItem<'a>; N]> for QosFlowFeedbackList<'a> {
+        fn from(value: [QosFlowFeedbackItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for QosFlowFeedbackList<'_> {
         const NAME: &'static str = "QosFlowFeedbackList";
     }
@@ -48758,6 +49770,11 @@ pub mod ngap_ies {
     impl From<Vec<QosFlowInformationItem>> for QosFlowInformationList {
         fn from(value: Vec<QosFlowInformationItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[QosFlowInformationItem; N]> for QosFlowInformationList {
+        fn from(value: [QosFlowInformationItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for QosFlowInformationList {
@@ -48988,6 +50005,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[QosFlowWithCauseItem; N]> for QosFlowListWithCause {
+        fn from(value: [QosFlowWithCauseItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for QosFlowListWithCause {
         const NAME: &'static str = "QosFlowListWithCause";
     }
@@ -49024,6 +50046,11 @@ pub mod ngap_ies {
     impl From<Vec<QosFlowItemWithDataForwarding>> for QosFlowListWithDataForwarding {
         fn from(value: Vec<QosFlowItemWithDataForwarding>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[QosFlowItemWithDataForwarding; N]> for QosFlowListWithDataForwarding {
+        fn from(value: [QosFlowItemWithDataForwarding; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for QosFlowListWithDataForwarding {
@@ -49116,6 +50143,11 @@ pub mod ngap_ies {
     impl From<Vec<QosFlowModifyConfirmItem>> for QosFlowModifyConfirmList {
         fn from(value: Vec<QosFlowModifyConfirmItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[QosFlowModifyConfirmItem; N]> for QosFlowModifyConfirmList {
+        fn from(value: [QosFlowModifyConfirmItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for QosFlowModifyConfirmList {
@@ -49219,6 +50251,11 @@ pub mod ngap_ies {
     impl From<Vec<QosFlowNotifyItem>> for QosFlowNotifyList {
         fn from(value: Vec<QosFlowNotifyItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[QosFlowNotifyItem; N]> for QosFlowNotifyList {
+        fn from(value: [QosFlowNotifyItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for QosFlowNotifyList {
@@ -49331,6 +50368,11 @@ pub mod ngap_ies {
     impl From<Vec<QosFlowParametersItem>> for QosFlowParametersList {
         fn from(value: Vec<QosFlowParametersItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[QosFlowParametersItem; N]> for QosFlowParametersList {
+        fn from(value: [QosFlowParametersItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for QosFlowParametersList {
@@ -49515,6 +50557,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[QosFlowPerTNLInformationItem<'a>; N]>
+        for QosFlowPerTNLInformationList<'a>
+    {
+        fn from(value: [QosFlowPerTNLInformationItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for QosFlowPerTNLInformationList<'_> {
         const NAME: &'static str = "QosFlowPerTNLInformationList";
     }
@@ -49632,6 +50681,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[QosFlowSetupRequestItem; N]> for QosFlowSetupRequestList {
+        fn from(value: [QosFlowSetupRequestItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for QosFlowSetupRequestList {
         const NAME: &'static str = "QosFlowSetupRequestList";
     }
@@ -49722,6 +50776,11 @@ pub mod ngap_ies {
     impl From<Vec<QosFlowToBeForwardedItem>> for QosFlowToBeForwardedList {
         fn from(value: Vec<QosFlowToBeForwardedItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[QosFlowToBeForwardedItem; N]> for QosFlowToBeForwardedList {
+        fn from(value: [QosFlowToBeForwardedItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for QosFlowToBeForwardedList {
@@ -50329,6 +51388,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[RANTSSCellItem; N]> for RANTSSCellList {
+        fn from(value: [RANTSSCellItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for RANTSSCellList {
         const NAME: &'static str = "RANTSSCellList";
     }
@@ -50908,6 +51972,11 @@ pub mod ngap_ies {
     impl<'a> From<Vec<RATRestrictionsItem<'a>>> for RATRestrictions<'a> {
         fn from(value: Vec<RATRestrictionsItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[RATRestrictionsItem<'a>; N]> for RATRestrictions<'a> {
+        fn from(value: [RATRestrictionsItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for RATRestrictions<'_> {
@@ -51615,6 +52684,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[RSPPQoSFlowItem; N]> for RSPPQoSFlowList {
+        fn from(value: [RSPPQoSFlowItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for RSPPQoSFlowList {
         const NAME: &'static str = "RSPPQoSFlowList";
     }
@@ -51776,6 +52850,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[RecommendedCellItem; N]> for RecommendedCellList {
+        fn from(value: [RecommendedCellItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for RecommendedCellList {
         const NAME: &'static str = "RecommendedCellList";
     }
@@ -51920,6 +52999,11 @@ pub mod ngap_ies {
     impl From<Vec<RecommendedRANNodeItem>> for RecommendedRANNodeList {
         fn from(value: Vec<RecommendedRANNodeItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[RecommendedRANNodeItem; N]> for RecommendedRANNodeList {
+        fn from(value: [RecommendedRANNodeItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for RecommendedRANNodeList {
@@ -52702,6 +53786,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[RequestedNSSAIItem; N]> for RequestedNSSAI {
+        fn from(value: [RequestedNSSAIItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for RequestedNSSAI {
         const NAME: &'static str = "RequestedNSSAI";
     }
@@ -53140,6 +54229,11 @@ pub mod ngap_ies {
     impl<'a> From<Vec<TransportLayerAddress<'a>>> for SCTPTLAs<'a> {
         fn from(value: Vec<TransportLayerAddress<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[TransportLayerAddress<'a>; N]> for SCTPTLAs<'a> {
+        fn from(value: [TransportLayerAddress<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for SCTPTLAs<'_> {
@@ -53616,6 +54710,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[SNPNCellIdListforMDTItem; N]> for SNPNCellIdListforMDT {
+        fn from(value: [SNPNCellIdListforMDTItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for SNPNCellIdListforMDT {
         const NAME: &'static str = "SNPNCellIdListforMDT";
     }
@@ -53708,6 +54807,11 @@ pub mod ngap_ies {
     impl From<Vec<SNPNListforMDTItem>> for SNPNListforMDT {
         fn from(value: Vec<SNPNListforMDTItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[SNPNListforMDTItem; N]> for SNPNListforMDT {
+        fn from(value: [SNPNListforMDTItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for SNPNListforMDT {
@@ -53804,6 +54908,11 @@ pub mod ngap_ies {
     impl From<Vec<SNPNTAIListforMDTItem>> for SNPNTAIListforMDT {
         fn from(value: Vec<SNPNTAIListforMDTItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[SNPNTAIListforMDTItem; N]> for SNPNTAIListforMDT {
+        fn from(value: [SNPNTAIListforMDTItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for SNPNTAIListforMDT {
@@ -54955,6 +56064,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[SensorMeasConfigNameItem; N]> for SensorMeasConfigNameList {
+        fn from(value: [SensorMeasConfigNameItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for SensorMeasConfigNameList {
         const NAME: &'static str = "SensorMeasConfigNameList";
     }
@@ -55357,6 +56471,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[ServedGUAMIItem<'a>; N]> for ServedGUAMIList<'a> {
+        fn from(value: [ServedGUAMIItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for ServedGUAMIList<'_> {
         const NAME: &'static str = "ServedGUAMIList";
     }
@@ -55393,6 +56512,11 @@ pub mod ngap_ies {
     impl From<Vec<ServiceAreaInformationItem>> for ServiceAreaInformation {
         fn from(value: Vec<ServiceAreaInformationItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[ServiceAreaInformationItem; N]> for ServiceAreaInformation {
+        fn from(value: [ServiceAreaInformationItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for ServiceAreaInformation {
@@ -55696,6 +56820,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[SliceMDTItem; N]> for SliceMDTList {
+        fn from(value: [SliceMDTItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for SliceMDTList {
         const NAME: &'static str = "SliceMDTList";
     }
@@ -55784,6 +56913,11 @@ pub mod ngap_ies {
     impl From<Vec<SliceOverloadItem>> for SliceOverloadList {
         fn from(value: Vec<SliceOverloadItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[SliceOverloadItem; N]> for SliceOverloadList {
+        fn from(value: [SliceOverloadItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for SliceOverloadList {
@@ -55876,6 +57010,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[SliceSupportItem; N]> for SliceSupportList {
+        fn from(value: [SliceSupportItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for SliceSupportList {
         const NAME: &'static str = "SliceSupportList";
     }
@@ -55912,6 +57051,11 @@ pub mod ngap_ies {
     impl From<Vec<SliceSupportQMCItem>> for SliceSupportListQMC {
         fn from(value: Vec<SliceSupportQMCItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[SliceSupportQMCItem; N]> for SliceSupportListQMC {
+        fn from(value: [SliceSupportQMCItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for SliceSupportListQMC {
@@ -56495,6 +57639,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[SuccessfulHandoverReportItem<'a>; N]>
+        for SuccessfulHandoverReportList<'a>
+    {
+        fn from(value: [SuccessfulHandoverReportItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for SuccessfulHandoverReportList<'_> {
         const NAME: &'static str = "SuccessfulHandoverReportList";
     }
@@ -56613,6 +57764,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[SuccessfulPSCellChangeReportItem<'a>; N]>
+        for SuccessfulPSCellChangeReportList<'a>
+    {
+        fn from(value: [SuccessfulPSCellChangeReportItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for SuccessfulPSCellChangeReportList<'_> {
         const NAME: &'static str = "SuccessfulPSCellChangeReportList";
     }
@@ -56710,6 +57868,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[SupportedTAItem; N]> for SupportedTAList {
+        fn from(value: [SupportedTAItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for SupportedTAList {
         const NAME: &'static str = "SupportedTAList";
     }
@@ -56778,6 +57941,11 @@ pub mod ngap_ies {
     impl From<Vec<SupportedUEType>> for SupportedUETypeList {
         fn from(value: Vec<SupportedUEType>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[SupportedUEType; N]> for SupportedUETypeList {
+        fn from(value: [SupportedUEType; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for SupportedUETypeList {
@@ -57092,6 +58260,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[TAC; N]> for TACListInNRNTN {
+        fn from(value: [TAC; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for TACListInNRNTN {
         const NAME: &'static str = "TACListInNRNTN";
     }
@@ -57296,6 +58469,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[TAIBroadcastEUTRAItem; N]> for TAIBroadcastEUTRA {
+        fn from(value: [TAIBroadcastEUTRAItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for TAIBroadcastEUTRA {
         const NAME: &'static str = "TAIBroadcastEUTRA";
     }
@@ -57396,6 +58574,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[TAIBroadcastNRItem; N]> for TAIBroadcastNR {
+        fn from(value: [TAIBroadcastNRItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for TAIBroadcastNR {
         const NAME: &'static str = "TAIBroadcastNR";
     }
@@ -57491,6 +58674,11 @@ pub mod ngap_ies {
     impl From<Vec<TAICancelledEUTRAItem>> for TAICancelledEUTRA {
         fn from(value: Vec<TAICancelledEUTRAItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TAICancelledEUTRAItem; N]> for TAICancelledEUTRA {
+        fn from(value: [TAICancelledEUTRAItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for TAICancelledEUTRA {
@@ -57593,6 +58781,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[TAICancelledNRItem; N]> for TAICancelledNR {
+        fn from(value: [TAICancelledNRItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for TAICancelledNR {
         const NAME: &'static str = "TAICancelledNR";
     }
@@ -57690,6 +58883,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[TAIListForInactiveItem; N]> for TAIListForInactive {
+        fn from(value: [TAIListForInactiveItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for TAIListForInactive {
         const NAME: &'static str = "TAIListForInactive";
     }
@@ -57775,6 +58973,11 @@ pub mod ngap_ies {
     impl From<Vec<TAIListForPagingItem>> for TAIListForPaging {
         fn from(value: Vec<TAIListForPagingItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TAIListForPagingItem; N]> for TAIListForPaging {
+        fn from(value: [TAIListForPagingItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for TAIListForPaging {
@@ -57864,6 +59067,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[TAI; N]> for TAIListForRestart {
+        fn from(value: [TAI; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for TAIListForRestart {
         const NAME: &'static str = "TAIListForRestart";
     }
@@ -57900,6 +59108,11 @@ pub mod ngap_ies {
     impl From<Vec<TAI>> for TAIListForWarning {
         fn from(value: Vec<TAI>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TAI; N]> for TAIListForWarning {
+        fn from(value: [TAI; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for TAIListForWarning {
@@ -57940,6 +59153,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[TAI; N]> for TAIListforMDT {
+        fn from(value: [TAI; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for TAIListforMDT {
         const NAME: &'static str = "TAIListforMDT";
     }
@@ -57976,6 +59194,11 @@ pub mod ngap_ies {
     impl From<Vec<TAI>> for TAIListforQMC {
         fn from(value: Vec<TAI>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TAI; N]> for TAIListforQMC {
+        fn from(value: [TAI; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for TAIListforQMC {
@@ -58063,6 +59286,11 @@ pub mod ngap_ies {
     impl From<Vec<TAIMBSSupportItem>> for TAIMBSSupportList {
         fn from(value: Vec<TAIMBSSupportItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TAIMBSSupportItem; N]> for TAIMBSSupportList {
+        fn from(value: [TAIMBSSupportItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for TAIMBSSupportList {
@@ -58165,6 +59393,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[TAINSAGSupportItem; N]> for TAINSAGSupportList {
+        fn from(value: [TAINSAGSupportItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for TAINSAGSupportList {
         const NAME: &'static str = "TAINSAGSupportList";
     }
@@ -58203,6 +59436,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[TAC; N]> for TAListforMDT {
+        fn from(value: [TAC; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for TAListforMDT {
         const NAME: &'static str = "TAListforMDT";
     }
@@ -58239,6 +59477,11 @@ pub mod ngap_ies {
     impl From<Vec<TAC>> for TAListforQMC {
         fn from(value: Vec<TAC>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TAC; N]> for TAListforQMC {
+        fn from(value: [TAC; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for TAListforQMC {
@@ -58590,6 +59833,11 @@ pub mod ngap_ies {
     impl<'a> From<Vec<TNLAssociationItem<'a>>> for TNLAssociationList<'a> {
         fn from(value: Vec<TNLAssociationItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[TNLAssociationItem<'a>; N]> for TNLAssociationList<'a> {
+        fn from(value: [TNLAssociationItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for TNLAssociationList<'_> {
@@ -59360,6 +60608,11 @@ pub mod ngap_ies {
     impl From<Vec<TargetNSSAIItem>> for TargetNSSAI {
         fn from(value: Vec<TargetNSSAIItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[TargetNSSAIItem; N]> for TargetNSSAI {
+        fn from(value: [TargetNSSAIItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for TargetNSSAI {
@@ -61287,6 +62540,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[UEPagingItem; N]> for UEPagingList {
+        fn from(value: [UEPagingItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for UEPagingList {
         const NAME: &'static str = "UE-PagingList";
     }
@@ -61428,6 +62686,13 @@ pub mod ngap_ies {
     impl From<Vec<UEAssociatedLogicalNGConnectionItem>> for UEAssociatedLogicalNGConnectionList {
         fn from(value: Vec<UEAssociatedLogicalNGConnectionItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[UEAssociatedLogicalNGConnectionItem; N]>
+        for UEAssociatedLogicalNGConnectionList
+    {
+        fn from(value: [UEAssociatedLogicalNGConnectionItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for UEAssociatedLogicalNGConnectionList {
@@ -61848,6 +63113,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[UEAppLayerMeasInfoItem<'a>; N]> for UEAppLayerMeasInfoList<'a> {
+        fn from(value: [UEAppLayerMeasInfoItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for UEAppLayerMeasInfoList<'_> {
         const NAME: &'static str = "UEAppLayerMeasInfoList";
     }
@@ -62162,6 +63432,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[LastVisitedCellItem<'a>; N]> for UEHistoryInformation<'a> {
+        fn from(value: [LastVisitedCellItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for UEHistoryInformation<'_> {
         const NAME: &'static str = "UEHistoryInformation";
     }
@@ -62444,6 +63719,11 @@ pub mod ngap_ies {
     impl From<Vec<UEPresenceInAreaOfInterestItem>> for UEPresenceInAreaOfInterestList {
         fn from(value: Vec<UEPresenceInAreaOfInterestItem>) -> Self {
             Self(value)
+        }
+    }
+    impl<const N: usize> From<[UEPresenceInAreaOfInterestItem; N]> for UEPresenceInAreaOfInterestList {
+        fn from(value: [UEPresenceInAreaOfInterestItem; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for UEPresenceInAreaOfInterestList {
@@ -63096,6 +64376,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[UESliceMaximumBitRateItem; N]> for UESliceMaximumBitRateList {
+        fn from(value: [UESliceMaximumBitRateItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for UESliceMaximumBitRateList {
         const NAME: &'static str = "UESliceMaximumBitRateList";
     }
@@ -63345,6 +64630,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[ULNGUUPTNLModifyItem<'a>; N]> for ULNGUUPTNLModifyList<'a> {
+        fn from(value: [ULNGUUPTNLModifyItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for ULNGUUPTNLModifyList<'_> {
         const NAME: &'static str = "UL-NGU-UP-TNLModifyList";
     }
@@ -63544,6 +64834,13 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[UPTransportLayerInformationItem<'a>; N]>
+        for UPTransportLayerInformationList<'a>
+    {
+        fn from(value: [UPTransportLayerInformationItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for UPTransportLayerInformationList<'_> {
         const NAME: &'static str = "UPTransportLayerInformationList";
     }
@@ -63658,6 +64955,13 @@ pub mod ngap_ies {
     {
         fn from(value: Vec<UPTransportLayerInformationPairItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[UPTransportLayerInformationPairItem<'a>; N]>
+        for UPTransportLayerInformationPairList<'a>
+    {
+        fn from(value: [UPTransportLayerInformationPairItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for UPTransportLayerInformationPairList<'_> {
@@ -63845,6 +65149,11 @@ pub mod ngap_ies {
     impl<'a> From<Vec<UnavailableGUAMIItem<'a>>> for UnavailableGUAMIList<'a> {
         fn from(value: Vec<UnavailableGUAMIItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[UnavailableGUAMIItem<'a>; N]> for UnavailableGUAMIList<'a> {
+        fn from(value: [UnavailableGUAMIItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for UnavailableGUAMIList<'_> {
@@ -64897,6 +66206,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<const N: usize> From<[VolumeTimedReportItem; N]> for VolumeTimedReportList {
+        fn from(value: [VolumeTimedReportItem; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for VolumeTimedReportList {
         const NAME: &'static str = "VolumeTimedReportList";
     }
@@ -65090,6 +66404,11 @@ pub mod ngap_ies {
     impl<'a> From<Vec<WLANMeasConfigNameItem<'a>>> for WLANMeasConfigNameList<'a> {
         fn from(value: Vec<WLANMeasConfigNameItem<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[WLANMeasConfigNameItem<'a>; N]> for WLANMeasConfigNameList<'a> {
+        fn from(value: [WLANMeasConfigNameItem<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for WLANMeasConfigNameList<'_> {
@@ -65771,6 +67090,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[XnExtTLAItem<'a>; N]> for XnExtTLAs<'a> {
+        fn from(value: [XnExtTLAItem<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for XnExtTLAs<'_> {
         const NAME: &'static str = "XnExtTLAs";
     }
@@ -65816,6 +67140,11 @@ pub mod ngap_ies {
             Self(value)
         }
     }
+    impl<'a, const N: usize> From<[TransportLayerAddress<'a>; N]> for XnGTPTLAs<'a> {
+        fn from(value: [TransportLayerAddress<'a>; N]) -> Self {
+            Self(value.into())
+        }
+    }
     impl AsnType for XnGTPTLAs<'_> {
         const NAME: &'static str = "XnGTP-TLAs";
     }
@@ -65859,6 +67188,11 @@ pub mod ngap_ies {
     impl<'a> From<Vec<TransportLayerAddress<'a>>> for XnTLAs<'a> {
         fn from(value: Vec<TransportLayerAddress<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[TransportLayerAddress<'a>; N]> for XnTLAs<'a> {
+        fn from(value: [TransportLayerAddress<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for XnTLAs<'_> {
@@ -71113,6 +72447,13 @@ pub mod ngap_pdu_contents {
     impl<'a> From<Vec<AnonymousPrivateMessagePrivateIEs<'a>>> for PrivateMessagePrivateIEs<'a> {
         fn from(value: Vec<AnonymousPrivateMessagePrivateIEs<'a>>) -> Self {
             Self(value)
+        }
+    }
+    impl<'a, const N: usize> From<[AnonymousPrivateMessagePrivateIEs<'a>; N]>
+        for PrivateMessagePrivateIEs<'a>
+    {
+        fn from(value: [AnonymousPrivateMessagePrivateIEs<'a>; N]) -> Self {
+            Self(value.into())
         }
     }
     impl AsnType for PrivateMessagePrivateIEs<'_> {

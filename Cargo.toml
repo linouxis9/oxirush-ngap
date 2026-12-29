@@ -49,7 +49,7 @@ oxirush-aper = { version = "=0.5.0", git = "https://github.com/linouxis9/oxirush
 # From Git too, until the release of 0.6.0.
 oxirush-utils = { version = "0.6", git = "https://github.com/linouxis9/oxirush-utils", rev = "d0721b88897bc57fc1ab5811db0ad6d5043b37d0" }
 # From Git too, until the release of 0.3.0.
-oxirush-sctp = { version = "0.3", git = "https://github.com/linouxis9/oxirush-sctp", rev = "b121090468acbac6b249c3c3172e139e462f2af4", optional = true }
+oxirush-sctp = { version = "0.3", git = "https://github.com/linouxis9/oxirush-sctp", rev = "f5024064812ca92f433437bdbd7a842700692a5e", optional = true }
 
 [dev-dependencies]
 # The checks of the tables that the generator writes, which tests/tables.rs runs.
